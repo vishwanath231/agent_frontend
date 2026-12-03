@@ -54,6 +54,16 @@ function approvalView(x: ApprovalDetail): ApprovalDetail {
   return out;
 }
 
+// Like the session, the mock Outlook connection survives the reload that "connect" causes (sessionStorage).
+const outlookStored = { status: "disconnected" as string, account_email: null as string | null, connected_at: null as string | null, last_sync_at: null as string | null };
+const outlook = {
+  provider: "outlook", enabled: true, configured: true, expected_email: "agent.demo@outlook.example", folder: "inbox",
+  inbound_mailbox: "sales", last_error: null as string | null, send_enabled: false, allowed_recipients: ["@company.example"],
+  ...outlookStored,
+  ...(JSON.parse(store?.getItem("mock.outlook") ?? "{}") as Partial<typeof outlookStored>),
+};
+const saveOutlook = () => store?.setItem("mock.outlook", JSON.stringify({ status: outlook.status, account_email: outlook.account_email, connected_at: outlook.connected_at, last_sync_at: outlook.last_sync_at }));
+
 export const handlers = [
   // ------------------------------------------------------------ auth / system
   http.post(`${API}/auth/login`, async ({ request }) => {
@@ -273,6 +283,24 @@ export const handlers = [
   http.get(`${API}/events`, guard("agents.read", () => list(db.events))),
   http.post(`${API}/dev/run-job/:id`, guard("agents.control", ({ params }) => HttpResponse.json({ job_id: params.id, detail: "ran in mock mode (no effect)" }))),
   http.get(`${API}/policies`, guard("policies.read", () => HttpResponse.json(db.policies))),
+  // PROPOSED Outlook mailbox (agent-backend B-04). Mock "connect" returns a same-site URL instead of Microsoft sign-in.
+  http.get(`${API}/mail/connections/outlook`, guard("policies.read", () => HttpResponse.json(outlook))),
+  http.post(`${API}/mail/connections/outlook/connect`, guard("policies.write", () => {
+    Object.assign(outlook, { status: "connected", account_email: "agent.demo@outlook.example", connected_at: new Date().toISOString(), last_error: null });
+    saveOutlook();
+    return HttpResponse.json({ authorize_url: "/platform/admin?tab=mail&outlook=connected" });
+  })),
+  http.post(`${API}/mail/connections/outlook/sync`, guard("policies.write", () => {
+    if (outlook.status !== "connected") return problem(409, "Outlook mailbox is not connected", "MAIL_NOT_CONNECTED");
+    outlook.last_sync_at = new Date().toISOString();
+    saveOutlook();
+    return HttpResponse.json({ detail: "0 new message(s) from Outlook (0 checked)", ...outlook });
+  })),
+  http.post(`${API}/mail/connections/outlook/disconnect`, guard("policies.write", () => {
+    Object.assign(outlook, { status: "disconnected", account_email: null, connected_at: null, last_sync_at: null, last_error: null });
+    saveOutlook();
+    return HttpResponse.json(outlook);
+  })),
   http.put(`${API}/policies/:key`, guard("policies.write", async ({ params, request }) => {
     const key = String(params.key);
     if (!db.policies[key]) return problem(404, "unknown policy", "NOT_FOUND");

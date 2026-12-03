@@ -24,10 +24,11 @@ import { formatAge } from "@/utils/date";
 import { useAgents, useEmergencyStop, useSkills, useToggleSkill } from "@/features/platform/agent-monitor/api/agent-queries";
 import { usePolicies } from "../api/policy-queries";
 import { PolicyEditor } from "../components/policy-editor";
+import { MailConnectionPanel } from "../components/mail-connection-panel";
 
-const KEYS = ["tab"] as const;
+const KEYS = ["tab", "outlook"] as const;
 
-/** UI-PL-06 Admin and policies: emergency stop, policy values, skills and users. Every action is re-checked by the API. */
+/** UI-PL-06 Admin and policies: emergency stop, policy values, skills, users and (PROPOSED) the Outlook mailbox. Every action is re-checked by the API. */
 export function AdminPage() {
   const { can } = useAuth();
   const [u, setU] = useUrlState(KEYS);
@@ -35,17 +36,19 @@ export function AdminPage() {
   return (
     <Page>
       <PageHeader title="Admin and policies" screenId="UI-PL-06" description="Platform controls, business policies (bands, margins, weights, timers) and the skills the agents use." />
-      <Tabs value={tab} onValueChange={(v) => setU({ tab: v === "controls" ? null : v })}>
+      <Tabs value={tab} onValueChange={(v) => setU({ tab: v === "controls" ? null : v, outlook: null })}>
         <TabsList>
           <TabsTrigger value="controls">Controls</TabsTrigger>
           <TabsTrigger value="policies">Policies</TabsTrigger>
           {can("agents.read") && <TabsTrigger value="skills">Skills</TabsTrigger>}
           <TabsTrigger value="users">Users</TabsTrigger>
+          {can("policies.read") && <TabsTrigger value="mail">Mail</TabsTrigger>}
         </TabsList>
         <TabsContent value="controls"><ControlsTab /></TabsContent>
         <TabsContent value="policies"><PoliciesTab /></TabsContent>
         {can("agents.read") && <TabsContent value="skills"><SkillsTab /></TabsContent>}
         <TabsContent value="users"><UsersTab /></TabsContent>
+        {can("policies.read") && <TabsContent value="mail"><MailConnectionPanel result={u.outlook} /></TabsContent>}
       </Tabs>
     </Page>
   );
@@ -74,7 +77,7 @@ function ControlsTab() {
         {sys.data ? (
           <dl className="grid grid-cols-[160px_1fr] gap-y-2 text-[13px]">
             <dt className="text-muted-foreground">Environment</dt><dd>{sys.data.env}</dd>
-            <dt className="text-muted-foreground">Mail</dt><dd>{sys.data.mail_mode === "simulator" ? <Pill tone="simulated">Simulator: nothing leaves the system</Pill> : <Pill tone="warning">SMTP: real email</Pill>}</dd>
+            <dt className="text-muted-foreground">Mail</dt><dd>{sys.data.mail_mode === "simulator" ? <Pill tone="simulated">Simulator: nothing leaves the system</Pill> : <Pill tone="warning">{sys.data.mail_mode === "outlook" ? "Outlook" : "SMTP"}: real email</Pill>}</dd>
             <dt className="text-muted-foreground">LLM provider</dt><dd>{sys.data.llm_provider}</dd>
             <dt className="text-muted-foreground">ERP</dt><dd>{sys.data.erp_mode === "fixture" ? <Pill tone="simulated">Fixture data</Pill> : sys.data.erp_mode}</dd>
           </dl>

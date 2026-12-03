@@ -40,6 +40,16 @@ as listed below.
   - **Not shown:** cache tokens and per-user spend, because the backend does not record them.
   - **Background jobs:** only their current state is available (Agent monitor → Jobs), because the backend keeps no
     job-run history.
+- **Outlook mailbox** (Admin → Mail tab, `/platform/admin?tab=mail`; read with `policies.read`, change with
+  `policies.write`) connects one Outlook account through Microsoft sign-in. It shows the connection state, the folder
+  read, where new conversations are filed, the last sync and the server's last error (as text). Its actions are Connect /
+  Reconnect, Sync now and Disconnect.
+  - **Data:** agent-backend `GET /api/v1/mail/connections/outlook` and `POST …/connect | sync | disconnect` (backlog
+    B-04, PROPOSED). The browser never sees a token. Connect only follows a same-site path or an `https` URL returned
+    by the server.
+  - **Sending** is shown, not controlled: it is on only when the server has `MAIL_MODE=outlook` and
+    `ALLOW_EXTERNAL_SEND=true`, and only to `MAIL_ALLOWED_RECIPIENTS`.
+  - **Mock mode:** Connect returns to the Mail tab as connected; nothing contacts Microsoft.
 
 ## Mock mode
 
