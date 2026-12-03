@@ -1,0 +1,309 @@
+/**
+ * MSW request handlers - an in-memory stand-in for the agent-backend API, for UI development without a backend.
+ * Enabled ONLY by VITE_ENABLE_MOCKS=true in a dev build (never in production builds). It imitates the contract
+ * (paths, problem+json errors, permission checks, approval rules) closely enough to exercise every screen, but it is
+ * NOT the authority: real authorization, approvals and business rules live in agent-backend.
+ */
+import { http, HttpResponse, delay, type HttpResponseResolver } from "msw";
+import type { ApprovalDetail, MailMessage, SessionUser } from "@/api/types";
+import * as db from "./data";
+
+const API = "/api/v1";
+// The mock session survives page reloads within the tab (sessionStorage); data changes do not (in-memory).
+const store = typeof sessionStorage === "undefined" ? null : sessionStorage;
+let session: SessionUser | null = (() => {
+  const id = store?.getItem("mock.session");
+  return id ? db.users.find((u) => u.id === id) ?? null : null;
+})();
+const setSession = (u: SessionUser | null) => {
+  session = u;
+  if (u) store?.setItem("mock.session", u.id);
+  else store?.removeItem("mock.session");
+};
+
+const problem = (status: number, detail: string, code = "ERROR") =>
+  HttpResponse.json({ type: "about:blank", title: detail, status, detail, code }, { status, headers: { "Content-Type": "application/problem+json" } });
+const can = (perm: string) => !!session?.permissions.includes(perm);
+const now = () => new Date().toISOString();
+const nextId = (prefix: string) => `${prefix}-2026-${String(++db.state.seq).padStart(4, "0")}`;
+
+/** Wrap a resolver with a session and permission check, plus a short realistic latency. */
+function guard(perm: string | null, fn: HttpResponseResolver): HttpResponseResolver {
+  return async (info) => {
+    await delay(120);
+    if (!session) return problem(401, "Not signed in", "UNAUTHENTICATED");
+    if (perm && !can(perm)) return problem(403, `Requires ${perm}`, "FORBIDDEN");
+    return fn(info);
+  };
+}
+const list = <T,>(items: T[]) => HttpResponse.json({ items, total: items.length });
+const find = <T extends { id: string | number }>(xs: T[], id: string) => xs.find((x) => String(x.id) === id);
+
+function approvalView(x: ApprovalDetail): ApprovalDetail {
+  const roles = x.current_stage_roles;
+  const actionable = x.status === "pending" && !!session && can("approvals.decide") && session.roles.some((r) => roles.includes(r)) && x.requested_for_user !== session.id;
+  const out = { ...x, actionable };
+  if (x.action === "AP-QUO-SEND" && !can("sales.cost_view")) {
+    const amounts = { ...(x.package["3_amounts"] as Record<string, unknown>) };
+    delete amounts.cost_total;
+    delete amounts.margin_pct;
+    delete amounts.min_margin_pct;
+    out.package = { ...x.package, "3_amounts": amounts };
+  }
+  return out;
+}
+
+export const handlers = [
+  // ------------------------------------------------------------ auth / system
+  http.post(`${API}/auth/login`, async ({ request }) => {
+    await delay(250);
+    const b = (await request.json()) as { email?: string; password?: string };
+    const u = db.users.find((x) => x.email === b.email?.trim().toLowerCase());
+    if (!u || !b.password) return problem(401, "Email or password is incorrect", "INVALID_CREDENTIALS");
+    setSession(u);
+    return HttpResponse.json({ user: u, csrf_token: "mock-csrf" });
+  }),
+  http.post(`${API}/auth/logout`, () => {
+    setSession(null);
+    return HttpResponse.json({ ok: true });
+  }),
+  http.get(`${API}/auth/me`, () => (session ? HttpResponse.json({ user: session, csrf_token: "mock-csrf" }) : problem(401, "Not signed in", "UNAUTHENTICATED"))),
+  http.get(`${API}/system/info`, guard(null, () => HttpResponse.json({ env: "development", mail_mode: "simulator", llm_provider: "fixture", erp_mode: "fixture", emergency_stop: db.state.emergencyStop, data_notice: "Mock mode: in-browser fixture data (MSW). Nothing reaches the backend." }))),
+  http.get(`${API}/stream`, guard(null, () => {
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({ start(c) { c.enqueue(enc.encode(": mock stream\n\nevent: heartbeat\ndata: {}\n\n")); } });
+    return new HttpResponse(stream, { headers: { "Content-Type": "text/event-stream" } });
+  })),
+  http.get(`${API}/items`, guard(null, () => list(db.items))),
+  http.get(`${API}/procurement/items`, guard("procurement.read", () => list(db.items))),
+  http.get(`${API}/users`, guard(null, () => list(db.users.map((u) => ({ id: u.id, name: u.name, roles: u.roles }))))),
+
+  // ------------------------------------------------------------ sales
+  http.get(`${API}/sales/enquiries`, guard("sales.read", () => list(db.enquiries.map(({ lines: _l, source_message: _s, customer: _c, workflow: _w, opportunity: _o, extraction: _e, ...e }) => e)))),
+  http.get(`${API}/sales/enquiries/:id`, guard("sales.read", ({ params }) => {
+    const e = find(db.enquiries, String(params.id));
+    if (!e) return problem(404, "enquiry not found", "NOT_FOUND");
+    const c = db.customers.find((x) => x.id === e.customer_id);
+    return HttpResponse.json({ ...e, customer: c ? { ...c, contacts: [], quotations: [], enquiries: [], orders: db.opportunities } : null });
+  })),
+  http.get(`${API}/sales/quotations`, guard("sales.read", () => list(db.quotations.map(({ internal: _i, lines: _l, ...q }) => q)))),
+  http.get(`${API}/sales/quotations/:id`, guard("sales.read", ({ params }) => {
+    const q = find(db.quotations, String(params.id));
+    if (!q) return problem(404, "quotation not found", "NOT_FOUND");
+    if (can("sales.cost_view")) return HttpResponse.json(q);
+    const { internal: _i, ...rest } = q;
+    return HttpResponse.json(rest);
+  })),
+  http.get(`${API}/sales/quotations/:id/pdf`, guard("sales.read", () => problem(404, "PDF rendering is not available in mock mode", "NOT_FOUND"))),
+  http.get(`${API}/sales/customers`, guard("sales.read", () => list(db.customers.map((c) => (can("customer.ar_view") ? c : { ...c, outstanding_ar: undefined }))))),
+  http.get(`${API}/sales/customers/:id`, guard("sales.read", ({ params }) => {
+    const c = find(db.customers, String(params.id));
+    if (!c) return problem(404, "customer not found", "NOT_FOUND");
+    return HttpResponse.json({ ...c, contacts: [], quotations: db.quotations.filter((q) => q.customer_id === c.id).map((q) => ({ id: q.id, version: q.version, status: q.status, grand_total: q.grand_total, created_at: q.created_at })), enquiries: db.enquiries.filter((e) => e.customer_id === c.id).map((e) => ({ id: e.id, status: e.status, created_at: e.created_at })), orders: db.opportunities.filter((o) => o.customer_id === c.id) });
+  })),
+  http.get(`${API}/sales/opportunities`, guard("sales.read", () => list(db.opportunities))),
+  http.get(`${API}/sales/followups`, guard("sales.read", () => list(db.followups))),
+  http.get(`${API}/sales/reports/:kind`, guard("sales.read", ({ params }) => {
+    const as_of = now();
+    switch (params.kind) {
+      case "pipeline": return HttpResponse.json({ by_stage: { quoted: { count: 1, value: "311520.00" } }, ageing: [{ opportunity_id: "OPP-2026-0001", enquiry_id: "ENQ-2026-000418", stage: "quoted", age_days: 9, value: "311520.00" }], totals: { open_count: 1, conversion_pct: null }, as_of });
+      case "pending_quotes": return HttpResponse.json({ items: [{ quotation_id: "QUO-2026-0142", version: 1, status: "pending_approval", waiting_on: "approval", customer_id: "CUST-0042", grand_total: "311520.00", valid_until: "2026-12-31", sent_at: null }] });
+      case "lost_analysis": return HttpResponse.json({ count: 0, by_reason: {}, competitors: {}, items: [] });
+      case "repeat_customers": return HttpResponse.json({ items: [{ customer_id: "CUST-0042", name: "Kaveri Motion Systems Pvt Ltd", enquiries: 1, won: 0, value_won: "0.00", repeat: false }] });
+      case "activity": return HttpResponse.json({ date: as_of.slice(0, 10), enquiries_received: 1, quotations_sent: 0, enquiry_ids: ["ENQ-2026-000418"], quotation_ids: [] });
+      default: return problem(404, `unknown report ${String(params.kind)}`, "NOT_FOUND");
+    }
+  })),
+
+  // ------------------------------------------------------------ procurement
+  http.get(`${API}/procurement/shortages`, guard("procurement.read", () => list(db.shortages))),
+  http.get(`${API}/procurement/requisitions`, guard("procurement.read", () => list(db.requisitions))),
+  http.get(`${API}/procurement/requisitions/:id`, guard("procurement.read", ({ params }) => { const r = find(db.requisitions, String(params.id)); return r ? HttpResponse.json(r) : problem(404, "PR not found", "NOT_FOUND"); })),
+  http.get(`${API}/procurement/suppliers`, guard("procurement.read", ({ request }) => {
+    const itemId = new URL(request.url).searchParams.get("item_id");
+    if (!itemId) return list(db.suppliers);
+    return HttpResponse.json({
+      item_id: itemId, list_flags: [], as_of: now(),
+      suppliers: db.suppliers.map((s) => ({ supplier_id: s.id, name: s.name, approved: s.approved, lead_time_days: { "SUP-011": 7, "SUP-019": 12, "SUP-044": 5 }[s.id], moq: "100", lot_size: "50", otd_pct: s.otd_pct ?? null, otd_basis: "last 12 months", incidents_12m: s.incidents_12m ?? 0, risk_flags: s.approved ? [] : ["unapproved_supplier"] })),
+    });
+  })),
+  http.get(`${API}/procurement/suppliers/:id`, guard("procurement.read", ({ params }) => {
+    const s = find(db.suppliers, String(params.id));
+    if (!s) return problem(404, "supplier not found", "NOT_FOUND");
+    return HttpResponse.json({ ...s, performance: { supplier_id: s.id, otd_pct: s.otd_pct ?? null, on_time: 0, due: 0, open_incidents: 0, delay_repeats: 0, computed_at: now() }, items: [], recent_purchases: [], quality_incidents: [], quotations: db.supplierQuotes.filter((q) => q.supplier_id === s.id), purchase_orders: db.purchaseOrders.filter((p) => p.supplier_id === s.id), messages: [] });
+  })),
+  http.get(`${API}/procurement/rfqs`, guard("procurement.read", () => list(db.rfqs))),
+  http.get(`${API}/procurement/rfqs/:id`, guard("procurement.read", ({ params }) => { const r = find(db.rfqs, String(params.id)); return r ? HttpResponse.json(r) : problem(404, "RFQ not found", "NOT_FOUND"); })),
+  http.post(`${API}/procurement/rfqs/:id/suppliers`, guard("procurement.write", async ({ params, request }) => {
+    const r = find(db.rfqs, String(params.id));
+    if (!r) return problem(404, "RFQ not found", "NOT_FOUND");
+    if (!["draft", "pending_approval"].includes(r.status)) return problem(409, "RFQ is sent; the supplier list can no longer change", "ILLEGAL_TRANSITION");
+    const b = (await request.json()) as { supplier_id: string; exception_reason?: string | null };
+    const s = find(db.suppliers, b.supplier_id);
+    if (!s) return problem(404, "supplier not found", "NOT_FOUND");
+    if (!s.approved && !b.exception_reason?.trim()) return problem(422, "unapproved supplier needs an exception reason (PR-BR-06)", "EXCEPTION_REASON_REQUIRED");
+    return HttpResponse.json(r);
+  })),
+  http.get(`${API}/procurement/supplier-quotations`, guard("procurement.read", ({ request }) => {
+    const st = new URL(request.url).searchParams.get("status");
+    return list(db.supplierQuotes.filter((q) => !st || q.status === st));
+  })),
+  http.get(`${API}/procurement/supplier-quotations/:id`, guard("procurement.read", ({ params }) => {
+    const q = find(db.supplierQuotes, String(params.id));
+    if (!q) return problem(404, "quotation not found", "NOT_FOUND");
+    const m = db.messages.find((x) => x.id === q.source_message_id);
+    return HttpResponse.json({ ...q, source_message: m ? { id: m.id, subject: m.subject, body_text: m.body_text, from: m.from_addr } : null });
+  })),
+  http.get(`${API}/procurement/comparisons/:id`, guard("procurement.read", ({ params }) => { const c = find(db.comparisons, String(params.id)); return c ? HttpResponse.json(c) : problem(404, "comparison not found", "NOT_FOUND"); })),
+  http.post(`${API}/procurement/comparisons/:id/recompute`, guard("procurement.write", ({ params }) => {
+    const c = find(db.comparisons, String(params.id));
+    if (!c) return problem(404, "comparison not found", "NOT_FOUND");
+    if (["pending_selection", "selected"].includes(c.status)) return problem(409, "selection in progress; comparison is frozen", "ILLEGAL_TRANSITION");
+    return HttpResponse.json(c);
+  })),
+  http.post(`${API}/procurement/comparisons/:id/selection`, guard("procurement.select", ({ params }) => {
+    const c = find(db.comparisons, String(params.id));
+    if (!c) return problem(404, "comparison not found", "NOT_FOUND");
+    if (c.pr.demand_status !== "confirmed") return problem(409, "demand is still provisional: selection and PO wait for order.confirmed (OQ-12)", "DEMAND_PROVISIONAL");
+    return problem(501, "Selection after demand confirmation is not simulated in mock mode", "NOT_IMPLEMENTED");
+  })),
+  http.get(`${API}/procurement/purchase-orders`, guard("procurement.read", () => list(db.purchaseOrders))),
+  http.get(`${API}/procurement/delays`, guard("procurement.read", () => list([]))),
+  http.get(`${API}/procurement/reports/:kind`, guard("procurement.read", ({ params }) => {
+    switch (params.kind) {
+      case "pending": return HttpResponse.json({ rfqs_awaiting: [], pos_open: [], quotes_needing_review: [], as_of: now() });
+      case "supplier_performance": return HttpResponse.json({ items: [{ supplier_id: "SUP-011", name: "Nilgiri Alloys Pvt Ltd", approved: true, otd_pct: "93.94", on_time: 31, due: 33, incidents_12m: 1, open_incidents: 0 }, { supplier_id: "SUP-019", name: "Palar Metals LLP", approved: true, otd_pct: "81.00", on_time: 81, due: 100, incidents_12m: 3, open_incidents: 0 }] });
+      case "price_variation": return HttpResponse.json({ items: [] });
+      case "expected_deliveries": return HttpResponse.json({ items: [] });
+      default: return problem(404, `unknown report ${String(params.kind)}`, "NOT_FOUND");
+    }
+  })),
+
+  // ------------------------------------------------------------ approvals
+  http.get(`${API}/approvals`, guard("approvals.read", ({ request }) => {
+    const sp = new URL(request.url).searchParams;
+    const status = sp.get("status") ?? "pending";
+    let xs = db.approvals.map(approvalView);
+    if (sp.get("mine") === "true") xs = xs.filter((x) => x.actionable);
+    else if (status !== "all") xs = xs.filter((x) => (status === "decided" ? x.status !== "pending" : x.status === status));
+    return list(xs.map(db.listApproval));
+  })),
+  http.get(`${API}/approvals/:id`, guard("approvals.read", ({ params }) => { const x = find(db.approvals, String(params.id)); return x ? HttpResponse.json(approvalView(x)) : problem(404, "approval not found", "NOT_FOUND"); })),
+  http.get(`${API}/approvals/:id/snapshot`, guard("approvals.read", ({ params }) => {
+    const x = find(db.approvals, String(params.id));
+    if (!x) return problem(404, "approval not found", "NOT_FOUND");
+    return HttpResponse.json({ id: x.snapshot_id, artifact_type: x.artifact_type, artifact_id: x.artifact_id, artifact_version: x.artifact_version, content_hash: x.artifact_hash, payload: x.package["2_artifact"] ?? {}, created_at: x.created_at, created_by: x.requested_by, masked: !can("sales.cost_view") });
+  })),
+  http.post(`${API}/approvals/:id/decision`, guard("approvals.decide", async ({ params, request }) => {
+    const x = find(db.approvals, String(params.id));
+    if (!x) return problem(404, "approval not found", "NOT_FOUND");
+    const b = (await request.json()) as { decision: string; reason?: string | null; artifact_hash: string };
+    if (x.status !== "pending") return problem(409, "approval is no longer pending", "APPROVAL_NOT_PENDING");
+    if (x.requested_for_user === session!.id) return problem(403, "you cannot approve your own request", "SELF_APPROVAL");
+    if (!session!.roles.some((r) => x.current_stage_roles.includes(r))) return problem(403, "you are not an approver for this stage", "NOT_APPROVER");
+    if (b.artifact_hash !== x.artifact_hash) return problem(409, "the artifact changed after the request", "ARTIFACT_CHANGED");
+    if (b.decision !== "approve" && !b.reason?.trim()) return problem(422, "a reason is required", "REASON_REQUIRED");
+    x.status = b.decision === "approve" ? "approved" : b.decision === "reject" ? "rejected" : "changes_requested";
+    x.decided_at = now();
+    x.decisions = [...x.decisions, { at: x.decided_at, by: session!.id, decision: b.decision, stage: x.stage, reason: b.reason ?? null }];
+    if (x.artifact_type === "quotation") {
+      const q = find(db.quotations, x.artifact_id);
+      if (q) q.status = x.status === "approved" ? "sent" : "draft";
+      if (q && x.status === "approved") q.sent_at = now();
+      x.execution_status = x.status === "approved" ? "completed (simulated send)" : null;
+    }
+    db.audit.unshift({ id: db.audit.length + 1, ts: now(), actor: session!.id, actor_type: "user", action: "approval.decided", entity_type: "approval", entity_id: x.id, details: { decision: b.decision }, trace_id: x.trace_id, ip: null, prev_hash: "mock", hash: "mock" });
+    return HttpResponse.json(approvalView(x));
+  })),
+  http.post(`${API}/approvals/delegate`, guard("approvals.decide", () => HttpResponse.json({ ok: true }))),
+
+  // ------------------------------------------------------------ mail
+  http.get(`${API}/mail/messages`, guard(null, ({ request }) => {
+    const sp = new URL(request.url).searchParams;
+    const boxes = [can("sales.read") && "sales", can("procurement.read") && "purchase"].filter(Boolean);
+    return list(db.messages.filter((m) => boxes.includes(m.mailbox) && (!sp.get("mailbox") || m.mailbox === sp.get("mailbox")) && (!sp.get("direction") || m.direction === sp.get("direction"))).map(({ body_text: _b, ...m }) => m));
+  })),
+  http.get(`${API}/mail/messages/:id`, guard(null, ({ params }) => { const m = find(db.messages, String(params.id)); return m ? HttpResponse.json({ ...m, attachments: [] }) : problem(404, "message not found", "NOT_FOUND"); })),
+  http.get(`${API}/threads/:id`, guard(null, ({ params }) => {
+    const t = find(db.threads, String(params.id));
+    return t ? HttpResponse.json({ ...t, messages: db.messages.filter((m) => m.thread_id === t.id) }) : problem(404, "thread not found", "NOT_FOUND");
+  })),
+  http.post(`${API}/mail/inbound`, guard("mail.simulate", async ({ request }) => {
+    const b = (await request.json()) as { mailbox: "sales" | "purchase"; from_addr: string; subject: string; body: string; in_reply_to: string | null };
+    const id = nextId("MSG");
+    const thread = db.threads.find((t) => t.mailbox === b.mailbox && b.subject.replace(/^re:\s*/i, "") === t.subject.replace(/^re:\s*/i, ""));
+    const threadId = thread?.id ?? nextId("THR");
+    const m: MailMessage = { id, provider_message_id: `<${id}@mock>`, mailbox: b.mailbox, direction: "in", thread_id: threadId, in_reply_to: b.in_reply_to, from_addr: b.from_addr, to_addrs: [`${b.mailbox}@company.example`], cc_addrs: [], subject: b.subject, body_text: b.body, snippet: b.body.slice(0, 160), attachment_ids: [], received_at: now(), classification: null, classification_confidence: null, party_type: null, party_id: null, linked_entity_type: null, linked_entity_id: null, source: "simulator", processed: false, created_at: now(), created_by: session!.id, updated_at: now(), updated_by: null, row_version: 1 };
+    db.messages.unshift(m);
+    if (!thread) db.threads.push({ id: threadId, mailbox: b.mailbox, subject: b.subject, party_type: null, party_id: null, entity_type: null, entity_id: null, messages: [], created_at: now(), created_by: null, updated_at: now(), updated_by: null, row_version: 1 });
+    return HttpResponse.json({ message_id: id, thread_id: threadId, duplicate: false }, { status: 201 });
+  })),
+
+  // ------------------------------------------------------------ agents / platform
+  http.get(`${API}/agents`, guard("agents.read", () => HttpResponse.json({
+    emergency_stop: db.state.emergencyStop,
+    agents: [["AG-02", "Sales & CRM"], ["AG-04", "Procurement & Supplier"], ["AG-03", "Inventory (stub)"], ["AG-05", "Planning (stub)"], ["AG-08", "Finance (stub)"]].map(([id, name]) => ({
+      agent_id: id, name, stub: name.includes("stub"), paused: db.state.paused.has(id), pause_reason: db.state.paused.has(id) ? "paused in mock" : null,
+      capabilities: db.tasks.filter((t) => t.agent_id === id).map((t) => ({ name: t.capability, level: "L2", description: `${t.capability} capability`, paused: db.state.paused.has(`${id}:${t.capability}`), pause_reason: null })),
+      task_counts: { completed: db.tasks.filter((t) => t.agent_id === id).length }, llm_tool_allowlist: [],
+    })),
+    jobs: [{ job_id: "JOB-01-followups", locked_by: null, locked_until: null, last_run_at: "2026-12-10T03:30:00Z", last_status: "ok", last_detail: "0 follow-ups due" }],
+  }))),
+  http.post(`${API}/agents/:id/:action`, guard("agents.control", async ({ params, request }) => {
+    const b = (await request.json()) as { capability?: string | null };
+    const scope = b.capability ? `${String(params.id)}:${b.capability}` : String(params.id);
+    if (params.action === "pause") db.state.paused.add(scope); else db.state.paused.delete(scope);
+    return HttpResponse.json({ scope, paused: params.action === "pause" });
+  })),
+  http.post(`${API}/emergency-stop`, guard("emergency_stop", async ({ request }) => {
+    const b = (await request.json()) as { active: boolean };
+    db.state.emergencyStop = b.active;
+    return HttpResponse.json({ emergency_stop: b.active });
+  })),
+  http.get(`${API}/metrics`, guard("agents.read", () => HttpResponse.json({ tasks_by_status: { completed: db.tasks.length }, queue_depth: 0, queue_oldest_age_s: 0, approvals_pending: db.approvals.filter((x) => x.status === "pending").length, llm_calls: 6, llm_cost_inr: "0.00", tool_errors: 0, events_dead_letter: 0, workflows_by_status: { waiting: 2 } }))),
+  http.get(`${API}/tasks`, guard("agents.read", ({ request }) => {
+    const sp = new URL(request.url).searchParams;
+    return list(db.tasks.filter((t) => (!sp.get("agent_id") || t.agent_id === sp.get("agent_id")) && (!sp.get("status") || t.status === sp.get("status"))));
+  })),
+  http.get(`${API}/tasks/:id`, guard("agents.read", ({ params }) => { const t = find(db.tasks, String(params.id)); return t ? HttpResponse.json({ ...t, tool_calls: [], llm_runs: [] }) : problem(404, "task not found", "NOT_FOUND"); })),
+  http.get(`${API}/workflows`, guard("agents.read", () => list(db.workflows))),
+  http.get(`${API}/workflows/:id`, guard("agents.read", ({ params }) => { const w = find(db.workflows, String(params.id)); return w ? HttpResponse.json(w) : problem(404, "workflow not found", "NOT_FOUND"); })),
+  http.get(`${API}/traces/:id`, guard("agents.read", ({ params }) => HttpResponse.json({ trace_id: params.id, workflows: db.workflows, tasks: db.tasks, events: db.events, approvals: db.approvals.map(db.listApproval), audit: db.audit }))),
+  http.get(`${API}/events`, guard("agents.read", () => list(db.events))),
+  http.post(`${API}/dev/run-job/:id`, guard("agents.control", ({ params }) => HttpResponse.json({ job_id: params.id, detail: "ran in mock mode (no effect)" }))),
+  http.get(`${API}/policies`, guard("policies.read", () => HttpResponse.json(db.policies))),
+  http.put(`${API}/policies/:key`, guard("policies.write", async ({ params, request }) => {
+    const key = String(params.key);
+    if (!db.policies[key]) return problem(404, "unknown policy", "NOT_FOUND");
+    const b = (await request.json()) as { value: Record<string, unknown> };
+    db.policies[key] = { ...db.policies[key], value: b.value };
+    return HttpResponse.json({ key, value: b.value });
+  })),
+  http.get(`${API}/audit`, guard("audit.read", ({ request }) => {
+    const sp = new URL(request.url).searchParams;
+    return list(db.audit.filter((e) => (!sp.get("entity_id") || e.entity_id === sp.get("entity_id")) && (!sp.get("actor") || e.actor === sp.get("actor"))));
+  })),
+  http.get(`${API}/audit/verify`, guard("audit.read", () => HttpResponse.json({ intact: true, first_bad_id: null }))),
+  http.get(`${API}/audit/:id/history`, guard(null, ({ params }) => list(db.audit.filter((e) => e.entity_id === params.id)))),
+  http.get(`${API}/notifications`, guard(null, () => {
+    const xs = db.notifications.filter((n) => n.user_id === session!.id || (n.role && session!.roles.includes(n.role)));
+    return HttpResponse.json({ items: xs, unread: xs.filter((n) => !n.read).length });
+  })),
+  http.post(`${API}/notifications/:id/read`, guard(null, ({ params }) => { const n = find(db.notifications, String(params.id)); if (n) n.read = true; return HttpResponse.json({ ok: true }); })),
+  http.get(`${API}/skills`, guard("agents.read", () => HttpResponse.json({ runtime_version: "mock", discovery_errors: [], skills: db.skills }))),
+  http.get(`${API}/skills/executions`, guard("agents.read", () => list([]))),
+  http.get(`${API}/skills/:id`, guard("agents.read", ({ params }) => { const s = find(db.skills, String(params.id)); return s ? HttpResponse.json({ ...s, content_hash: "mock", sections: { purpose: s.description }, files: [], recent_executions: [] }) : problem(404, "skill not found", "NOT_FOUND"); })),
+  http.post(`${API}/skills/:id/:action`, guard("agents.control", async ({ params, request }) => {
+    const s = find(db.skills, String(params.id));
+    if (!s) return problem(404, "skill not found", "NOT_FOUND");
+    const b = (await request.json()) as { reason?: string | null };
+    if (params.action === "disable" && !b.reason?.trim()) return problem(422, "a reason is required to disable a skill", "REASON_REQUIRED");
+    if (s.required) return problem(409, "required skills cannot be disabled", "ILLEGAL_TRANSITION");
+    s.enabled = params.action === "enable";
+    s.disabled_reason = s.enabled ? null : b.reason ?? null;
+    return HttpResponse.json({ skill_id: s.id, enabled: s.enabled });
+  })),
+
+  // Anything else is reported honestly instead of pretending to work.
+  http.all(`${API}/*`, guard(null, ({ request }) => problem(501, `${request.method} ${new URL(request.url).pathname} is not available in mock mode`, "NOT_IMPLEMENTED"))),
+];
