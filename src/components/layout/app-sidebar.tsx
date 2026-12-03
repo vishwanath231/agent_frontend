@@ -57,7 +57,7 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="scrollbar-sidebar py-2">
+      <SidebarContent className="scrollbar-sidebar py-2 group-data-[collapsible=icon]:[scrollbar-width:none] group-data-[collapsible=icon]:[&::-webkit-scrollbar]:hidden">
         {sections.map((section) => (
           <SidebarGroup key={section.id} className="px-2.5 py-1.5">
             <SidebarGroupLabel className="h-7 px-2.5 text-[11px] font-semibold tracking-[0.06em] text-sidebar-muted uppercase">{section.label}</SidebarGroupLabel>
@@ -78,10 +78,10 @@ export function AppSidebar() {
                         "focus-visible:ring-sidebar-ring",
                       )}
                     >
-                      <NavLink to={screen.path} end aria-current={isActive ? "page" : undefined}>
+                      <NavLink to={screen.path} end aria-current={isActive ? "page" : undefined} aria-label={collapsed ? screen.label : undefined}>
                         {isActive && <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-sidebar-primary group-data-[collapsible=icon]:top-2.5 group-data-[collapsible=icon]:bottom-2.5" />}
                         <Icon aria-hidden className={cn(isActive ? "text-sidebar-primary" : "text-sidebar-muted")} />
-                        <span>{screen.label}</span>
+                        <span className="group-data-[collapsible=icon]:hidden">{screen.label}</span>
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -102,7 +102,7 @@ export function AppSidebar() {
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
-              <span>Collapse</span>
+              <span className="group-data-[collapsible=icon]:hidden">Collapse</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
@@ -112,13 +112,14 @@ export function AppSidebar() {
                   size="lg"
                   className="h-12 text-sidebar-foreground hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent"
                   tooltip={collapsed ? `${user.name} · ${user.roles.map(roleLabel).join(", ")}` : undefined}
+                  aria-label={collapsed ? `${user.name}, account menu` : undefined}
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-md bg-sidebar-active text-[12px] font-semibold text-sidebar-foreground">{initials(user.name)}</span>
-                  <span className="grid min-w-0 flex-1 leading-tight">
+                  <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
                     <span className="truncate text-[13px] font-medium">{user.name}</span>
                     <span className="truncate text-[12px] text-sidebar-muted">{user.roles.map(roleLabel).join(", ")}</span>
                   </span>
-                  <ChevronsUpDown aria-hidden className="ml-auto size-4! text-sidebar-muted" />
+                  <ChevronsUpDown aria-hidden className="ml-auto size-4! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="right" align="end" className="w-60">
