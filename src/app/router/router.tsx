@@ -57,6 +57,7 @@ const P = {
   admin: page(() => import("@/features/platform/admin/pages/admin-page"), "AdminPage"),
   skill: page(() => import("@/features/platform/admin/pages/skill-detail-page"), "SkillDetailPage"),
   notifications: page(() => import("@/features/platform/notifications/pages/notifications-page"), "NotificationsPage"),
+  operations: page(() => import("@/features/platform/operations/pages/operations-page"), "OperationsPage"),
   mailSim: page(() => import("@/features/platform/mail-simulator/pages/mail-simulator-page"), "MailSimulatorPage"),
   mailboxes: page(() => import("@/features/platform/mail/pages/mailboxes-page"), "MailboxesPage"),
   message: page(() => import("@/features/platform/mail/pages/message-detail-page"), "MessageDetailPage"),
@@ -94,7 +95,7 @@ export const routes: RouteObject[] = [
         element: <AppLayout />,
         children: [
           { index: true, element: <LandingRedirect /> },
-          // Sales & CRM (AG-02)
+          // Sales & CRM
           r("sales", "UI-SA-01", P.salesDashboard),
           r("sales/enquiries", "UI-SA-02", P.enquiries),
           r("sales/enquiries/:id", "UI-SA-03", P.enquiry),
@@ -108,7 +109,7 @@ export const routes: RouteObject[] = [
           r("sales/communications", "UI-SA-08", P.salesComms),
           r("sales/activity", "UI-SA-09", P.activity),
           r("sales/reports", "UI-SA-10", P.salesReports),
-          // Procurement & Supplier (AG-04)
+          // Procurement & Supplier
           r("procurement", "UI-PR-01", P.procDashboard),
           r("procurement/shortages", "UI-PR-02", P.shortages),
           r("procurement/requisitions", "UI-PR-03", P.requisitions),
@@ -137,6 +138,7 @@ export const routes: RouteObject[] = [
           g("platform/agents/tasks/:id", ["agents.read"], "Task detail", P.task),
           g("platform/agents/workflows/:id", ["agents.read"], "Workflow detail", P.workflow),
           g("platform/agents/traces/:id", ["agents.read"], "Trace", P.trace),
+          r("platform/operations", "PROPOSED-OPS-COST", P.operations),
           r("platform/audit", "UI-PL-05", P.audit),
           r("platform/admin", "UI-PL-06", P.admin),
           g("platform/admin/skills/:id", ["agents.read", "policies.read"], "Skill detail", P.skill),

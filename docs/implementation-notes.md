@@ -31,6 +31,16 @@ as listed below.
 | Customer follow-up send (OQ-16) | Follows the backend: the user's explicit Send is the human approval, and the backend sends through the execution service on the existing thread |
 | API forbids framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`) | PDFs are fetched same-origin and previewed from a `blob:` URL (`PdfPreview`); nginx CSP allows `frame-src blob:` |
 
+## Proposed additions (not in the specification)
+
+- **Operations & cost** (`/platform/operations`, `agents.read`) shows estimated AI spend, calls, tokens and response time,
+  spend per day by feature, shares by agent, feature, model and provider, and a server-paged run log.
+  - **Data:** it reads the new read-only agent-backend endpoints `GET /api/v1/usage/summary` and `/usage/runs`, which
+    aggregate `agent_runs` in SQL. They are recorded as PROPOSED in the backend's open questions.
+  - **Not shown:** cache tokens and per-user spend, because the backend does not record them.
+  - **Background jobs:** only their current state is available (Agent monitor → Jobs), because the backend keeps no
+    job-run history.
+
 ## Mock mode
 
 - **Switch:** `VITE_ENABLE_MOCKS=true` in a development build only (`npm run dev:mock`). `MOCK_MODE` is

@@ -7,6 +7,7 @@
 import { http, HttpResponse, delay, type HttpResponseResolver } from "msw";
 import type { ApprovalDetail, MailMessage, SessionUser } from "@/api/types";
 import * as db from "./data";
+import { usageRuns, usageSummary } from "./usage";
 
 const API = "/api/v1";
 // The mock session survives page reloads within the tab (sessionStorage); data changes do not (in-memory).
@@ -283,6 +284,8 @@ export const handlers = [
     const sp = new URL(request.url).searchParams;
     return list(db.audit.filter((e) => (!sp.get("entity_id") || e.entity_id === sp.get("entity_id")) && (!sp.get("actor") || e.actor === sp.get("actor"))));
   })),
+  http.get(`${API}/usage/summary`, guard("agents.read", ({ request }) => usageSummary(Math.min(90, Math.max(1, Number(new URL(request.url).searchParams.get("days") ?? 7)))))),
+  http.get(`${API}/usage/runs`, guard("agents.read", ({ request }) => usageRuns(new URL(request.url)))),
   http.get(`${API}/audit/verify`, guard("audit.read", () => HttpResponse.json({ intact: true, first_bad_id: null }))),
   http.get(`${API}/audit/:id/history`, guard(null, ({ params }) => list(db.audit.filter((e) => e.entity_id === params.id)))),
   http.get(`${API}/notifications`, guard(null, () => {

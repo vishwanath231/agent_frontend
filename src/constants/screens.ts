@@ -28,6 +28,7 @@ import {
   Users,
   Award,
   Bot,
+  Coins,
 } from "lucide-react";
 
 export interface ScreenDef {
@@ -80,7 +81,7 @@ export const NAV: NavSection[] = [
       { id: "UI-PR-10", label: "Purchase orders", path: "/procurement/purchase-orders", icon: ShoppingCart, perms: ["procurement.read"], keywords: "PO" },
       { id: "UI-PR-12", label: "PO tracking", path: "/procurement/tracking", icon: Truck, perms: ["procurement.read"], keywords: "ETA delay" },
       { id: "UI-PR-13", label: "Communications", path: "/procurement/communications", icon: Mail, perms: ["procurement.read"], keywords: "supplier mail thread" },
-      { id: "UI-PR-14", label: "Execution history", path: "/procurement/executions", icon: ScrollText, perms: ["agents.read"], roles: ["agent_operator", "platform_admin", "purchase_manager", "management", "auditor"], keywords: "AG-04 runs" },
+      { id: "UI-PR-14", label: "Execution history", path: "/procurement/executions", icon: ScrollText, perms: ["agents.read"], roles: ["agent_operator", "platform_admin", "purchase_manager", "management", "auditor"], keywords: "procurement assistant runs" },
     ],
   },
   {
@@ -89,6 +90,7 @@ export const NAV: NavSection[] = [
     screens: [
       { id: "UI-PL-02", label: "Approvals", path: "/platform/approvals", icon: ClipboardCheck, perms: ["approvals.read"] },
       { id: "UI-PL-04", label: "Agent monitor", path: "/platform/agents", icon: Bot, perms: ["agents.read"], keywords: "tasks workflows trace D-AGT" },
+      { id: "PROPOSED-OPS-COST", label: "Operations & cost", path: "/platform/operations", icon: Coins, perms: ["agents.read"], keywords: "AI spend tokens model usage LLM budget" },
       { id: "UI-PL-05", label: "Audit log", path: "/platform/audit", icon: ShieldCheck, perms: ["audit.read"] },
       { id: "UI-PL-07", label: "Notifications", path: "/platform/notifications", icon: Bell, perms: [] },
       { id: "UI-PL-06", label: "Admin & policies", path: "/platform/admin", icon: Settings2, perms: ["policies.read"], keywords: "bands weights emergency stop skills" },
