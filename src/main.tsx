@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import "@/styles/globals.css";
 import { App } from "@/app/app";
 import { MOCK_MODE } from "@/app/config/env";
+import { applySidebarTheme } from "@/app/config/sidebar-theme";
+
+applySidebarTheme();
 
 async function enableMocks() {
   // Explicit switch only (VITE_ENABLE_MOCKS=true in a dev build). The import is dead code in production builds,

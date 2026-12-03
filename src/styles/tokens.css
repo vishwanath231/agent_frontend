@@ -78,3 +78,70 @@
   --topbar-height: 60px;
   --page-padding: 24px;
 }
+
+/* Sidebar colour themes (user preference, html[data-sidebar-theme]). Text pairs are >= 4.5:1 on bg, hover and active. */
+[data-sidebar-theme="navy"] {
+  --sidebar: #141f4d;
+  --sidebar-foreground: #f1f4ff;
+  --sidebar-secondary: #b4bfe6;
+  --sidebar-muted: #9aa7d6;
+  --sidebar-primary: #8fb3ff;
+  --sidebar-primary-foreground: #141f4d;
+  --sidebar-accent: #1d2a63;
+  --sidebar-accent-foreground: #f1f4ff;
+  --sidebar-active: #26357a;
+  --sidebar-border: #2a3a80;
+  --sidebar-ring: #8fb3ff;
+}
+[data-sidebar-theme="graphite"] {
+  --sidebar: #18181b;
+  --sidebar-foreground: #fafafa;
+  --sidebar-secondary: #b4b4bb;
+  --sidebar-muted: #a1a1aa;
+  --sidebar-primary: #a5b4fc;
+  --sidebar-primary-foreground: #18181b;
+  --sidebar-accent: #232327;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-active: #2e2e33;
+  --sidebar-border: #33333a;
+  --sidebar-ring: #a5b4fc;
+}
+[data-sidebar-theme="forest"] {
+  --sidebar: #10302b;
+  --sidebar-foreground: #effaf6;
+  --sidebar-secondary: #a9cfc4;
+  --sidebar-muted: #8fbfb2;
+  --sidebar-primary: #6ee7c8;
+  --sidebar-primary-foreground: #10302b;
+  --sidebar-accent: #173d37;
+  --sidebar-accent-foreground: #effaf6;
+  --sidebar-active: #1e4a43;
+  --sidebar-border: #22524a;
+  --sidebar-ring: #6ee7c8;
+}
+[data-sidebar-theme="plum"] {
+  --sidebar: #2a1a3a;
+  --sidebar-foreground: #f8f2ff;
+  --sidebar-secondary: #c7b6db;
+  --sidebar-muted: #b09cc8;
+  --sidebar-primary: #d8b4fe;
+  --sidebar-primary-foreground: #2a1a3a;
+  --sidebar-accent: #352349;
+  --sidebar-accent-foreground: #f8f2ff;
+  --sidebar-active: #422c5a;
+  --sidebar-border: #4a3363;
+  --sidebar-ring: #d8b4fe;
+}
+[data-sidebar-theme="light"] {
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c252d;
+  --sidebar-secondary: #3f4a56;
+  --sidebar-muted: #5d6977;
+  --sidebar-primary: #2440c2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f3f5;
+  --sidebar-accent-foreground: #1c252d;
+  --sidebar-active: #e8edfb;
+  --sidebar-border: #e3e7ec;
+  --sidebar-ring: #2440c2;
+}

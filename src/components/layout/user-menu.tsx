@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, LogOut, UserCog } from "lucide-react";
+import { Bell, LogOut, Palette, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -7,9 +8,15 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SIDEBAR_THEMES, getSidebarTheme, setSidebarTheme, type SidebarTheme } from "@/app/config/sidebar-theme";
 import { useAuth } from "@/features/auth";
 import { roleLabel } from "@/constants/roles";
 import { formatDate } from "@/utils/date";
@@ -17,6 +24,7 @@ import { UserAvatar } from "./user-avatar";
 
 export function UserMenu() {
   const { user, logout } = useAuth();
+  const [theme, setTheme] = useState<SidebarTheme>(getSidebarTheme);
   if (!user) return null;
   return (
     <DropdownMenu>
@@ -57,6 +65,19 @@ export function UserMenu() {
               <Link to="/platform/approvals?tab=delegation"><UserCog aria-hidden /> Approval delegation</Link>
             </DropdownMenuItem>
           )}
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger><Palette aria-hidden /> Sidebar colour</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-44">
+              <DropdownMenuRadioGroup value={theme} onValueChange={(v) => { setSidebarTheme(v as SidebarTheme); setTheme(v as SidebarTheme); }}>
+                {SIDEBAR_THEMES.map((t) => (
+                  <DropdownMenuRadioItem key={t.id} value={t.id} onSelect={(e) => e.preventDefault()}>
+                    <span aria-hidden className="size-3.5 rounded-full border border-border" style={{ background: t.swatch }} />
+                    {t.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void logout()}>
