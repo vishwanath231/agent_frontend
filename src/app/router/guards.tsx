@@ -10,7 +10,7 @@ import { SseBridge } from "@/app/providers/sse-bridge";
 
 /** Requires a session. The backend remains the authority: every API call is checked server-side as well. */
 export function ProtectedRoute() {
-  const { status, error, retry } = useAuth();
+  const { status, error, retry, signedOut } = useAuth();
   const loc = useLocation();
   const navigate = useNavigate();
   const go = useCallback((to: string) => navigate(to), [navigate]);
@@ -21,7 +21,12 @@ export function ProtectedRoute() {
         <ErrorState error={error} onRetry={retry} />
       </div>
     );
-  if (status === "anonymous") return <Navigate to={`/login${loc.pathname !== "/" ? `?next=${encodeURIComponent(loc.pathname + loc.search)}` : ""}`} replace />;
+  if (status === "anonymous") {
+    // After Sign out: plain /login, so the next person lands on their own start page. Otherwise (expired session, a
+    // bookmarked link): come back to the page after signing in. LoginPage only accepts same-site paths for `next`.
+    const back = !signedOut && loc.pathname !== "/" ? `?next=${encodeURIComponent(loc.pathname + loc.search)}` : "";
+    return <Navigate to={`/login${back}`} replace />;
+  }
   return (
     <>
       <SseBridge onNavigate={go} />

@@ -18,13 +18,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SIDEBAR_THEMES, getSidebarArt, getSidebarTheme, setSidebarArt, setSidebarTheme, type SidebarTheme } from "@/app/config/sidebar-theme";
-import { useAuth } from "@/features/auth";
+import { useAuth, useSignOut } from "@/features/auth";
 import { roleLabel } from "@/constants/roles";
 import { formatDate } from "@/utils/date";
 import { UserAvatar } from "./user-avatar";
 
 export function UserMenu() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const signOut = useSignOut();
   const [theme, setTheme] = useState<SidebarTheme>(getSidebarTheme);
   const [art, setArt] = useState(getSidebarArt);
   if (!user) return null;
@@ -86,7 +87,7 @@ export function UserMenu() {
           </DropdownMenuSub>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void logout()}>
+        <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOut aria-hidden /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>

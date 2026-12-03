@@ -7,6 +7,8 @@ export interface AuthContextValue {
   error: Error | null;
   login: (email: string, password: string) => Promise<SessionUser>;
   logout: () => Promise<void>;
+  /** True after the user chose Sign out (as opposed to a session that expired or was never there). */
+  signedOut: boolean;
   can: (perm: string) => boolean;
   hasRole: (...roles: string[]) => boolean;
   retry: () => void;

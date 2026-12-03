@@ -23,7 +23,7 @@ import {
 import { NAV, canAccess, type ScreenDef } from "@/constants/screens";
 import { roleLabel } from "@/constants/roles";
 import { APP_NAME, WORKSPACE_NAME } from "@/app/config/env";
-import { useAuth } from "@/features/auth";
+import { useAuth, useSignOut } from "@/features/auth";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
 import { initials } from "./user-avatar";
@@ -39,7 +39,8 @@ export function activeScreenPath(pathname: string, screens: Pick<ScreenDef, "pat
 }
 
 export function AppSidebar() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const signOut = useSignOut();
   const { pathname } = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
@@ -128,7 +129,7 @@ export function AppSidebar() {
                   <div className="text-support text-muted-foreground">{user.email}</div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => void logout()}>
+                <DropdownMenuItem onSelect={() => void signOut()}>
                   <LogOut aria-hidden /> Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
