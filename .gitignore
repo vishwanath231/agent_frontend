@@ -2,4 +2,10 @@ node_modules
 dist
 *.tsbuildinfo
 .env
-.env.local
+.env.*
+!.env.example
+test-results
+playwright-report
+coverage
+e2e/.auth
+!.env.mock

@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "./tokens.css";
+@import "./animations.css";
+
+/* Light mode only (no dark theme requirement in the specification). */
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: var(--radius);
+  --radius-xl: 12px;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--brand-hover);
+  --color-primary-active: var(--brand-active);
+  --color-primary-subtle: var(--brand-subtle);
+  --color-brand-accent: var(--brand-accent);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-neutral: var(--neutral);
+  --color-neutral-subtle: var(--neutral-subtle);
+  --color-simulated: var(--simulated);
+  --color-simulated-subtle: var(--simulated-subtle);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-other: var(--series-other);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-secondary: var(--sidebar-secondary);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Everything clickable shows a pointer (Tailwind 4 no longer sets it on buttons); disabled shows not-allowed.
+     Utilities such as cursor-text or cursor-grab still win because they are in a later layer. */
+  :where(
+      button,
+      a[href],
+      summary,
+      select,
+      label[for],
+      input[type="checkbox"],
+      input[type="radio"],
+      input[type="file"],
+      input[type="submit"],
+      input[type="button"],
+      [role="button"],
+      [role="link"],
+      [role="tab"],
+      [role="radio"],
+      [role="checkbox"],
+      [role="switch"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      [role="option"],
+      [role="combobox"]:not(input),
+      [data-slot="sidebar-menu-button"]
+    ) {
+    cursor: pointer;
+  }
+  :where(
+      button:disabled,
+      select:disabled,
+      input:disabled,
+      [aria-disabled="true"],
+      [data-disabled]:not([data-disabled="false"])
+    ) {
+    cursor: not-allowed;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3, h4 {
+    @apply text-foreground;
+    letter-spacing: -0.011em;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  /* Figures in tables, KPIs, money and quantities line up. */
+  .tabular,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+  code,
+  pre {
+    @apply font-mono;
+  }
+}
+
+@layer utilities {
+  .text-page-title {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 600;
+    letter-spacing: -0.018em;
+  }
+  .text-section {
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  .text-panel {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  .text-kpi {
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .text-label {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+  }
+  .text-support {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .scrollbar-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sidebar-border) transparent;
+  }
+}
+
+/* Abstract background layer in the sidebar: two soft glows and contour lines tinted with the theme's
+   highlight colour. Decorative only (pseudo-elements, no pointer events); kept faint so text contrast holds.
+   Turned off with html[data-sidebar-art="off"]. */
+[data-slot="sidebar-inner"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:root:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::before,
+:root:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+:root:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::before {
+  background:
+    radial-gradient(120% 45% at 110% -5%, color-mix(in oklab, var(--sidebar-primary) 22%, transparent), transparent 70%),
+    radial-gradient(90% 40% at -20% 105%, color-mix(in oklab, var(--sidebar-primary) 18%, transparent), transparent 70%);
+}
+:root:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::after {
+  background-color: var(--sidebar-primary);
+  opacity: 0.13;
+  -webkit-mask: url("../assets/sidebar-rings.svg") no-repeat right top / 200px 200px,
+    url("../assets/sidebar-waves.svg") no-repeat left bottom / 248px 240px;
+  mask: url("../assets/sidebar-rings.svg") no-repeat right top / 200px 200px,
+    url("../assets/sidebar-waves.svg") no-repeat left bottom / 248px 240px;
+}
+[data-sidebar-theme="light"]:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::after {
+  opacity: 0.09;
+}
