@@ -1,0 +1,73 @@
+# Implementation notes: decisions, differences and backend gaps
+
+**Source of truth:** `agent-backend/docs/AG-02_AG-04_Complete_Agent_Design_and_Implementation.docx` (Ch 7, 12, 13, 17, 19).
+Where the build brief and the specification differ, the console follows the specification or the backend's actual API,
+as listed below.
+
+## Differences from the build brief
+
+| Brief | What was built | Why |
+|---|---|---|
+| React 18 | React 19 (already in the repository) | Downgrading gains nothing and conflicts with the installed shadcn/radix versions |
+| Separate approval screen for every action | One approval detail (UI-PL-03) with action-specific panels (e.g. UI-PR-11 for AP-PO-ISSUE) | P-04 defines one ten-section package for every action |
+| UI-SA-07 as a panel | UI-SA-07 is a page (`/sales/inventory`) and also a section of the enquiry 360 | Easier to reach from navigation and search |
+| Product brand | Placeholder "Agent Console" / workspace "Plant P1 · Hosur" (`VITE_WORKSPACE_NAME`) | No brand is defined in the specification |
+| Export to XLSX/PDF | CSV export of the rows the API returned | No export endpoint exists, and the browser must not build business documents |
+
+## Backend gaps (the UI shows the state honestly and offers no fake action)
+
+| Gap | Effect in the console |
+|---|---|
+| No task retry/cancel endpoint | Task detail shows status and attempts; no retry/cancel buttons |
+| No PO edit endpoint | PO lines are read-only |
+| No dashboard aggregate endpoint | Dashboards count rows from list endpoints (no business arithmetic) |
+| SSE stream carries notifications only | Other screens refresh on focus/interval and after mutations |
+| No clarification-draft endpoint for `needs_info` enquiries | Gaps are listed; the user replies through the normal mail flow |
+| Enquiry correction (API-08 PATCH) has no reason field, though UI-SA-03 asks for one when overriding a high-confidence value | The correction dialogs say a reason cannot be stored; the audit log records the change |
+| No PR cancel and no RFQ due-date change endpoints | Not offered |
+| Supplier delay follow-up has no send endpoint | Shown as a draft with a note |
+| No comparison list endpoint | `/procurement/comparisons` is derived from RFQs that have a `comparison_id` |
+| Policies `PUT` takes no reason | The confirmation dialog says so; the audit log still records the change |
+| Customer follow-up send (OQ-16) | Follows the backend: the user's explicit Send is the human approval, and the backend sends through the execution service on the existing thread |
+| API forbids framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`) | PDFs are fetched same-origin and previewed from a `blob:` URL (`PdfPreview`); nginx CSP allows `frame-src blob:` |
+
+## Mock mode
+
+- **Switch:** `VITE_ENABLE_MOCKS=true` in a development build only (`npm run dev:mock`). `MOCK_MODE` is
+  `import.meta.env.DEV && …`, so production builds drop the dynamic import.
+- **Production safety:**
+  - The Vite plugin `strip-mock-worker` deletes `mockServiceWorker.js` from `dist`.
+  - `npm run verify:dist` fails the build if any mock code remains.
+  - nginx returns 404 for the worker path.
+- **Data:** a snapshot of Chapter 13 on 10-Dec-2026 (`src/mocks/data.ts`).
+- **Server-side checks the mock mirrors:** session, permission, self-approval, approver role, artifact hash, reason, and
+  cost hiding (tested in `src/mocks/governance.test.ts`).
+- **Limitations:**
+  - Data changes reset on reload; the session survives in `sessionStorage`.
+  - Steps after the customer order is confirmed (selection → PO) answer 501 "not available in mock mode".
+- **Topbar indicator:** "Demo mode · mocks", with a banner under the topbar.
+
+## Security
+
+- **Network:** same-origin relative URLs only. The UI never talks to PostgreSQL, Redis, workers, the LLM gateway, Anthropic or MCP.
+- **Request headers:** `X-CSRF-Token` on every mutation, `If-Match` on edits, `Idempotency-Key` on retried actions.
+- **Untrusted content:** email bodies, attachments and extracted text are rendered as text (`UntrustedText`).
+  ESLint fails on `dangerouslySetInnerHTML`.
+- **Hidden actions:** these are a convenience only. Every action is enforced by the API, and the UI maps 401/403/409/422 problem codes to messages.
+- **Secrets:** `.env*` are git-ignored (except `.env.example` and the secret-free `.env.mock`). The live end-to-end test
+  reads the demo password from `E2E_PASSWORD` at run time.
+
+## Test status (run on 2026-12-03, Windows 11, Node 22, Chrome stable)
+
+| Check | Result |
+|---|---|
+| `npm run lint` (ESLint, zero warnings) | pass |
+| `npm run typecheck` | pass |
+| `npm run test` (Vitest + RTL + MSW, 6 files) | 34/34 pass |
+| `npm run build` + `npm run verify:dist` | pass; no mock code in `dist` |
+| `e2e/chapter13.mock.spec.ts` (Playwright, mock) | 8/8 pass |
+| `e2e/a11y.spec.ts` (axe, WCAG 2.1 A/AA, 29 screens + login) | 30/30 pass after fixes (contrast tokens, landmark, names, focusable scroll regions) |
+| `e2e/screenshots.spec.ts` (13 × 3 widths) | 13/13; the login shot timed out once in a long run and passed on retry |
+| `e2e/live.chapter13.spec.ts` (real backend) | **Not run.** It is opt-in (`E2E_LIVE=1`, `E2E_PASSWORD`) because it writes records to the target database. The backend's own `tests/test_xwf01_scenario.py` covers the full chain |
+
+Playwright's bundled Chromium was not installed on this machine; the runs used installed Chrome (`E2E_CHANNEL=chrome`).
