@@ -52,6 +52,7 @@ means `e2e/a11y.spec.ts` (WCAG 2.1 A/AA, run on the screen in mock mode). *Shot*
 | PROPOSED | Operations & cost (not in the spec) | `/platform/operations` | `GET /usage/summary`, `GET /usage/runs` (agent-backend `app/api/usage.py`) | Every amount, share and count comes from the API (INR estimates); chart has a legend, tooltips and a table view; run log server-paged; rows open the trace | ✓ | | ✓ | ✓ |
 | UI-PL-05 | Audit log | `/platform/audit` | audit, audit/verify | Chain verification by the server; CSV export | | ✓ | ✓ | |
 | UI-PL-06 | Admin & policies | `/platform/admin` (+ skill detail) | system, policies, skills, users, emergency-stop | Emergency stop needs a reason; required skills locked; policy change confirmed | | | ✓ | ✓ |
+| PROPOSED | Mail connection (Admin → Mail, not in the spec) | `/platform/admin?tab=mail` | `GET /mail/connections/outlook`, `POST …/connect`, `…/sync`, `…/disconnect` (agent-backend `app/api/mail_connections.py`) | Outlook state from the API; errors as text; sending shown, never switched on here; connect follows only a same-site or https URL | ✓ | | ✓ | |
 | UI-PL-07 | Notifications | `/platform/notifications` | notifications, SSE | Mark read; deep links | | | ✓ | |
 | UI-PL-08 | Mail simulator | `/platform/mail-simulator` | mail/inbound (dev only), outbox | Chapter 13 fixtures; injection fixture shown and delivered as text | | ✓ | ✓ | ✓ |
 

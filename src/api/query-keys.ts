@@ -59,6 +59,7 @@ export const queryKeys = {
     trace: (id: string) => ["platform", "trace", id] as const,
     events: (p: Params = {}) => ["platform", "events", p] as const,
     policies: ["platform", "policies"] as const,
+    outlook: ["platform", "mail-connection", "outlook"] as const,
     audit: (p: Params = {}) => ["platform", "audit", p] as const,
     auditVerify: ["platform", "audit-verify"] as const,
     history: (entityId: string) => ["platform", "history", entityId] as const,

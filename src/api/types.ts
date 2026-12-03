@@ -48,7 +48,7 @@ export interface SessionResponse {
 }
 export interface SystemInfo {
   env: string;
-  mail_mode: "smtp" | "simulator";
+  mail_mode: "smtp" | "outlook" | "simulator";
   llm_provider: string;
   erp_mode: string;
   emergency_stop: boolean;

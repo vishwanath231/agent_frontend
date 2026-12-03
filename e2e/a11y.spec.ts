@@ -32,6 +32,7 @@ const SCREENS: [string, string, string][] = [
   [USERS.operator, "/platform/operations", "OPS-COST (proposed)"],
   [USERS.auditor, "/platform/audit", "UI-PL-05"],
   [USERS.admin, "/platform/admin", "UI-PL-06"],
+  [USERS.admin, "/platform/admin?tab=mail", "UI-PL-06 mail (proposed)"],
   [USERS.salesHead, "/platform/notifications", "UI-PL-07"],
   [USERS.admin, "/platform/mail-simulator", "UI-PL-08"],
 ];
