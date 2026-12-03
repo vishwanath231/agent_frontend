@@ -5,6 +5,7 @@ import { Pill, humanize } from "@/components/shared/status-badge";
 import { ReasonDialog } from "@/components/forms/reason-dialog";
 import { Button } from "@/components/ui/button";
 import { usePauseAgent } from "../api/agent-queries";
+import { agentName } from "@/lib/agents";
 
 /** One agent: pause state, task counts and capabilities. Pause/resume is enforced server-side (agents.control). */
 export function AgentCard({ a, canControl }: { a: AgentStatus; canControl: boolean }) {
@@ -14,7 +15,7 @@ export function AgentCard({ a, canControl }: { a: AgentStatus; canControl: boole
   return (
     <section className="rounded-lg border bg-card" aria-labelledby={`agent-${a.agent_id}`}>
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-        <h3 id={`agent-${a.agent_id}`} className="text-panel">{a.agent_id} <span className="font-normal text-muted-foreground">{a.name}</span></h3>
+        <h3 id={`agent-${a.agent_id}`} className="text-panel">{agentName(a.agent_id)} <span className="font-normal text-muted-foreground">{a.name}</span></h3>
         {a.stub && <Pill tone="simulated">Stub</Pill>}
         {a.paused ? <Pill tone="warning" title={a.pause_reason ?? undefined}>Paused</Pill> : <Pill tone="success">Running</Pill>}
         {canControl && !a.stub && (
@@ -49,7 +50,7 @@ export function AgentCard({ a, canControl }: { a: AgentStatus; canControl: boole
       <ReasonDialog
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
-        title={`${target?.resume ? "Resume" : "Pause"} ${target?.capability ?? a.agent_id}?`}
+        title={`${target?.resume ? "Resume" : "Pause"} ${target?.capability ?? agentName(a.agent_id)}?`}
         description={target?.resume ? "Tasks start being claimed again." : "No new tasks are claimed until resumed. Running tasks finish."}
         confirmLabel={target?.resume ? "Resume" : "Pause"}
         destructive={!target?.resume}

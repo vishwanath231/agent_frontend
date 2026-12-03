@@ -20,7 +20,7 @@ import { formatNumber, formatQty } from "@/utils/quantity";
 import { useShortages } from "../../api/procurement-queries";
 import { CreatePrDialog } from "../../requisitions/components/create-pr-dialog";
 
-/** UI-PR-02 Shortage overview: every shortage with its AG-03 arithmetic, demand source and procurement status. */
+/** UI-PR-02 Shortage overview: every shortage with the inventory system's calculation, demand source and procurement status. */
 export function ShortagesPage() {
   const { can } = useAuth();
   const q = useShortages();
@@ -48,7 +48,7 @@ export function ShortagesPage() {
 
   return (
     <Page>
-      <PageHeader title="Material shortages" screenId="UI-PR-02" description="Shortages from AG-03 with the calculation, demand source and procurement status. Open a row for the arithmetic." />
+      <PageHeader title="Material shortages" screenId="UI-PR-02" description="Shortages reported by the inventory system, with the calculation, demand source and procurement status. Open a row for the arithmetic." />
       <DataTable
         columns={columns}
         data={items}
@@ -66,7 +66,7 @@ export function ShortagesPage() {
         ]}
         initialHidden={["plant", "incoming_qty"]}
         emptyTitle="No shortages"
-        emptyDescription="Shortages appear when AG-03 reports that demand exceeds availability."
+        emptyDescription="Shortages appear when the inventory system reports that demand exceeds availability."
         caption="Material shortages"
       />
       <Sheet open={!!selected} onOpenChange={(o) => !o && setFocus(null)}>
@@ -94,7 +94,7 @@ export function ShortagesPage() {
                 </table>
                 <KeyValueList items={[["Need by", formatDate(selected.need_by)], ["Demand reference", <RecordLink key="d" id={selected.demand_ref} />], ["Reason", selected.reason ?? "—"], ["Purchase requisition", selected.pr_id ? <Link key="p" className="text-primary hover:underline" to={`/procurement/requisitions/${selected.pr_id}`}>{selected.pr_id}</Link> : "None yet"], ["Reported", formatDateTime(selected.created_at)]]} />
                 <div>
-                  <h3 className="mb-2 text-panel">Calculation from AG-03</h3>
+                  <h3 className="mb-2 text-panel">Calculation from the inventory system</h3>
                   <ValueView value={selected.calculation} />
                 </div>
               </div>

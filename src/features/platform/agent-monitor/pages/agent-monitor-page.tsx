@@ -25,6 +25,7 @@ import { formatInr } from "@/utils/currency";
 import { formatAge, formatDateTimeShort, formatDuration } from "@/utils/date";
 import { useAgents, useEvents, useMetrics, useRunJob, useTasks, useWorkflows } from "../api/agent-queries";
 import { AgentCard } from "../components/agent-card";
+import { agentName } from "@/lib/agents";
 
 const KEYS = ["tab", "event"] as const;
 const TASK_STATUSES = ["created", "assigned", "in_progress", "waiting_peer", "retry_wait", "completed", "completed_with_gaps", "failed", "cancelled", "dead_letter"];
@@ -107,7 +108,7 @@ export function AgentMonitorPage() {
             urlKey="tk" searchPlaceholder="Search task, capability or workflow…" initialSorting={[{ id: "created_at", desc: true }]}
             filters={[
               { columnId: "status", label: "Status", options: TASK_STATUSES.map((s) => ({ value: s, label: humanize(s) })) },
-              { columnId: "agent_id", label: "Agent", options: (agents.data?.agents ?? []).map((a) => ({ value: a.agent_id, label: a.agent_id })) },
+              { columnId: "agent_id", label: "Agent", options: (agents.data?.agents ?? []).map((a) => ({ value: a.agent_id, label: agentName(a.agent_id) })) },
               { columnId: "capability", label: "Capability", options: capabilities.map((c) => ({ value: c, label: c })) },
             ]}
             emptyTitle="No tasks" caption="Agent tasks" />
@@ -143,7 +144,7 @@ export function AgentMonitorPage() {
 
       <Sheet open={!!selectedEvent} onOpenChange={(o) => !o && setU({ event: null })}>
         <SheetContent className="w-[560px] sm:max-w-[560px]">
-          <SheetHeader><SheetTitle>{selectedEvent?.event_type}</SheetTitle><SheetDescription>{selectedEvent?.id} · {selectedEvent?.producer} · {formatDateTimeShort(selectedEvent?.occurred_at)}</SheetDescription></SheetHeader>
+          <SheetHeader><SheetTitle>{selectedEvent?.event_type}</SheetTitle><SheetDescription>{selectedEvent?.id} · {agentName(selectedEvent?.producer)} · {formatDateTimeShort(selectedEvent?.occurred_at)}</SheetDescription></SheetHeader>
           {selectedEvent && (
             <div className="grid gap-3 overflow-y-auto px-4 pb-6 text-[13px]">
               <div className="flex flex-wrap gap-2">{selectedEvent.data_mode === "simulated" && <Pill tone="simulated">Simulated</Pill>}{selectedEvent.dead_letter && <Pill tone="danger">Dead letter</Pill>}<RecordLink id={selectedEvent.entity_id} /><RecordLink id={selectedEvent.workflow_id} />{selectedEvent.trace_id && <Button size="xs" variant="ghost" onClick={() => nav(`/platform/agents/traces/${selectedEvent.trace_id}`)}>Open trace</Button>}</div>

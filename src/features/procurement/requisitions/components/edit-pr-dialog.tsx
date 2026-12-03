@@ -42,7 +42,7 @@ export function EditPrDialog({ pr, open, onOpenChange }: { pr: PurchaseRequisiti
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle>Edit {pr.id}</DialogTitle>
-          <DialogDescription>AG-04 re-validates the requisition after you save. Editing is possible until RFQs are opened.</DialogDescription>
+          <DialogDescription>The procurement assistant checks the requisition again after you save. Editing is possible until RFQs are opened.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={submit} className="grid gap-4" noValidate>

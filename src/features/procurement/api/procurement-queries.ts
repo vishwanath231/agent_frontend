@@ -1,4 +1,4 @@
-// AG-04 Procurement & Supplier endpoints (agent-backend app/api/procurement.py). Mutations wait for the server.
+// Procurement & Supplier endpoints (agent-backend app/api/procurement.py). Mutations wait for the server.
 import { api, newIdempotencyKey, qs } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type {

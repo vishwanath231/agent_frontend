@@ -16,7 +16,7 @@ const KEYS = ["tab"] as const;
 const TASK_STATUSES = ["created", "assigned", "in_progress", "waiting_peer", "retry_wait", "completed", "completed_with_gaps", "failed", "cancelled", "dead_letter"];
 const dur = (t: { started_at: string | null; finished_at: string | null }) => (t.started_at && t.finished_at ? new Date(t.finished_at).getTime() - new Date(t.started_at).getTime() : null);
 
-/** UI-PR-14 AG-04 execution history: every task the procurement agent ran, and its WF-02 / WF-04 workflows. */
+/** UI-PR-14 Procurement assistant history: every task the procurement agent ran, and its WF-02 / WF-04 workflows. */
 export function ExecutionHistoryPage() {
   const nav = useNavigate();
   const [u, setU] = useUrlState(KEYS);
@@ -49,7 +49,7 @@ export function ExecutionHistoryPage() {
 
   return (
     <Page>
-      <PageHeader title="AG-04 execution history" screenId="UI-PR-14" description="What the procurement agent did, step by step. Open a task for its input, result, LLM runs and tool calls." />
+      <PageHeader title="Procurement assistant history" screenId="UI-PR-14" description="What the procurement agent did, step by step. Open a task for its input, result, LLM runs and tool calls." />
       <Tabs value={tab} onValueChange={(v) => setU({ tab: v === "tasks" ? null : v })}>
         <TabsList><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="workflows">Workflows</TabsTrigger></TabsList>
         <TabsContent value="tasks">
@@ -59,7 +59,7 @@ export function ExecutionHistoryPage() {
               { columnId: "status", label: "Status", options: TASK_STATUSES.map((s) => ({ value: s, label: humanize(s) })) },
               { columnId: "capability", label: "Capability", options: capabilities.map((c) => ({ value: c, label: c })) },
             ]}
-            emptyTitle="No AG-04 tasks yet" caption="AG-04 tasks" />
+            emptyTitle="The procurement assistant has not run any tasks yet" caption="Procurement assistant tasks" />
         </TabsContent>
         <TabsContent value="workflows">
           <DataTable columns={wfCols} data={procWfs} isLoading={wfs.isLoading} error={wfs.error} onRetry={() => void wfs.refetch()} onRowClick={(w) => nav(`/platform/agents/workflows/${w.id}`)}

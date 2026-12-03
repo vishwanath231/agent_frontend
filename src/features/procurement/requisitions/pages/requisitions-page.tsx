@@ -41,7 +41,7 @@ export function RequisitionsPage() {
       <PageHeader
         title="Purchase requisitions"
         screenId="UI-PR-03"
-        description="Requisitions from shortages and manual requests, validated and sized by AG-04."
+        description="Requisitions from shortages and manual requests, checked and sized by the procurement assistant."
         actions={can("procurement.write") ? <Button onClick={() => setCreate(true)}><Plus aria-hidden /> New requisition</Button> : undefined}
       />
       <DataTable

@@ -39,7 +39,7 @@ function DelayView({ d }: { d: DelayRecord }) {
   return (
     <Page>
       <PageHeader title={`Supplier delay ${d.id}`} screenId="UI-PR-12" meta={<><StatusBadge status={d.severity} /><StatusBadge status={d.status} /><span>PO <RecordLink id={d.po_id} /></span>{d.workflow_id && <span>Workflow <RecordLink id={d.workflow_id} /></span>}</>} />
-      {!packReady && <InlineWarning tone="info" className="mb-4">AG-04 is still preparing the delay pack (affected orders, impact and follow-up draft).</InlineWarning>}
+      {!packReady && <InlineWarning tone="info" className="mb-4">The procurement assistant is still preparing the delay pack (affected orders, impact and follow-up draft).</InlineWarning>}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Slip">

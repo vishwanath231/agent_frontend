@@ -16,6 +16,7 @@ import { formatAge, formatDateTimeShort, formatTimeLeft } from "@/utils/date";
 import { cn } from "@/lib/utils";
 import { useApprovals, type ApprovalTab } from "../api/approval-queries";
 import { DelegationPanel } from "../components/delegation-panel";
+import { agentName } from "@/lib/agents";
 
 const ACTIONS = ["AP-QUO-SEND", "AP-DISC", "AP-DEL-COMMIT", "AP-RFQ-SEND", "AP-SUP-SELECT", "AP-PO-ISSUE"];
 const SOON_MS = 4 * 3600_000;
@@ -38,7 +39,7 @@ export function ApprovalQueuePage() {
       { accessorKey: "id", header: ({ column }) => <SortableHeader column={column} title="Approval" />, cell: ({ row }) => <span className="font-medium tabular">{row.original.id}</span>, meta: { label: "Approval" } },
       { accessorKey: "action", header: "Action", cell: ({ getValue }) => <span className="rounded bg-surface-secondary px-1.5 py-0.5 font-mono text-[11.5px] text-subtle-foreground">{String(getValue())}</span>, filterFn: "equalsString", meta: { label: "Action" } },
       { id: "entity", accessorFn: (r) => `${r.artifact_id} v${r.artifact_version}`, header: "Entity", cell: ({ row }) => <span className="flex items-center gap-1"><RecordLink id={row.original.artifact_id} type={row.original.artifact_type} /><span className="text-muted-foreground">v{row.original.artifact_version}</span></span>, meta: { label: "Entity" } },
-      { accessorKey: "requested_by", header: "Requester", cell: ({ row }) => <span>{row.original.requested_by}{row.original.requested_for_user ? <span className="text-muted-foreground"> · {row.original.requested_for_user}</span> : null}</span>, meta: { label: "Requester" } },
+      { accessorKey: "requested_by", header: "Requester", cell: ({ row }) => <span>{agentName(row.original.requested_by)}{row.original.requested_for_user ? <span className="text-muted-foreground"> · {row.original.requested_for_user}</span> : null}</span>, meta: { label: "Requester" } },
       { accessorKey: "amount", header: ({ column }) => <SortableHeader column={column} title="Amount" align="right" />, sortingFn: (a, b) => Number(a.original.amount ?? 0) - Number(b.original.amount ?? 0), cell: ({ getValue }) => <span className="tabular">{formatInr(getValue() as string)}</span>, meta: { align: "right", label: "Amount" } },
       { accessorKey: "band", header: "Band", cell: ({ getValue }) => (getValue() ? <Pill tone="brand">{String(getValue())}</Pill> : "—"), meta: { label: "Band" } },
       { accessorKey: "current_stage_roles", header: "Approver role", cell: ({ getValue }) => <span className="text-subtle-foreground">{(getValue() as string[]).join(" / ") || "—"}</span>, enableSorting: false, meta: { label: "Approver role" } },

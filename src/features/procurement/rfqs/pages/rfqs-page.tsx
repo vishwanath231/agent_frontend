@@ -31,7 +31,7 @@ export function RfqsPage() {
   ], []);
   return (
     <Page>
-      <PageHeader title="RFQ management" screenId="UI-PR-06" description="RFQs drafted by AG-04 from validated requisitions. Confirm suppliers and submit for send approval; watch replies arrive." />
+      <PageHeader title="RFQ management" screenId="UI-PR-06" description="RFQs drafted by the procurement assistant from checked requisitions. Confirm suppliers and submit for send approval; watch replies arrive." />
       <DataTable
         columns={columns}
         data={q.data?.items}
@@ -44,7 +44,7 @@ export function RfqsPage() {
         initialSorting={[{ id: "created_at", desc: true }]}
         filters={[{ columnId: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: humanize(s) })) }]}
         emptyTitle="No RFQs yet"
-        emptyDescription="AG-04 drafts an RFQ when a requisition is validated."
+        emptyDescription="The procurement assistant drafts an RFQ once a requisition is checked."
         caption="RFQs"
       />
     </Page>

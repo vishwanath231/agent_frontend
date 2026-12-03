@@ -20,6 +20,7 @@ import { formatDate, formatDateTime } from "@/utils/date";
 import { formatNumber, formatQty } from "@/utils/quantity";
 import { useRequisition, useSupplierLookup } from "../../api/procurement-queries";
 import { EditPrDialog } from "../components/edit-pr-dialog";
+import { agentName } from "@/lib/agents";
 
 type Check = { check: string; ok: boolean; detail?: string };
 const checksOf = (v: PurchaseRequisition["validation"]["checks"]): Check[] =>
@@ -55,7 +56,7 @@ export function RequisitionDetailPage() {
           <Panel title="Lines" flush>
             <SimpleTable head={["Item", "Specification", "Shortage", "PR quantity", "Need by"]} align={[0, 0, 1, 1, 0]} empty="No lines" rows={pr.lines.map((l) => [l.item_id ?? l.item_text ?? "—", l.spec ?? "—", formatNumber(l.shortage_qty), formatQty(l.qty, l.uom), formatDate(l.need_by)])} />
           </Panel>
-          <Panel title="Quantity sizing" description="Computed by AG-04 from the shortage, MOQ and lot size">
+          <Panel title="Quantity sizing" description="Worked out by the procurement assistant from the shortage, the minimum order quantity and the pack size">
             {sizing ? (
               <div className="grid gap-3">
                 <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -93,10 +94,10 @@ export function RequisitionDetailPage() {
           <Panel title="RFQs">
             {pr.rfqs.length ? (
               <ul className="grid gap-1.5 text-[13px]">{pr.rfqs.map((r) => <li key={r.id} className="flex items-center gap-2"><Link className="font-medium text-primary hover:underline" to={`/procurement/rfqs/${r.id}`}>{r.id}</Link><span className="text-muted-foreground">v{r.version}</span><StatusBadge status={r.status} /></li>)}</ul>
-            ) : <p className="text-[13px] text-muted-foreground">No RFQ yet. AG-04 drafts one after validation.</p>}
+            ) : <p className="text-[13px] text-muted-foreground">No RFQ yet. The procurement assistant drafts one once the requisition is checked.</p>}
           </Panel>
           <Panel title="Details">
-            <KeyValueList items={[["Requested by", pr.requested_by ?? "—"], ["Requirement", pr.requirement_id ?? "—"], ["Created", formatDateTime(pr.created_at)], ["Trace", pr.trace_id && can("agents.read") ? <Link key="t" className="text-primary hover:underline" to={`/platform/agents/traces/${pr.trace_id}`}>{pr.trace_id.slice(0, 12)}…</Link> : "—"]]} />
+            <KeyValueList items={[["Requested by", agentName(pr.requested_by)], ["Requirement", pr.requirement_id ?? "—"], ["Created", formatDateTime(pr.created_at)], ["Trace", pr.trace_id && can("agents.read") ? <Link key="t" className="text-primary hover:underline" to={`/platform/agents/traces/${pr.trace_id}`}>{pr.trace_id.slice(0, 12)}…</Link> : "—"]]} />
           </Panel>
           <Panel title="Sourcing workflow (WF-02)"><WorkflowSteps workflow={pr.workflow} /></Panel>
           <Panel title="Activity"><EntityHistory entityIds={[pr.id, ...pr.rfqs.map((r) => r.id)]} /></Panel>

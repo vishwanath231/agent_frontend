@@ -25,6 +25,7 @@ import { formatQty } from "@/utils/quantity";
 import { cn } from "@/lib/utils";
 import { useSupplierQuote, useSupplierQuotes } from "../../api/procurement-queries";
 import { SqReviewForm } from "../components/sq-review-form";
+import { agentName } from "@/lib/agents";
 
 const URL_KEYS = ["queue"] as const;
 const NEEDS_REVIEW = new Set(["conflict", "needs_info", "parse_failed"]);
@@ -49,7 +50,7 @@ export function QuoteReviewPage() {
   }, [id, items, nav, queue]);
   return (
     <Page wide>
-      <PageHeader title="Supplier quotation review" screenId="UI-PR-07" description="AG-04 parses every supplier reply. Anything with a conflict, a missing value or a parse failure waits here for a person." meta={<span>{counts.review} waiting for review</span>} />
+      <PageHeader title="Supplier quotation review" screenId="UI-PR-07" description="The procurement assistant reads every supplier reply. Anything with a conflict, a missing value or a parse failure waits here for a person." meta={<span>{counts.review} waiting for review</span>} />
       <div className="grid gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
         <Panel flush className="xl:sticky xl:top-[calc(var(--topbar-height)+16px)] xl:self-start" title="Queue" actions={<ToggleGroupLite label="Queue" value={queue} onChange={setQueue} options={QUEUES} />}>
           {list.isLoading ? <div className="p-3"><FeedSkeleton rows={6} /></div> : list.error ? <ErrorState compact error={list.error} onRetry={() => void list.refetch()} /> : items.length === 0 ? (
@@ -110,7 +111,7 @@ function QuoteView({ q }: { q: SupplierQuotation }) {
             <span>RFQ <RecordLink id={q.rfq_id} /></span>
             <span>Source {q.source_type.toUpperCase()}</span>
             {conf != null && <ConfidenceIndicator value={conf} />}
-            {q.reviewed_by && <span>Reviewed by {q.reviewed_by}</span>}
+            {q.reviewed_by && <span>Reviewed by {agentName(q.reviewed_by)}</span>}
           </div>
         </div>
         <div className="ml-auto flex gap-2">
@@ -119,7 +120,7 @@ function QuoteView({ q }: { q: SupplierQuotation }) {
         </div>
       </div>
       {conf != null && conf < LOW_CONFIDENCE && <InlineWarning>Extraction confidence is {formatPercent(conf * 100, 0)}, below 70 %. Check every value against the source before accepting.</InlineWarning>}
-      {q.status === "parse_failed" && <InlineWarning tone="danger">AG-04 could not read this reply ({q.missing_fields.join(", ") || "unreadable"}). Enter the values from the source by hand.</InlineWarning>}
+      {q.status === "parse_failed" && <InlineWarning tone="danger">The procurement assistant could not read this reply ({q.missing_fields.join(", ") || "unreadable"}). Enter the values from the source by hand.</InlineWarning>}
       {q.status === "superseded" && <InlineWarning tone="info">A newer reply from this supplier replaced this quotation. It is kept for the audit trail.</InlineWarning>}
       <DataGaps missing={q.missing_fields} conflicts={q.conflicts} note="The comparison only uses quotations accepted for comparison." />
 

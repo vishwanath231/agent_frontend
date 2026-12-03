@@ -20,6 +20,7 @@ import { formatInr } from "@/utils/currency";
 import { formatDateTime, formatDateTimeShort, formatDuration } from "@/utils/date";
 import { formatNumber } from "@/utils/quantity";
 import { useTask } from "../api/agent-queries";
+import { agentName } from "@/lib/agents";
 
 const ACTIVE = new Set(["created", "assigned", "in_progress", "waiting_peer", "retry_wait"]);
 
@@ -40,7 +41,7 @@ function TaskView({ t }: { t: TaskDetail }) {
       <PageHeader
         title={t.id}
         screenId="UI-PL-04"
-        meta={<><StatusBadge status={t.status} /><span>{t.agent_id}</span><code className="text-[12px]">{t.capability}</code>{r?.data_mode === "simulated" && <SimulatedBadge />}</>}
+        meta={<><StatusBadge status={t.status} /><span>{agentName(t.agent_id)}</span><code className="text-[12px]">{t.capability}</code>{r?.data_mode === "simulated" && <SimulatedBadge />}</>}
         actions={t.trace_id && <Button variant="outline" asChild><Link to={`/platform/agents/traces/${t.trace_id}`}><Network aria-hidden /> Trace</Link></Button>}
       />
       {ACTIVE.has(t.status) && <ProcessingIndicator className="mb-4" status={t.status} step={t.workflow_step} since={t.started_at ?? t.created_at} attempts={t.attempts} maxAttempts={t.max_attempts} />}
@@ -76,11 +77,11 @@ function TaskView({ t }: { t: TaskDetail }) {
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Execution">
             <KeyValueList items={[
-              ["Agent", t.agent_id],
+              ["Agent", agentName(t.agent_id)],
               ["Capability", <code className="text-[12px]">{t.capability}</code>],
               ["Priority", t.priority],
               ["Attempts", `${t.attempts} of ${t.max_attempts}`],
-              ["Requested by", t.requested_by ?? "—"],
+              ["Requested by", agentName(t.requested_by)],
               ["Workflow", t.workflow_id ? <span><RecordLink id={t.workflow_id} /> {t.workflow_step && <span className="text-muted-foreground">· {t.workflow_step}</span>}</span> : "—"],
               ["Parent task", <RecordLink id={t.parent_task_id} />],
               ["Created", formatDateTime(t.created_at)],

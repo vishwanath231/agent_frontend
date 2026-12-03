@@ -33,7 +33,7 @@ export function ComparisonsPage() {
   ], []);
   return (
     <Page>
-      <PageHeader title="Quotation comparisons" screenId="UI-PR-08" description="Side-by-side comparisons AG-04 built once replies were collected. The agent recommends; a person selects." />
+      <PageHeader title="Quotation comparisons" screenId="UI-PR-08" description="Side-by-side comparisons the procurement assistant built once replies were collected. The agent recommends; a person selects." />
       <InlineWarning tone="info" className="mb-4">Listed from RFQs that have a comparison; the API does not offer a separate comparisons list.</InlineWarning>
       <DataTable
         columns={columns}

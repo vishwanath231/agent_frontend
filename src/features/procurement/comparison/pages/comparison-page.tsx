@@ -57,7 +57,7 @@ function ComparisonView({ c }: { c: Comparison }) {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
-          <Panel title="Recommendation" description="Prepared by AG-04 from the weighted score. It is a suggestion, not a decision.">
+          <Panel title="Recommendation" description="Prepared by the procurement assistant from the weighted score. It is a suggestion, not a decision.">
             {rec ? (
               <div className="grid gap-3">
                 <div className="flex flex-wrap items-center gap-2"><Award aria-hidden className="size-5 text-primary" /><span className="text-section">{rec.columns.supplier ?? rec.supplier_id}</span><Pill tone="brand">Rank {rec.rank}</Pill>{!rec.eligible && <Pill tone="danger">Not eligible</Pill>}</div>

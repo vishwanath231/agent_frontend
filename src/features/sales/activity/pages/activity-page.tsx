@@ -19,8 +19,8 @@ import { useSalesReport } from "../../api/sales-queries";
 
 const LANES = [
   { id: "human", label: "Humans" },
-  { id: "agent", label: "AG-02" },
-  { id: "peer", label: "Peers" },
+  { id: "agent", label: "Sales assistant" },
+  { id: "peer", label: "Other systems" },
   { id: "execution", label: "Execution" },
   { id: "system", label: "System" },
 ];

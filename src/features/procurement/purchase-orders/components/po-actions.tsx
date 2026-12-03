@@ -43,7 +43,7 @@ export function ConfirmationDialog({ po, open, onOpenChange }: { po: PurchaseOrd
   );
 }
 
-/** Simulated goods receipt: the real GRN belongs to AG-03/AG-07; this only publishes a grn.posted event marked simulated. */
+/** Simulated goods receipt: the real GRN belongs to the inventory and quality systems; this only publishes a grn.posted event marked simulated. */
 export function GrnDialog({ po, open, onOpenChange }: { po: PurchaseOrder; open: boolean; onOpenChange: (o: boolean) => void }) {
   const grn = useRecordGrn(po.id);
   const line = po.lines?.[0];

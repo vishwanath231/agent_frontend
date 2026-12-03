@@ -15,6 +15,7 @@ import { formatDateTimeShort, formatDuration } from "@/utils/date";
 import { formatNumber } from "@/utils/quantity";
 import { cn } from "@/lib/utils";
 import { useSkill } from "@/features/platform/agent-monitor/api/agent-queries";
+import { agentName } from "@/lib/agents";
 
 /** UI-PL-06 skill detail: metadata, instructions, declared files (read-only) and recent executions. */
 export function SkillDetailPage() {
@@ -57,7 +58,7 @@ function SkillView({ s }: { s: SkillDetail }) {
             <SimpleTable head={["Run", "Agent", "Capability", "Model", "Tokens", "Tools", "Duration", "Status", "At"]} align={[0, 0, 0, 0, 1, 0, 1, 0, 0]}
               rows={s.recent_executions.map((e) => [
                 e.task_id ? <Link className="text-primary hover:underline" to={`/platform/agents/tasks/${e.task_id}`}>{e.id}</Link> : e.id,
-                e.agent_id, e.capability ?? "—", e.model ?? "—", `${formatNumber(e.input_tokens)} / ${formatNumber(e.output_tokens)}`,
+                agentName(e.agent_id), e.capability ?? "—", e.model ?? "—", `${formatNumber(e.input_tokens)} / ${formatNumber(e.output_tokens)}`,
                 <span className="text-support">{list(e.tools_invoked)}{e.tools_denied.length > 0 && <span className="text-danger"> · denied {e.tools_denied.join(", ")}</span>}</span>,
                 formatDuration(e.duration_ms), <span className="grid gap-0.5"><StatusBadge status={e.status} />{e.error_code && <span className="text-support text-danger">{e.error_code}</span>}</span>, formatDateTimeShort(e.created_at),
               ])}

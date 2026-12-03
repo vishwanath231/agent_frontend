@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const isEnv = (e: unknown): e is PeerEnvelope<AvailabilityData> => !!e && typeof e === "object" && "status" in (e as object);
 
 /**
- * UI-SA-07: what can be promised and why. Shows the AG-03 formula exactly as returned
+ * UI-SA-07: what can be promised and why. Shows the inventory system's formula exactly as returned
  * (available = on_hand − reserved − blocked − rejected; shortage = max(0, required − available − incoming by need-by)).
  * All figures come from the API; nothing is recomputed here.
  */
@@ -31,7 +31,7 @@ export function AvailabilityPanel({
     return (
       <div className="rounded-lg border border-dashed p-4 text-[13px] text-muted-foreground">
         {lineLabel && <div className="mb-1 font-medium text-foreground">{lineLabel}</div>}
-        No availability result from AG-03 yet. Treated as a gap, not as zero stock.
+        No stock check from the inventory system yet. Treated as a gap, not as zero stock.
       </div>
     );
   const d = envelope.data ?? {};
@@ -86,13 +86,13 @@ export function AvailabilityPanel({
         <div className="grid content-start gap-3 text-[13px]">
           {d.formula && (
             <div>
-              <div className="text-support font-medium text-muted-foreground">Formula (from AG-03)</div>
+              <div className="text-support font-medium text-muted-foreground">Formula (from the inventory system)</div>
               <code className="mt-1 block rounded-md bg-surface-secondary px-2.5 py-2 text-[12px] leading-5 break-words text-subtle-foreground">{d.formula}</code>
             </div>
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-support text-muted-foreground">
             {d.need_by && <span>Need by {formatDate(d.need_by)}</span>}
-            <AsOfTimestamp at={d.as_of} mode={envelope.data_mode} source="AG-03" />
+            <AsOfTimestamp at={d.as_of} mode={envelope.data_mode} source="Inventory system" />
           </div>
           {!!envelope.missing_fields?.length && <p className="text-support text-warning">Missing: {envelope.missing_fields.join(", ")}</p>}
           {materials.length > 0 && (

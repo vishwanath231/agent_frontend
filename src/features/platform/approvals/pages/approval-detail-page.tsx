@@ -21,6 +21,7 @@ import { formatDateTime, formatAge } from "@/utils/date";
 import { useApproval, useApprovalSnapshot } from "../api/approval-queries";
 import { DecisionBar } from "../components/decision-bar";
 import { SECTIONS, SectionBody } from "../components/package-sections";
+import { agentName } from "@/lib/agents";
 
 /** UI-PL-03 Approval detail: the ten-section package (P-04 §4), artifact preview, hash check and decision bar. */
 export function ApprovalDetailPage() {
@@ -62,7 +63,7 @@ function ApprovalView({ a, fetching, refetch }: { a: ApprovalDetail; fetching: b
             <span className="rounded bg-surface-secondary px-1.5 font-mono text-[11px] text-subtle-foreground">{a.action}</span>
             {a.band && <Pill tone="brand">Band {a.band}</Pill>}
             {a.amount && <span className="font-medium tabular text-foreground">{formatInr(a.amount)}</span>}
-            <span>Requested {formatAge(a.created_at)} by {a.requested_by}{a.requested_for_user ? ` for ${a.requested_for_user}` : ""}</span>
+            <span>Requested {formatAge(a.created_at)} by {agentName(a.requested_by)}{a.requested_for_user ? ` for ${a.requested_for_user}` : ""}</span>
             {a.expires_at && a.status === "pending" && <span>Expires {formatDateTime(a.expires_at)}</span>}
           </>
         }
@@ -138,7 +139,7 @@ function ApprovalView({ a, fetching, refetch }: { a: ApprovalDetail; fetching: b
               <ol className="grid gap-2 text-[13px]">
                 {a.decisions.map((d, i) => (
                   <li key={i} className="grid gap-0.5">
-                    <span className="flex items-center gap-2"><StatusBadge status={d.decision} /><span className="font-medium">{d.by}</span>{d.on_behalf_of && <span className="text-muted-foreground">for {d.on_behalf_of}</span>}<span className="ml-auto text-support text-muted-foreground">{formatDateTime(d.at)}</span></span>
+                    <span className="flex items-center gap-2"><StatusBadge status={d.decision} /><span className="font-medium">{agentName(d.by)}</span>{d.on_behalf_of && <span className="text-muted-foreground">for {d.on_behalf_of}</span>}<span className="ml-auto text-support text-muted-foreground">{formatDateTime(d.at)}</span></span>
                     {d.reason && <span className="text-subtle-foreground">“{d.reason}”</span>}
                   </li>
                 ))}

@@ -130,7 +130,7 @@ function RfqView({ r }: { r: Rfq }) {
         open={confirm === "close"}
         onOpenChange={(o) => !o && setConfirm(null)}
         title="Close the response window now?"
-        description={`Suppliers that have not replied are recorded as no response, and AG-04 compares the ${r.quotations.length} quote(s) received.`}
+        description={`Suppliers that have not replied are recorded as no response, and the procurement assistant compares the ${r.quotations.length} quote(s) received.`}
         confirmLabel="Close and compare"
         pending={close.isPending}
         onConfirm={() => close.mutateAsync()}

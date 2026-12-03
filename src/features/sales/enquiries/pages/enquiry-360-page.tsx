@@ -205,7 +205,7 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
             <p className="border-t px-4 py-2 text-support text-muted-foreground">Customer budget is what the customer mentioned. It is not our price.</p>
           </Panel>
 
-          <Panel title="Peer results per line" description="Availability (AG-03), lead time (AG-05), pricing (AG-08) and material supply (AG-04)">
+          <Panel title="Checks from other teams, per line" description="Stock (inventory system), lead time (production planning), price (finance system) and material supply (procurement assistant)">
             <Tabs defaultValue={String(e.lines[0]?.line_no ?? 1)}>
               <TabsList className="mb-3 flex-wrap">
                 {e.lines.map((l) => <TabsTrigger key={l.id} value={String(l.line_no)}>Line {l.line_no}</TabsTrigger>)}
@@ -214,13 +214,13 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
                 <TabsContent key={l.id} value={String(l.line_no)} className="grid gap-3">
                   <AvailabilityPanel envelope={l.availability} supply={l.supply} lineLabel={`${l.item_id ?? "Line " + l.line_no}`} compact />
                   <div className="grid gap-3 lg:grid-cols-2">
-                    <PeerCard title="Lead time" peer="AG-05" envelope={l.leadtime}>
+                    <PeerCard title="Lead time" peer="Production planning" envelope={l.leadtime}>
                       {"data" in l.leadtime && l.leadtime.data?.earliest_finish && (
                         <p className="mt-1 text-[13px]">Earliest finish <span className="font-medium tabular">{formatDate(l.leadtime.data.earliest_finish)}</span></p>
                       )}
                       {"data" in l.leadtime && l.leadtime.data?.constraints?.map((c, i) => <p key={i} className="text-support text-muted-foreground">{c.type}: {c.detail}</p>)}
                     </PeerCard>
-                    <PeerCard title="Price suggestion" peer="AG-08" envelope={l.pricing}>
+                    <PeerCard title="Price suggestion" peer="Finance system" envelope={l.pricing}>
                       {can("sales.cost_view") && "data" in l.pricing && l.pricing.data ? (
                         <p className="mt-1 text-[13px]">
                           Suggested <span className="font-medium tabular">{formatUnitPrice(l.pricing.data.suggested_price)}</span>
@@ -236,7 +236,7 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
               ))}
             </Tabs>
             {e.lines.some((l) => "data_mode" in l.availability && l.availability.data_mode === "simulated") && (
-              <InlineWarning tone="info" className="mt-3">Peer agents AG-03, AG-05 and AG-08 are simulated in this environment. <SimulatedBadge mode="simulated" /></InlineWarning>
+              <InlineWarning tone="info" className="mt-3">The inventory, production planning and finance systems are simulated in this environment. <SimulatedBadge mode="simulated" /></InlineWarning>
             )}
           </Panel>
 

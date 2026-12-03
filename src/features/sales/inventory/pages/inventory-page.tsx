@@ -28,8 +28,8 @@ interface Row {
 const envOf = (l: EnquiryLine) => ("status" in l.availability ? (l.availability as PeerEnvelope<AvailabilityData>) : null);
 
 /**
- * UI-SA-07 Inventory availability. The specification defines this as a panel inside UI-SA-03/06 (AG-03 owns stock
- * screens). This page gathers the same AG-03 results for open enquiries so sales can see what can be promised.
+ * UI-SA-07 Inventory availability. The specification defines this as a panel inside UI-SA-03/06 (the inventory system owns stock
+ * screens). This page gathers the same inventory system results for open enquiries so sales can see what can be promised.
  */
 export function InventoryPage() {
   const list = useEnquiries({ page_size: 100 });
@@ -59,16 +59,16 @@ export function InventoryPage() {
       { id: "available", accessorFn: (r) => Number(r.env?.data?.available ?? NaN), header: ({ column }) => <SortableHeader column={column} title="Available" align="right" />, cell: ({ row }) => <span className="tabular">{formatNumber(row.original.env?.data?.available)}</span>, meta: { align: "right", label: "Available" } },
       { id: "incoming", accessorFn: (r) => r.env?.data?.incoming_within_need_by ?? "", header: "Incoming by need-by", cell: ({ getValue }) => <span className="tabular">{formatNumber(getValue() as string)}</span>, meta: { align: "right", label: "Incoming" } },
       { id: "shortage", accessorFn: (r) => Number(r.env?.data?.shortage_qty ?? 0), header: ({ column }) => <SortableHeader column={column} title="Shortage" align="right" />, cell: ({ row }) => { const s = row.original.env?.data?.shortage_qty; return <span className={Number(s ?? 0) > 0 ? "font-medium text-danger tabular" : "tabular"}>{s == null ? "—" : formatQty(s, row.original.env?.data?.uom)}</span>; }, meta: { align: "right", label: "Shortage" } },
-      { id: "status", accessorFn: (r) => r.env?.status ?? "no_result", header: "AG-03 result", cell: ({ row }) => row.original.env ? <span className="flex items-center gap-1.5"><StatusBadge status={row.original.env.status} /><SimulatedBadge mode={row.original.env.data_mode} /></span> : <StatusBadge status="pending" label="No result" />, meta: { label: "Result" } },
+      { id: "status", accessorFn: (r) => r.env?.status ?? "no_result", header: "Stock check", cell: ({ row }) => row.original.env ? <span className="flex items-center gap-1.5"><StatusBadge status={row.original.env.status} /><SimulatedBadge mode={row.original.env.data_mode} /></span> : <StatusBadge status="pending" label="No result" />, meta: { label: "Result" } },
       { id: "as_of", accessorFn: (r) => r.env?.data?.as_of ?? "", header: "As of", cell: ({ getValue }) => <span className="tabular text-muted-foreground">{getValue() ? formatDateTimeShort(getValue() as string) : "—"}</span>, meta: { label: "As of" } },
     ],
     [],
   );
   return (
     <Page>
-      <PageHeader title="Inventory availability" screenId="UI-SA-07" description="What can be promised per open enquiry line, from AG-03. Open a row for the full formula breakdown and material supply risk." />
+      <PageHeader title="Inventory availability" screenId="UI-SA-07" description="What can be promised per open enquiry line, from the inventory system. Open a row for the full formula breakdown and material supply risk." />
       <InlineWarning tone="info" className="mb-4">
-        Formula from AG-03: available = on hand − reserved − blocked − rejected; shortage = max(0, required − available − incoming confirmed by need-by). Figures are not recomputed in the browser.
+        Formula from the inventory system: available = on hand − reserved − blocked − rejected; shortage = max(0, required − available − incoming confirmed by need-by). Figures are not recomputed in the browser.
       </InlineWarning>
       <DataTable
         columns={columns}
@@ -82,7 +82,7 @@ export function InventoryPage() {
         searchPlaceholder="Search enquiry, customer or item…"
         initialSorting={[{ id: "shortage", desc: true }]}
         emptyTitle="No open enquiry lines"
-        emptyDescription="Availability appears once AG-03 has answered for an enquiry's lines."
+        emptyDescription="Availability appears once the inventory system has answered for an enquiry's lines."
         caption="Availability per open enquiry line"
       />
       {open.length === MAX_ENQUIRIES && <p className="mt-2 text-support text-muted-foreground">Showing the {MAX_ENQUIRIES} most recent open enquiries.</p>}

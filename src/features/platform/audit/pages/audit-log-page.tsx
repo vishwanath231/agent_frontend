@@ -22,6 +22,7 @@ import { formatDateTime, formatDateTimeShort } from "@/utils/date";
 import { exportCsv } from "@/utils/export";
 import { actorKind } from "../components/entity-history";
 import { useAuditLog, useAuditVerify } from "../api/audit-queries";
+import { agentName, agentIdFromName } from "@/lib/agents";
 
 const KEYS = ["entity", "actor", "row"] as const;
 
@@ -29,7 +30,7 @@ const KEYS = ["entity", "actor", "row"] as const;
 export function AuditLogPage() {
   const [u, setU] = useUrlState(KEYS);
   const entity = useDebouncedValue(u.entity.trim(), 400);
-  const actor = useDebouncedValue(u.actor.trim(), 400);
+  const actor = agentIdFromName(useDebouncedValue(u.actor.trim(), 400));
   const q = useAuditLog({ entity_id: entity || undefined, actor: actor || undefined, limit: 1000 });
   const [verifyOn, setVerifyOn] = useState(false);
   const verify = useAuditVerify(verifyOn);
@@ -37,7 +38,7 @@ export function AuditLogPage() {
   const columns = useMemo<ColumnDef<AuditEntry, unknown>[]>(() => [
     { accessorKey: "id", header: ({ column }) => <SortableHeader column={column} title="#" />, cell: ({ getValue }) => <span className="tabular text-muted-foreground">{getValue() as number}</span>, meta: { label: "#" } },
     { accessorKey: "ts", header: ({ column }) => <SortableHeader column={column} title="Time (IST)" />, cell: ({ getValue }) => <span className="tabular">{formatDateTimeShort(getValue() as string)}</span>, meta: { label: "Time" } },
-    { accessorKey: "actor", header: "Actor", cell: ({ row }) => <span className="inline-flex items-center gap-1.5">{row.original.actor}<Pill tone={actorKind(row.original) === "agent" ? "brand" : "neutral"}>{row.original.actor_type}</Pill></span>, meta: { label: "Actor" } },
+    { accessorKey: "actor", header: "Actor", cell: ({ row }) => <span className="inline-flex items-center gap-1.5">{agentName(row.original.actor)}<Pill tone={actorKind(row.original) === "agent" ? "brand" : "neutral"}>{row.original.actor_type}</Pill></span>, meta: { label: "Actor" } },
     { accessorKey: "action", header: "Action", cell: ({ getValue }) => <code className="text-[12px]">{getValue() as string}</code>, meta: { label: "Action" } },
     { accessorKey: "entity_id", header: "Record", cell: ({ row }) => (row.original.entity_id ? <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">{row.original.entity_type}</span><RecordLink id={row.original.entity_id} /></span> : "—"), meta: { label: "Record" } },
     { accessorKey: "hash", header: "Hash", cell: ({ getValue }) => <code className="text-[11px] text-muted-foreground">{(getValue() as string).slice(0, 12)}</code>, enableSorting: false, meta: { label: "Hash" } },
@@ -55,7 +56,7 @@ export function AuditLogPage() {
       )}
       <Panel className="mb-4" bodyClassName="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
         <Field label="Record id" htmlFor="au-entity" hint="Exact id, e.g. QUO-…, PO-…, APR-…"><Input id="au-entity" value={u.entity} onChange={(e) => setU({ entity: e.target.value })} /></Field>
-        <Field label="Actor" htmlFor="au-actor" hint="User id or agent id (AG-02, AG-04)"><Input id="au-actor" value={u.actor} onChange={(e) => setU({ actor: e.target.value })} /></Field>
+        <Field label="Actor" htmlFor="au-actor" hint="A user id, or an assistant name such as Sales assistant"><Input id="au-actor" value={u.actor} onChange={(e) => setU({ actor: e.target.value })} /></Field>
         <Button variant="ghost" onClick={() => setU({ entity: null, actor: null })} disabled={!u.entity && !u.actor}>Clear</Button>
       </Panel>
       <DataTable columns={columns} data={q.data?.items} isLoading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} onRowClick={(e) => setU({ row: String(e.id) })}
@@ -67,7 +68,7 @@ export function AuditLogPage() {
           {selected && (
             <div className="grid gap-3 overflow-y-auto px-4 pb-6 text-[13px]">
               <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-2">
-                <dt className="text-muted-foreground">Actor</dt><dd>{selected.actor} ({selected.actor_type})</dd>
+                <dt className="text-muted-foreground">Actor</dt><dd>{agentName(selected.actor)} ({selected.actor_type})</dd>
                 <dt className="text-muted-foreground">Record</dt><dd>{selected.entity_type ?? "—"} <RecordLink id={selected.entity_id} /></dd>
                 <dt className="text-muted-foreground">Trace</dt><dd>{selected.trace_id ? <Link className="break-all text-primary hover:underline" to={`/platform/agents/traces/${selected.trace_id}`}>{selected.trace_id}</Link> : "—"}</dd>
                 <dt className="text-muted-foreground">IP</dt><dd>{selected.ip ?? "—"}</dd>

@@ -49,7 +49,7 @@ export function CreatePrDialog({ open, onOpenChange, preset }: { open: boolean; 
       <DialogContent className="sm:max-w-[540px]">
         <DialogHeader>
           <DialogTitle>New purchase requisition</DialogTitle>
-          <DialogDescription>AG-04 validates the request, sizes it to MOQ and lot size, and prepares RFQs. You will see it in the list once validated.</DialogDescription>
+          <DialogDescription>The procurement assistant checks the request, rounds the quantity up to the supplier's minimum order and pack size, and prepares RFQs. You will see it in the list once validated.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={submit} className="grid gap-4" noValidate>

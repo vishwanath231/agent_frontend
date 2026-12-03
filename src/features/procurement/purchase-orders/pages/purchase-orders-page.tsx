@@ -30,7 +30,7 @@ export function PurchaseOrdersPage() {
   ], []);
   return (
     <Page>
-      <PageHeader title="Purchase orders" screenId="UI-PR-10" description="Drafted by AG-04 after selection approval. A PO is sent to the supplier only after AP-PO-ISSUE is approved." />
+      <PageHeader title="Purchase orders" screenId="UI-PR-10" description="Drafted by the procurement assistant after selection approval. A PO is sent to the supplier only after AP-PO-ISSUE is approved." />
       <DataTable
         columns={columns}
         data={q.data?.items}

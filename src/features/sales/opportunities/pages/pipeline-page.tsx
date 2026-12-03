@@ -22,6 +22,7 @@ import { formatAge, formatDateTimeShort } from "@/utils/date";
 import { cn } from "@/lib/utils";
 import { useOpportunities } from "../../api/sales-queries";
 import { STAGE_TRANSITIONS, StageDialog } from "../components/stage-dialog";
+import { agentName } from "@/lib/agents";
 
 const STAGES = ["new", "qualified", "quoted", "negotiation", "won", "lost"];
 
@@ -172,7 +173,7 @@ export function PipelinePage() {
                         <li key={i} className="flex flex-wrap gap-x-2">
                           <span className="text-muted-foreground tabular">{formatDateTimeShort(h.at)}</span>
                           <span>{humanize(h.from)} → <strong>{humanize(h.to)}</strong></span>
-                          <span className="text-muted-foreground">by {h.by}</span>
+                          <span className="text-muted-foreground">by {agentName(h.by)}</span>
                           {h.reason && <span className="text-muted-foreground">({humanize(h.reason)})</span>}
                         </li>
                       ))}

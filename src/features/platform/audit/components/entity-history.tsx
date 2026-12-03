@@ -6,6 +6,7 @@ import { FeedSkeleton } from "@/components/feedback/skeletons";
 import { ErrorState } from "@/components/feedback/states";
 import { humanize } from "@/components/shared/status-badge";
 import { useEntityHistory } from "../api/audit-queries";
+import { agentName } from "@/lib/agents";
 
 const REF_KEYS = ["approval_id", "task_id", "message_id", "quotation_id", "rfq_id", "po_id", "workflow_id", "execution_id", "supplier_quotation_id"];
 
@@ -28,7 +29,7 @@ export function auditToTimeline(rows: AuditEntry[]): TimelineItem[] {
     return {
       id: e.id,
       at: e.ts,
-      actor: e.actor,
+      actor: agentName(e.actor),
       actorType: actorKind(e),
       title: humanize(e.action.replace(/\./g, " ")),
       detail: summary || undefined,

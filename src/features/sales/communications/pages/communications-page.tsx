@@ -26,7 +26,7 @@ import { useEnquiry, useFollowups, useQuotation, useQuotations, useSendFollowup 
 type Tab = "open" | "quotes" | "done";
 
 /**
- * UI-SA-08 Customer communication drafts. Follow-ups (T+3/T+7) are drafted by AG-02; quotation cover emails go
+ * UI-SA-08 Customer communication drafts. Follow-ups (T+3/T+7) are drafted by the sales assistant; quotation cover emails go
  * through AP-QUO-SEND. Recipients are fixed by the backend to the quotation's thread contact (no free recipients).
  */
 export function SalesCommunicationsPage() {

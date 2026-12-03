@@ -30,6 +30,7 @@ import { useEnquiry, usePatchQuotation, useQuotation, useRetryQuotationSend, use
 import { AvailabilityPanel } from "../../components/availability-panel";
 import { InternalCostDrawer } from "../components/internal-cost-drawer";
 import { quotationSchema, type QuotationValues } from "../schemas/quotation-schema";
+import { agentName } from "@/lib/agents";
 
 const LOCKED = new Set(["won", "lost", "expired"]);
 const SUBMITTABLE_BLOCK = new Set(["pending_approval", "sent", "won", "lost", "expired"]);
@@ -213,7 +214,7 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
                   </tfoot>
                 </table>
               </div>
-              <p className="border-t px-4 py-2 text-support text-muted-foreground">Prices come from the price list or AG-08 suggestion; changing a price below the margin policy opens an AP-DISC requirement. Totals are server-computed.</p>
+              <p className="border-t px-4 py-2 text-support text-muted-foreground">Prices come from the price list or the finance system's suggestion; changing a price below the margin policy opens an AP-DISC requirement. Totals are server-computed.</p>
             </Panel>
 
             <Panel title="Terms">
@@ -279,7 +280,7 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
                     <li key={i} className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">v{String(r.version ?? "?")}</span>
                       {typeof r.status === "string" && <StatusBadge status={r.status} />}
-                      <span className="text-muted-foreground">{r.at ? formatDateTime(r.at) : ""}{r.by ? ` · ${r.by}` : ""}</span>
+                      <span className="text-muted-foreground">{r.at ? formatDateTime(r.at) : ""}{r.by ? ` · ${agentName(r.by)}` : ""}</span>
                       {typeof r.hash === "string" && <HashDisplay hash={r.hash} />}
                     </li>
                   ))}

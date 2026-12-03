@@ -1,4 +1,4 @@
-// AG-02 Sales & CRM endpoints (agent-backend app/api/sales.py). All mutations wait for server confirmation.
+// Sales & CRM endpoints (agent-backend app/api/sales.py). All mutations wait for server confirmation.
 import { api, newIdempotencyKey, qs } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type {
