@@ -4,3 +4,7 @@ dist
 .husky
 *.tsbuildinfo
 .env*
+test-results
+playwright-report
+coverage
+docs/screenshots

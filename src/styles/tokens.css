@@ -1,0 +1,80 @@
+/*
+ * Design tokens. Every feature component uses the semantic Tailwind classes generated from these variables
+ * (bg-primary, text-muted-foreground, border-border, bg-sidebar, text-success ...). No hex values in feature code.
+ * Light workspace with a dark slate sidebar. Contrast pairs are checked in docs/frontend/design-system.md.
+ */
+:root {
+  --radius: 0.5rem; /* 8px: cards, dropdowns. Inputs/buttons use radius-md (6px), dialogs radius-xl (12px). */
+
+  /* Brand */
+  --brand: #243bb2;
+  --brand-hover: #1d3199;
+  --brand-active: #192b87;
+  --brand-subtle: #eef1ff;
+  --brand-accent: #84d2e6;
+
+  /* Surfaces */
+  --background: #f7f8fa;
+  --foreground: #1c252d;
+  --card: #ffffff;
+  --card-foreground: #1c252d;
+  --popover: #ffffff;
+  --popover-foreground: #1c252d;
+  --surface-secondary: #f1f3f5;
+  --surface-hover: #f4f6f8;
+
+  /* shadcn semantic tokens */
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+  --secondary: #f1f3f5;
+  --secondary-foreground: #1c252d;
+  --muted: #f1f3f5;
+  --muted-foreground: #5d6977; /* 5.0:1 on surface-secondary (WCAG AA) */
+  --subtle-foreground: #525d6b;
+  --accent: #eef1ff;
+  --accent-foreground: #1d3199;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: #e2e5e9;
+  --border-strong: #cbd2da;
+  --input: #cbd2da;
+  --ring: #243bb2;
+
+  /* Semantic status colours (used only for real status meaning) */
+  --success: #15803d;
+  --success-subtle: #ecfdf3;
+  --warning: #b45309;
+  --warning-subtle: #fff7ed;
+  --danger: #b91c1c;
+  --danger-subtle: #fef2f2;
+  --info: #2563eb;
+  --info-subtle: #eff6ff;
+  --neutral: #64748b;
+  --neutral-subtle: #f1f5f9;
+  --simulated: #6d28d9;
+  --simulated-subtle: #f5f3ff;
+
+  /* Charts: one brand hue family plus a neutral; series never rainbow. */
+  --chart-1: #243bb2;
+  --chart-2: #5b6fd6;
+  --chart-3: #9aa8ea;
+  --chart-4: #84d2e6;
+  --chart-5: #94a3b8;
+
+  /* Sidebar (dark slate, flat) */
+  --sidebar: #1c252d;
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-secondary: #a8b4c0;
+  --sidebar-muted: #94a3b8;
+  --sidebar-primary: #84d2e6;
+  --sidebar-primary-foreground: #1c252d;
+  --sidebar-accent: #293640;
+  --sidebar-accent-foreground: #f1f5f9;
+  --sidebar-active: #30404d;
+  --sidebar-border: #34434f;
+  --sidebar-ring: #84d2e6;
+
+  /* Layout */
+  --topbar-height: 60px;
+  --page-padding: 24px;
+}

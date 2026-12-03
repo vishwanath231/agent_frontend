@@ -1,0 +1,68 @@
+import { Link } from "react-router-dom";
+import { Bell, LogOut, UserCog } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/features/auth";
+import { roleLabel } from "@/constants/roles";
+import { formatDate } from "@/utils/date";
+import { UserAvatar } from "./user-avatar";
+
+export function UserMenu() {
+  const { user, logout } = useAuth();
+  if (!user) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="h-10 gap-2.5 px-1.5 pr-2">
+          <UserAvatar name={user.name} />
+          <span className="hidden text-left leading-tight lg:grid">
+            <span className="text-[13px] font-medium text-foreground">{user.name}</span>
+            <span className="text-support text-muted-foreground">{user.roles.map(roleLabel).join(", ")}</span>
+          </span>
+          {/* The accessible name keeps the visible text (WCAG 2.5.3) and adds the purpose. */}
+          <span className="sr-only">{user.name}, account menu</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="font-normal">
+          <div className="text-[13px] font-medium">{user.name}</div>
+          <div className="text-support text-muted-foreground">{user.email}</div>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {user.roles.map((r) => (
+              <span key={r} className="rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-subtle-foreground">{roleLabel(r)}</span>
+            ))}
+          </div>
+          {user.delegate_to && (
+            <div className="mt-2 text-support text-muted-foreground">
+              Approvals delegated to {user.delegate_to}
+              {user.delegate_until ? ` until ${formatDate(user.delegate_until)}` : ""}
+            </div>
+          )}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem asChild>
+            <Link to="/platform/notifications"><Bell aria-hidden /> Notifications</Link>
+          </DropdownMenuItem>
+          {user.permissions.includes("approvals.decide") && (
+            <DropdownMenuItem asChild>
+              <Link to="/platform/approvals?tab=delegation"><UserCog aria-hidden /> Approval delegation</Link>
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void logout()}>
+          <LogOut aria-hidden /> Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

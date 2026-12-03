@@ -1,0 +1,41 @@
+# Rendered by the nginx image's envsubst at start-up: only ${API_UPSTREAM} is substituted.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "same-origin" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    # Same-origin API only. frame-src blob: is needed for the in-page PDF preview (PdfPreview fetches the PDF and
+    # shows it from a blob URL, because the API itself forbids framing).
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+    location /api/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Server-sent events (notifications stream)
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        client_max_body_size 25m;
+    }
+
+    # The development mock worker must never be served, even if copied by mistake.
+    location = /mockServiceWorker.js { return 404; }
+
+    location /assets/ {
+        # `expires` (not add_header) so the server-level security headers are still inherited.
+        expires max;
+        try_files $uri =404;
+    }
+
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}
