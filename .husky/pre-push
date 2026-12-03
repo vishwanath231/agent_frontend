@@ -1,1 +1,3 @@
-npm run check
+# GitHub Desktop's bundled Git has no bash, so npm's bash launcher fails there with "command not found" (code 127).
+# On Windows call npm.cmd, which works in every Git shell; elsewhere (CI, macOS, Linux) plain npm.
+if [ "${OS-}" = "Windows_NT" ]; then npm.cmd run check; else npm run check; fi

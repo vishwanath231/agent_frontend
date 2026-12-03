@@ -1,1 +1,2 @@
-npx lint-staged
+# See pre-push: npx.cmd on Windows so GitHub Desktop can run the hook too.
+if [ "${OS-}" = "Windows_NT" ]; then npx.cmd lint-staged; else npx lint-staged; fi
