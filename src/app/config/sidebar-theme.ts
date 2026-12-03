@@ -34,3 +34,28 @@ export function setSidebarTheme(t: SidebarTheme) {
   }
   applySidebarTheme(t);
 }
+
+// Abstract background layer in the sidebar (on by default). Applied as html[data-sidebar-art="off"] when hidden.
+const ART_KEY = "ui.sidebarArt";
+
+export function getSidebarArt(): boolean {
+  try {
+    return localStorage.getItem(ART_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function applySidebarArt(on: boolean = getSidebarArt()) {
+  if (on) delete document.documentElement.dataset.sidebarArt;
+  else document.documentElement.dataset.sidebarArt = "off";
+}
+
+export function setSidebarArt(on: boolean) {
+  try {
+    localStorage.setItem(ART_KEY, on ? "on" : "off");
+  } catch {
+    /* storage unavailable: still apply for this page */
+  }
+  applySidebarArt(on);
+}

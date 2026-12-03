@@ -15,7 +15,7 @@ never hex values.
 | Brand | `primary`, `primary-subtle`, `brand-*` | Links, primary actions, the recommended supplier |
 | Status | `success`, `warning`, `danger`, `info`, `neutral` (+ `-subtle`) | Always paired with an icon or text, never colour alone |
 | Simulated | `simulated`, `simulated-subtle` (violet) | Reserved for "Simulated" badges and mock mode |
-| Sidebar | `sidebar-*` | Default dark slate. Users can pick Slate, Navy, Graphite, Forest, Plum or Light under user menu → Sidebar colour. The choice is stored per browser (`localStorage ui.sidebarTheme`) and applied as `html[data-sidebar-theme]`. Every theme keeps text at ≥ 4.5:1 (see `docs/screenshots/sidebar-themes.png`) |
+| Sidebar | `sidebar-*` | Default dark slate. Users can pick Slate, Navy, Graphite, Forest, Plum or Light under user menu → Sidebar colour. The choice is stored per browser (`localStorage ui.sidebarTheme`) and applied as `html[data-sidebar-theme]`. Every theme keeps text at ≥ 4.5:1 (see `docs/screenshots/sidebar-themes.png`). An abstract background layer (soft glows, rings top-right, contour waves at the bottom, tinted with the theme highlight) sits behind the menu. It is decorative CSS (`globals.css`, `src/assets/sidebar-*.svg`), faint enough to keep text contrast, and can be switched off under Sidebar colour → Abstract background (`html[data-sidebar-art="off"]`) |
 
 **Type sizes:** page title, section title, 13 px body, 12 px support (`text-support`), tabular figures for money and
 quantities (`tabular`).

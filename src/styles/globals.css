@@ -150,3 +150,36 @@
     scrollbar-color: var(--sidebar-border) transparent;
   }
 }
+
+/* Abstract background layer in the sidebar: two soft glows and contour lines tinted with the theme's
+   highlight colour. Decorative only (pseudo-elements, no pointer events); kept faint so text contrast holds.
+   Turned off with html[data-sidebar-art="off"]. */
+[data-slot="sidebar-inner"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:root:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::before,
+:root:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+:root:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::before {
+  background:
+    radial-gradient(120% 45% at 110% -5%, color-mix(in oklab, var(--sidebar-primary) 22%, transparent), transparent 70%),
+    radial-gradient(90% 40% at -20% 105%, color-mix(in oklab, var(--sidebar-primary) 18%, transparent), transparent 70%);
+}
+:root:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::after {
+  background-color: var(--sidebar-primary);
+  opacity: 0.13;
+  -webkit-mask: url("../assets/sidebar-rings.svg") no-repeat right top / 200px 200px,
+    url("../assets/sidebar-waves.svg") no-repeat left bottom / 248px 240px;
+  mask: url("../assets/sidebar-rings.svg") no-repeat right top / 200px 200px,
+    url("../assets/sidebar-waves.svg") no-repeat left bottom / 248px 240px;
+}
+[data-sidebar-theme="light"]:not([data-sidebar-art="off"]) [data-slot="sidebar-inner"]::after {
+  opacity: 0.09;
+}

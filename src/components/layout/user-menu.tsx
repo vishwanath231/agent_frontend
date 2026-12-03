@@ -4,6 +4,7 @@ import { Bell, LogOut, Palette, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -16,7 +17,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SIDEBAR_THEMES, getSidebarTheme, setSidebarTheme, type SidebarTheme } from "@/app/config/sidebar-theme";
+import { SIDEBAR_THEMES, getSidebarArt, getSidebarTheme, setSidebarArt, setSidebarTheme, type SidebarTheme } from "@/app/config/sidebar-theme";
 import { useAuth } from "@/features/auth";
 import { roleLabel } from "@/constants/roles";
 import { formatDate } from "@/utils/date";
@@ -25,6 +26,7 @@ import { UserAvatar } from "./user-avatar";
 export function UserMenu() {
   const { user, logout } = useAuth();
   const [theme, setTheme] = useState<SidebarTheme>(getSidebarTheme);
+  const [art, setArt] = useState(getSidebarArt);
   if (!user) return null;
   return (
     <DropdownMenu>
@@ -76,6 +78,10 @@ export function UserMenu() {
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem checked={art} onSelect={(e) => e.preventDefault()} onCheckedChange={(v) => { setSidebarArt(v); setArt(v); }}>
+                Abstract background
+              </DropdownMenuCheckboxItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         </DropdownMenuGroup>
