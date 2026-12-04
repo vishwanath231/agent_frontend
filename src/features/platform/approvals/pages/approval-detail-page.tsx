@@ -20,6 +20,8 @@ import { formatInr } from "@/utils/currency";
 import { formatDateTime, formatAge } from "@/utils/date";
 import { useApproval, useApprovalSnapshot } from "../api/approval-queries";
 import { DecisionBar } from "../components/decision-bar";
+import { DeferredSend } from "../components/deferred-send";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { SECTIONS, SectionBody } from "../components/package-sections";
 import { agentName } from "@/lib/agents";
 
@@ -66,6 +68,7 @@ function ApprovalView({ a, fetching, refetch }: { a: ApprovalDetail; fetching: b
             {a.band && <Pill tone="brand">Band {a.band}</Pill>}
             {a.amount && <span className="font-medium tabular text-foreground">{formatInr(a.amount)}</span>}
             <span>Requested {formatAge(a.created_at)} by {agentName(a.requested_by)}{a.requested_for_user ? ` for ${a.requested_for_user}` : ""}</span>
+            {a.sla && <SlaBadge sla={a.sla} showSegment />}
             {a.expires_at && a.status === "pending" && <span>Expires {formatDateTime(a.expires_at)}</span>}
           </>
         }
@@ -77,12 +80,18 @@ function ApprovalView({ a, fetching, refetch }: { a: ApprovalDetail; fetching: b
         }
       />
 
+      {a.status === "pending" && a.sla?.state === "overdue" && (
+        <InlineWarning tone="danger" className="mb-4">
+          This approval passed its SLA ({a.sla.due_at ? formatDateTime(a.sla.due_at) : "—"}). The approvers and the supervisor were notified{a.sla.basis === "elapsed" ? "; the clock counts elapsed time because no working-hours calendar is configured" : ""}.
+        </InlineWarning>
+      )}
       {a.artifact_changed && (
         <InlineWarning tone="danger" className="mb-4">
           Stale version: {a.artifact_id} changed after this approval was requested (approval hash {a.artifact_hash.slice(0, 12)}…, current {a.current_artifact_hash?.slice(0, 12) ?? "unknown"}…). This approval can no longer be decided.
         </InlineWarning>
       )}
-      {a.status !== "pending" && a.execution_status && (
+      <DeferredSend a={a} />
+      {a.status !== "pending" && a.execution_status && a.execution_status !== "deferred" && (
         <InlineWarning tone={a.execution_status === "sent" ? "info" : "warning"} className="mb-4">Execution status: {humanize(a.execution_status)}</InlineWarning>
       )}
 

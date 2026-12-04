@@ -1,7 +1,9 @@
 // Sales & CRM endpoints (agent-backend app/api/sales.py). All mutations wait for server confirmation.
 import { api, newIdempotencyKey, qs } from "@/api/client";
+import { sendOutcomeText, type SendOutcome } from "@/features/platform/approvals/api/send-outcome";
 import { queryKeys } from "@/api/query-keys";
 import type {
+  SalesSummary,
   FollowupDetail,
   SendAuthorisationRecord,
   ActivityReport,
@@ -150,16 +152,18 @@ export const useRequestFollowupApproval = () =>
   });
 /** API-22: send the APPROVED follow-up. Only the stored, approved message can be sent; the hash proves what the user saw. */
 export const useSendFollowup = () =>
-  useApiMutation<{ id: string; artifactHash: string }, { followup_id: string; execution_id: string; duplicate: boolean; status: string }>({
+  useApiMutation<{ id: string; artifactHash: string }, SendOutcome & { followup_id: string }>({
     mutationFn: ({ id, artifactHash }) => api.post(`/api/v1/sales/followups/${id}/send`, { artifact_hash: artifactHash }),
     invalidateOnError: true, // a failed send is recorded server-side (status failed, execution, notification)
-    invalidate: [queryKeys.sales.followups, queryKeys.platform.all],
-    success: (r) => (r.duplicate ? "Already sent earlier (no duplicate)" : "Follow-up sent through the execution service"),
+    invalidate: [queryKeys.sales.followups, queryKeys.platform.all, queryKeys.approvals.all],
+    success: (r) => sendOutcomeText(r, "Follow-up"),
   });
 /** P-04 §8: who authorised the message, under which role, the exact approved text, executions and history (read-only). */
 export const useFollowupAuthorisation = (id: string | undefined) =>
   useApiQuery<SendAuthorisationRecord>(queryKeys.sales.followupAuth(id ?? ""), id ? `/api/v1/sales/followups/${id}/authorisation` : null);
 
 type SalesReport = { pipeline: PipelineReport; pending_quotes: PendingQuotesReport; lost_analysis: LostReport; repeat_customers: RepeatCustomersReport; activity: ActivityReport };
+/** D-SAL tile figures aggregated by the server (SQL counts, scoped like the lists). */
+export const useSalesSummary = () => useApiQuery<SalesSummary>(queryKeys.sales.summary, "/api/v1/sales/summary");
 export const useSalesReport = <K extends keyof SalesReport>(kind: K, enabled = true) =>
   useApiQuery<SalesReport[K]>(queryKeys.sales.report(kind), enabled ? `/api/v1/sales/reports/${kind}` : null);

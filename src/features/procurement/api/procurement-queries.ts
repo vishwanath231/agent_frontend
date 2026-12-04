@@ -1,7 +1,9 @@
 // Procurement & Supplier endpoints (agent-backend app/api/procurement.py). Mutations wait for the server.
 import { api, newIdempotencyKey, qs } from "@/api/client";
+import { sendOutcomeText, type SendOutcome } from "@/features/platform/approvals/api/send-outcome";
 import { queryKeys } from "@/api/query-keys";
 import type {
+  ProcurementSummary,
   Comparison,
   DelayRecord,
   ExpectedDeliveriesReport,
@@ -129,6 +131,8 @@ export const useDelays = () => useApiQuery<List<DelayRecord>>(queryKeys.procurem
 export const useDelay = (id: string | undefined) => useApiQuery<DelayRecord>(queryKeys.procurement.delay(id ?? ""), id ? `/api/v1/procurement/delays/${id}` : null);
 
 type ProcReport = { pending: ProcPendingReport; supplier_performance: SupplierPerformanceReport; price_variation: PriceVariationReport; expected_deliveries: ExpectedDeliveriesReport };
+/** D-PRC tile figures aggregated by the server (SQL counts and totals). */
+export const useProcurementSummary = () => useApiQuery<ProcurementSummary>(queryKeys.procurement.summary, "/api/v1/procurement/summary");
 export const useProcurementReport = <K extends keyof ProcReport>(kind: K, enabled = true) =>
   useApiQuery<ProcReport[K]>(queryKeys.procurement.report(kind), enabled ? `/api/v1/procurement/reports/${kind}` : null);
 
@@ -152,9 +156,9 @@ export const useRequestSupplierFollowupApproval = () =>
     success: (r) => `Approval ${r.approval_id} requested`,
   });
 export const useSendSupplierFollowup = () =>
-  useApiMutation<{ id: string; artifactHash: string }, { supplier_followup_id: string; execution_id: string; duplicate: boolean; status: string }>({
+  useApiMutation<{ id: string; artifactHash: string }, SendOutcome & { supplier_followup_id: string }>({
     mutationFn: ({ id, artifactHash }) => api.post(`/api/v1/procurement/supplier-followups/${id}/send`, { artifact_hash: artifactHash }),
     invalidateOnError: true, // a failed send is recorded server-side (status failed, execution, notification)
-    invalidate: [queryKeys.procurement.all, queryKeys.platform.all],
-    success: (r) => (r.duplicate ? "Already sent earlier (no duplicate)" : "Supplier follow-up sent through the execution service"),
+    invalidate: [queryKeys.procurement.all, queryKeys.platform.all, queryKeys.approvals.all],
+    success: (r) => sendOutcomeText(r, "Supplier follow-up"),
   });

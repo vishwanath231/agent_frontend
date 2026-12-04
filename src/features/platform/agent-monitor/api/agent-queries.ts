@@ -1,6 +1,6 @@
 import { api, qs } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
-import type { AgentsResponse, EventRecord, List, Metrics, SkillDetail, SkillExecution, SkillSummary, Task, TaskDetail, Trace, Workflow } from "@/api/types";
+import type { AgentsResponse, DailySummary, DailySummaryListItem, EventRecord, List, Metrics, SkillDetail, SkillExecution, SkillSummary, Task, TaskDetail, Trace, Workflow } from "@/api/types";
 import { useApiMutation, useApiQuery } from "@/hooks/use-api";
 
 export const useAgents = () => useApiQuery<AgentsResponse>(queryKeys.platform.agents, "/api/v1/agents", { refetchInterval: 15_000 });
@@ -58,3 +58,8 @@ export const useToggleSkill = () =>
     invalidate: [queryKeys.platform.skills],
     success: (_r, v) => `${v.id} ${v.enable ? "enabled" : "disabled"}`,
   });
+
+export const useDailySummaries = (agent_id?: string, enabled = true) =>
+  useApiQuery<List<DailySummaryListItem>>(queryKeys.platform.dailySummaries({ agent_id }), enabled ? `/api/v1/daily-summaries${qs({ agent_id })}` : null);
+export const useDailySummary = (id: string | null | undefined) =>
+  useApiQuery<DailySummary>(queryKeys.platform.dailySummary(id ?? ""), id ? `/api/v1/daily-summaries/${id}` : null);

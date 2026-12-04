@@ -40,3 +40,9 @@ export function MetricCard({ label, value, context, to, emphasis = "default", ba
     body
   );
 }
+
+/** A server metric for a tile: null means not available (the reason is shown on hover), never zero. */
+export function metricValue(v: number | string | null | undefined, unavailable?: string): ReactNode {
+  if (v === null || v === undefined) return <span title={unavailable ?? "Not available"} aria-label={`Not available${unavailable ? `: ${unavailable}` : ""}`}>—</span>;
+  return v;
+}

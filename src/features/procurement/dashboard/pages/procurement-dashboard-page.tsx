@@ -21,7 +21,8 @@ import { roleLabel } from "@/constants/roles";
 import { useApprovals } from "@/features/platform/approvals/api/approval-queries";
 import { formatInr } from "@/utils/currency";
 import { formatAge, formatDate, todayIst } from "@/utils/date";
-import { useDelays, useProcurementReport, usePurchaseOrders, useRequisitions, useShortages, useSupplierQuotes } from "../../api/procurement-queries";
+import { useDelays, useProcurementReport, useProcurementSummary, usePurchaseOrders, useShortages, useSupplierQuotes } from "../../api/procurement-queries";
+import { metricValue } from "@/components/shared/metric-card";
 
 interface Attention { id: string; kind: string; ref: string; reason: string; status: string; at: string | null; to: string }
 
@@ -32,7 +33,7 @@ export function ProcurementDashboardPage() {
   const { user, can } = useAuth();
   const nav = useNavigate();
   const shortages = useShortages();
-  const prs = useRequisitions();
+  const summary = useProcurementSummary();
   const sqs = useSupplierQuotes();
   const pos = usePurchaseOrders();
   const delays = useDelays();
@@ -43,7 +44,6 @@ export function ProcurementDashboardPage() {
   const openShort = (shortages.data?.items ?? []).filter((s) => s.status === "open");
   const review = (sqs.data?.items ?? []).filter((q) => ["needs_info", "conflict", "parse_failed", "received"].includes(q.status));
   const poApprovals = (approvals.data?.items ?? []).filter((a) => a.action === "AP-PO-ISSUE" || a.action === "AP-SUP-SELECT" || a.action === "AP-RFQ-SEND");
-  const unconfirmed = (pos.data?.items ?? []).filter((p) => ["sent", "unconfirmed"].includes(p.status));
   const openDelays = (delays.data?.items ?? []).filter((d) => d.status !== "closed");
   const rfqsAwaiting = pending.data?.rfqs_awaiting ?? [];
   const overdueRfq = rfqsAwaiting.filter((r) => r.overdue);
@@ -72,10 +72,13 @@ export function ProcurementDashboardPage() {
   ], []);
 
   const ageing = BUCKETS.map(([label, lo, hi]) => ({ key: label, label, value: rfqsAwaiting.filter((r) => (r.age_days ?? 0) >= lo && (r.age_days ?? 0) <= hi).length }));
-  const loading = shortages.isLoading || prs.isLoading || sqs.isLoading || pos.isLoading;
+  const loading = summary.isLoading;
   if (loading && pending.isLoading) return <Page><DashboardSkeleton /></Page>;
-  const err = shortages.error ?? prs.error ?? sqs.error ?? pos.error;
-  const refetchAll = () => { void shortages.refetch(); void prs.refetch(); void sqs.refetch(); void pos.refetch(); void delays.refetch(); void pending.refetch(); void deliveries.refetch(); };
+  const err = summary.error;
+  const refetchAll = () => { void summary.refetch(); void shortages.refetch(); void sqs.refetch(); void pos.refetch(); void delays.refetch(); void pending.refetch(); void deliveries.refetch(); };
+  const m = summary.data?.metrics;
+  const v = (k: keyof NonNullable<typeof m>) => metricValue(m?.[k], summary.data?.unavailable[k]);
+  const n = (k: keyof NonNullable<typeof m>) => Number(m?.[k] ?? 0);
 
   return (
     <Page>
@@ -83,7 +86,7 @@ export function ProcurementDashboardPage() {
         title="Procurement overview"
         screenId="UI-PR-01"
         description="What must be bought, what is waiting on suppliers and what is late."
-        meta={<><span>{user?.roles.map(roleLabel).join(", ")}</span><span aria-hidden>·</span><span>{WORKSPACE_NAME}</span><span aria-hidden>·</span><AsOfTimestamp at={pending.data?.as_of ?? null} /></>}
+        meta={<><span>{user?.roles.map(roleLabel).join(", ")}</span><span aria-hidden>·</span><span>{WORKSPACE_NAME}</span><span aria-hidden>·</span><AsOfTimestamp at={summary.data?.as_of ?? pending.data?.as_of ?? null} /></>}
         actions={
           <>
             <Button variant="outline" onClick={refetchAll}><RotateCw aria-hidden /> Refresh</Button>
@@ -94,12 +97,12 @@ export function ProcurementDashboardPage() {
       {err ? <ErrorState error={err} onRetry={refetchAll} compact className="mb-4" /> : null}
       {loading ? <KpiSkeleton count={6} /> : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-          <MetricCard label="Open shortages" value={openShort.length} context={`${openShort.filter((s) => !s.pr_id).length} without a PR`} to="/procurement/shortages" />
-          <MetricCard label="Open PRs" value={(prs.data?.items ?? []).filter((p) => !["closed", "cancelled", "ordered"].includes(p.status)).length} to="/procurement/requisitions" />
-          <MetricCard label="RFQs awaiting reply" value={rfqsAwaiting.length} emphasis={overdueRfq.length ? "warning" : "default"} context={overdueRfq.length ? `${overdueRfq.length} overdue` : "None overdue"} to="/procurement/rfqs" />
-          <MetricCard label="Quotes to review" value={review.length} emphasis={review.length ? "warning" : "default"} context="Conflicts, gaps, parse failures" to="/procurement/quotations" />
-          <MetricCard label="Approvals pending" value={poApprovals.length} context="RFQ send, selection, PO issue" to="/platform/approvals" />
-          <MetricCard label="POs unconfirmed" value={unconfirmed.length} emphasis={openDelays.length ? "danger" : "default"} context={`${openDelays.length} open delay(s)`} to="/procurement/tracking" />
+          <MetricCard label="Open shortages" value={v("open_shortages")} context={m ? `${m.shortages_without_pr} without a PR` : undefined} to="/procurement/shortages" />
+          <MetricCard label="Open PRs" value={v("open_prs")} to="/procurement/requisitions" />
+          <MetricCard label="RFQs awaiting reply" value={v("rfq_replies_outstanding")} emphasis={n("rfq_replies_overdue") ? "warning" : "default"} context={n("rfq_replies_overdue") ? `${m?.rfq_replies_overdue} overdue` : "None overdue"} to="/procurement/rfqs" />
+          <MetricCard label="Quotes to review" value={v("quotes_to_review")} emphasis={n("quotes_to_review") ? "warning" : "default"} context="Conflicts, gaps, parse failures" to="/procurement/quotations" />
+          <MetricCard label="Approvals pending" value={v("approvals_pending")} context={m?.approvals_sla_overdue == null ? "RFQ send, selection, PO issue, reminders" : `${m.approvals_sla_overdue} past SLA`} to="/platform/approvals" />
+          <MetricCard label="POs unconfirmed" value={v("pos_unconfirmed")} emphasis={n("open_delays") ? "danger" : "default"} context={m ? `${m.open_delays} open delay(s) · open PO value ${formatInr(String(m.open_po_value ?? "0"), 0)}` : undefined} to="/procurement/tracking" />
         </div>
       )}
       <div className="mt-4 grid gap-4 xl:grid-cols-3">

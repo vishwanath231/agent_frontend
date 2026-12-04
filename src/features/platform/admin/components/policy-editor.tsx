@@ -1,19 +1,17 @@
 import { useMemo, useState } from "react";
 import type { PolicyEntry } from "@/api/types";
-import { InlineWarning } from "@/components/shared/data-gaps";
-import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useSavePolicy } from "../api/policy-queries";
+import { changedFields, PolicyChangeDialog } from "./policy-change-dialog";
 
 const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 
 /**
- * JSON editor for one policy. The browser only checks that the text is a JSON object; the server validates the
- * content, stores a new version and writes the audit entry. Changes apply to new work only.
+ * JSON editor for structured policies (approval matrix, communication approvals, operational settings). The browser
+ * only checks that the text is a JSON object; the server validates the content, stores a new version (with reason,
+ * sign-off and effective time from the change dialog) and writes the audit entry.
  */
 export function PolicyEditor({ name, entry, canWrite }: { name: string; entry: PolicyEntry; canWrite: boolean }) {
-  const save = useSavePolicy();
   const original = useMemo(() => pretty(entry.value), [entry.value]);
   const [text, setText] = useState(original);
   const [confirm, setConfirm] = useState(false);
@@ -26,7 +24,7 @@ export function PolicyEditor({ name, entry, canWrite }: { name: string; entry: P
     }
   }, [text]);
   const dirty = text !== original;
-  const changedKeys = parsed.ok ? Array.from(new Set([...Object.keys(entry.value), ...Object.keys(parsed.value)])).filter((k) => JSON.stringify(entry.value[k]) !== JSON.stringify(parsed.value[k])) : [];
+  const changed = parsed.ok ? changedFields(entry.value, parsed.value) : [];
   const id = `policy-${name}`;
   return (
     <div className="grid gap-3">
@@ -36,22 +34,12 @@ export function PolicyEditor({ name, entry, canWrite }: { name: string; entry: P
       {!parsed.ok && <p id={`${id}-err`} className="text-support text-danger">{parsed.error}</p>}
       {canWrite && (
         <div className="flex flex-wrap items-center gap-2">
-          {dirty && parsed.ok && <span className="text-support text-muted-foreground">Changed: {changedKeys.join(", ") || "formatting only"}</span>}
-          <Button variant="outline" size="sm" className="ml-auto" disabled={!dirty || save.isPending} onClick={() => setText(original)}>Discard</Button>
-          <Button size="sm" disabled={!dirty || !parsed.ok || changedKeys.length === 0} onClick={() => setConfirm(true)}>Save policy</Button>
+          {dirty && parsed.ok && <span className="text-support text-muted-foreground">Changed: {changed.join(", ") || "formatting only"}</span>}
+          <Button variant="outline" size="sm" className="ml-auto" disabled={!dirty} onClick={() => setText(original)}>Discard</Button>
+          <Button size="sm" disabled={!dirty || !parsed.ok || changed.length === 0} onClick={() => setConfirm(true)}>Save {name}</Button>
         </div>
       )}
-      <ConfirmDialog
-        open={confirm}
-        onOpenChange={setConfirm}
-        title={`Save the ${name} policy?`}
-        description="The server validates the change, stores a new policy version and records it in the audit log. It applies to new work; approvals already raised keep the rules they were raised under."
-        confirmLabel="Save policy"
-        pending={save.isPending}
-        onConfirm={async () => { if (parsed.ok) { await save.mutateAsync({ key: name, value: parsed.value }); } }}
-      >
-        <InlineWarning className="mt-2">Keys changed: {changedKeys.join(", ")}. The policy API does not take a change reason; the audit entry records who changed what.</InlineWarning>
-      </ConfirmDialog>
+      {parsed.ok && <PolicyChangeDialog name={name} entry={entry} value={parsed.value} open={confirm} onOpenChange={setConfirm} onSaved={() => setText(original)} />}
     </div>
   );
 }

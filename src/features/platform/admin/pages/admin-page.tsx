@@ -14,7 +14,6 @@ import { TableSkeleton } from "@/components/feedback/skeletons";
 import { ErrorState } from "@/components/feedback/states";
 import { ReasonDialog } from "@/components/forms/reason-dialog";
 import { Button } from "@/components/ui/button";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth";
 import { useSystemInfo } from "@/hooks/use-system-info";
@@ -22,8 +21,7 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { useApiQuery } from "@/hooks/use-api";
 import { formatAge } from "@/utils/date";
 import { useAgents, useEmergencyStop, useSkills, useToggleSkill } from "@/features/platform/agent-monitor/api/agent-queries";
-import { usePolicies } from "../api/policy-queries";
-import { PolicyEditor } from "../components/policy-editor";
+import { PoliciesTab } from "../components/policies-tab";
 import { MailConnectionPanel } from "../components/mail-connection-panel";
 
 const KEYS = ["tab", "outlook"] as const;
@@ -96,28 +94,6 @@ function ControlsTab() {
         pending={stop.isPending}
         onConfirm={(reason) => stop.mutateAsync({ active: !active, reason })}
       />
-    </div>
-  );
-}
-
-function PoliciesTab() {
-  const { can } = useAuth();
-  const q = usePolicies();
-  if (!can("policies.read")) return <p className="text-[13px] text-muted-foreground">You do not have permission to read policies.</p>;
-  if (q.isLoading) return <TableSkeleton rows={6} columns={2} withToolbar={false} />;
-  if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
-  const canWrite = can("policies.write");
-  return (
-    <div className="grid gap-3">
-      {!canWrite && <InlineWarning tone="info">Read only. Changing policies needs policies.write.</InlineWarning>}
-      <Accordion type="multiple" className="rounded-lg border bg-card">
-        {Object.entries(q.data).map(([k, e]) => (
-          <AccordionItem key={k} value={k} className="px-4">
-            <AccordionTrigger><span className="flex flex-col items-start gap-0.5 text-left"><code className="text-[13px] font-semibold">{k}</code><span className="text-support font-normal text-muted-foreground">{e.description}</span></span></AccordionTrigger>
-            <AccordionContent><PolicyEditor name={k} entry={e} canWrite={canWrite} /></AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
     </div>
   );
 }

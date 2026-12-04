@@ -403,6 +403,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales Summary
+         * @description D-SAL tile figures aggregated in SQL (review M-10): correct at any volume, scoped like the lists, with as_of.
+         */
+        get: operations["sales_summary_api_v1_sales_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/reports/{kind}": {
         parameters: {
             query?: never;
@@ -995,6 +1015,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Procurement Summary
+         * @description D-PRC tile figures aggregated in SQL (review M-10): correct at any volume, with as_of.
+         */
+        get: operations["procurement_summary_api_v1_procurement_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/reports/{kind}": {
         parameters: {
             query?: never;
@@ -1095,6 +1135,28 @@ export interface paths {
         put?: never;
         /** Decide */
         post: operations["decide_api_v1_approvals__aid__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/{aid}/send-window-override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Window Override
+         * @description P-01 §11 "External emails send only in configured send windows unless approver overrides": an approver of this
+         *     approval (a role in its matrix, or someone who decided it) releases a deferred send now. The requester cannot.
+         *     The send still goes through the execution service and re-validates the approval and the content.
+         */
+        post: operations["send_window_override_api_v1_approvals__aid__send_window_override_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1325,6 +1387,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/daily-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daily Summaries
+         * @description P-02 §10 Daily Activity Summaries (JOB-08), newest first.
+         */
+        get: operations["daily_summaries_api_v1_daily_summaries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-summaries/{aid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daily Summary Detail */
+        get: operations["daily_summary_detail_api_v1_daily_summaries__aid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflows": {
         parameters: {
             query?: never;
@@ -1477,7 +1576,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Policies */
+        /**
+         * List Policies
+         * @description API-72: every policy with its value in force, version, effective time, any scheduled change and whether the
+         *     caller may edit it. (Response keeps the earlier {key: {value, description}} shape and adds fields.)
+         */
         get: operations["list_policies_api_v1_policies_get"];
         put?: never;
         post?: never;
@@ -1495,8 +1598,35 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put Policy */
+        /**
+         * Put Policy
+         * @description S-5: a change is a new version (validated, append-only, audited with old and new value). Approval and financial
+         *     policies need policies.financial_write and a sign-off reference; others policies.write. If-Match (row_version)
+         *     is required. A future effective_from schedules the version (JOB-14 activates it). Changing an approval policy
+         *     re-derives every pending approval in the same transaction.
+         */
         put: operations["put_policy_api_v1_policies__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/policies/{key}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Policy Versions
+         * @description Version history, newest first: value, the value it replaced, who, why, sign-off reference, effective time and
+         *     state (active, superseded, scheduled, due).
+         */
+        get: operations["policy_versions_api_v1_policies__key__versions_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2078,6 +2208,12 @@ export interface components {
             value: {
                 [key: string]: unknown;
             };
+            /** Reason */
+            reason?: string | null;
+            /** Sign Off Ref */
+            sign_off_ref?: string | null;
+            /** Effective From */
+            effective_from?: string | null;
         };
         /** PrIn */
         PrIn: {
@@ -2150,6 +2286,11 @@ export interface components {
             reason: string;
             /** Exception Reason */
             exception_reason?: string | null;
+        };
+        /** SendWindowOverrideIn */
+        SendWindowOverrideIn: {
+            /** Reason */
+            reason: string;
         };
         /** SqPatch */
         SqPatch: {
@@ -2964,6 +3105,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sales_summary_api_v1_sales_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -4080,6 +4241,26 @@ export interface operations {
             };
         };
     };
+    procurement_summary_api_v1_procurement_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     report_api_v1_procurement_reports__kind__get: {
         parameters: {
             query?: never;
@@ -4237,6 +4418,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_window_override_api_v1_approvals__aid__send_window_override_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendWindowOverrideIn"];
             };
         };
         responses: {
@@ -4629,6 +4845,68 @@ export interface operations {
             };
         };
     };
+    daily_summaries_api_v1_daily_summaries_get: {
+        parameters: {
+            query?: {
+                agent_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    daily_summary_detail_api_v1_daily_summaries__aid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     workflows_api_v1_workflows_get: {
         parameters: {
             query?: {
@@ -4910,6 +5188,37 @@ export interface operations {
                 "application/json": components["schemas"]["PolicyIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    policy_versions_api_v1_policies__key__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

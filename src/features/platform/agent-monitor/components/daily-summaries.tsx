@@ -1,0 +1,117 @@
+import type { DailySummary, DailySummaryKpi } from "@/api/types";
+import { Panel } from "@/components/shared/section";
+import { Pill, humanize } from "@/components/shared/status-badge";
+import { RecordLink } from "@/components/shared/record-link";
+import { SimpleTable } from "@/components/shared/simple-table";
+import { ErrorState } from "@/components/feedback/states";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { formatDateTimeShort, formatDuration } from "@/utils/date";
+import { agentName } from "@/lib/agents";
+import { useDailySummaries, useDailySummary } from "../api/agent-queries";
+
+/** P-02 §10 section names, in the playbook's order. Figures are the API's; nothing is recomputed here. */
+const KPI_LABEL: Record<string, string> = {
+  enquiry_extraction_p95_min: "Enquiry extraction p95 (min)",
+  quote_pack_p95_min: "Quote pack p95 (min)",
+  unapproved_external_sends: "Unapproved external sends",
+  followup_drafts_on_time_pct: "Follow-up drafts on time (%)",
+  quote_field_error_pct: "Quote field error (%)",
+  rfq_ageing: "RFQ replies outstanding",
+  unapproved_po_sends: "Unapproved PO sends",
+  extraction_accuracy_pct: "Quote extraction accuracy (%)",
+  comparison_without_dropped_quotes_pct: "Comparisons without dropped quotes (%)",
+};
+
+function Kpi({ k, v }: { k: string; v: DailySummaryKpi }) {
+  return (
+    <div className="rounded-md border px-3 py-2">
+      <div className="text-support text-muted-foreground">{KPI_LABEL[k] ?? humanize(k)}</div>
+      <div className="tabular text-[15px] font-medium">
+        {v.value === null ? <span title={v.unavailable ?? "No data for the day"}>{v.unavailable ? "Unavailable" : "No data"}</span> : v.value}
+      </div>
+      <div className="text-support text-muted-foreground">
+        Target {v.target} · {v.source}
+        {v.sample !== undefined && ` · sample ${v.sample}`}
+        {v.oldest_days != null && ` · oldest ${v.oldest_days} d`}
+      </div>
+      {v.unavailable && <div className="text-support text-muted-foreground">{v.unavailable}</div>}
+    </div>
+  );
+}
+
+function SummaryBody({ s }: { s: DailySummary }) {
+  const p = s.pending_tasks;
+  return (
+    <div className="grid gap-4 overflow-y-auto px-4 pb-6 text-[13px]">
+      <section aria-label="Completed tasks">
+        <h3 className="mb-1 font-medium">Completed tasks: {s.completed_tasks.count}</h3>
+        <div className="flex flex-wrap gap-1">{s.completed_tasks.key_ids.length ? s.completed_tasks.key_ids.map((id) => <RecordLink key={id} id={id} />) : <span className="text-muted-foreground">No records</span>}</div>
+      </section>
+      <section aria-label="Pending tasks">
+        <h3 className="mb-1 font-medium">Pending tasks: {p.count}</h3>
+        <p className="text-muted-foreground">
+          {p.oldest ? <>Oldest {p.oldest.task_id} ({p.oldest.capability}), waiting {formatDuration(p.oldest.age_s * 1000)}. </> : "Nothing waiting. "}
+          SLA risk: {p.sla_risk.overdue_count} past the deadline, {p.sla_risk.running_with_deadline} running with a deadline
+          {p.sla_risk.next_due_at && <>, next due {formatDateTimeShort(p.sla_risk.next_due_at)}</>}.
+        </p>
+      </section>
+      <section aria-label="Failed tasks">
+        <h3 className="mb-1 font-medium">Failed tasks: {s.failed_tasks.count}</h3>
+        <SimpleTable head={["Reason", "Count", "Tasks"]} rows={s.failed_tasks.reasons.map((r) => [<code className="text-[12px]">{r.code}</code>, r.count, r.task_ids.join(", ")])} empty="No failed tasks." />
+      </section>
+      <section aria-label="Critical alerts">
+        <h3 className="mb-1 font-medium">Critical alerts: {s.critical_alerts.count}</h3>
+        <p className="text-support text-muted-foreground">{s.critical_alerts.basis}</p>
+        <SimpleTable head={["Alert", "Record", "When"]} rows={s.critical_alerts.items.map((a) => [
+            a.kind === "sla_breach" ? <Pill tone="danger">SLA breach</Pill> : <code className="text-[12px]">{a.kind}</code>,
+            <RecordLink id={a.id} />,
+            formatDateTimeShort(a.due_at ?? a.at ?? null),
+          ])} empty="No critical alerts." />
+      </section>
+      <section aria-label="Recommendations">
+        <h3 className="mb-1 font-medium">Still awaiting a human: {s.recommendations.count}</h3>
+        <SimpleTable head={["Waiting", "Record", "Detail"]} rows={s.recommendations.items.map((r) => r.type === "approval"
+            ? ["Approval", <RecordLink id={r.id} />, `${r.action} since ${formatDateTimeShort(r.since)}`]
+            : ["Workflow", <RecordLink id={r.id} />, r.wait ? humanize(r.wait) : "—"])} empty="Nothing awaiting a human." />
+      </section>
+      <section aria-label="Performance">
+        <h3 className="mb-1 font-medium">Performance</h3>
+        <div className="grid gap-2 sm:grid-cols-2">{Object.entries(s.performance).map(([k, v]) => <Kpi key={k} k={k} v={v} />)}</div>
+      </section>
+      <p className="text-support text-muted-foreground">As of {formatDateTimeShort(s.as_of)} IST · SHA-256 <code className="break-all text-[11px]">{s.sha256}</code></p>
+    </div>
+  );
+}
+
+/** Daily Activity Summaries (JOB-08, 19:00 IST) for AG-02 and AG-04, one per agent per day. */
+export function DailySummaries({ enabled, selected, onSelect }: { enabled: boolean; selected: string | null; onSelect: (id: string | null) => void }) {
+  const list = useDailySummaries(undefined, enabled);
+  const detail = useDailySummary(selected);
+  const s = detail.data;
+  return (
+    <>
+      <Panel flush title="Daily activity summaries" description="Produced at 19:00 IST by JOB-08: the six P-02 §10 sections per agent. The business owner is notified once a day.">
+        {list.error ? <ErrorState compact error={list.error} onRetry={() => void list.refetch()} /> : (
+          <SimpleTable head={["Date", "Agent", "Produced", ""]}
+            rows={(list.data?.items ?? []).map((i) => [
+              <span className="tabular">{i.date}</span>,
+              agentName(i.agent_id),
+              <span className="tabular text-muted-foreground">{formatDateTimeShort(i.created_at)}</span>,
+              <Button size="xs" variant="outline" onClick={() => onSelect(i.id)} aria-label={`Open ${i.agent_id} summary for ${i.date}`}>Open</Button>,
+            ])}
+            empty={list.isLoading ? "Loading…" : "No summaries yet. JOB-08 produces them at 19:00 IST."} />
+        )}
+      </Panel>
+      <Sheet open={!!selected} onOpenChange={(o) => !o && onSelect(null)}>
+        <SheetContent className="w-[640px] sm:max-w-[640px]">
+          <SheetHeader>
+            <SheetTitle>{s ? `${agentName(s.agent_id)} daily activity summary` : "Daily activity summary"}</SheetTitle>
+            <SheetDescription>{s ? `${s.date} · ${s.timezone}` : selected}</SheetDescription>
+          </SheetHeader>
+          {detail.error ? <ErrorState compact error={detail.error} onRetry={() => void detail.refetch()} /> : s ? <SummaryBody s={s} /> : <p className="px-4 text-muted-foreground">Loading…</p>}
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}

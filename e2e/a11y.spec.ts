@@ -30,6 +30,7 @@ const SCREENS: [string, string, string][] = [
   [USERS.salesHead, "/platform/approvals", "UI-PL-02"],
   [USERS.salesHead, "/platform/approvals/APR-2026-0301", "UI-PL-03"],
   [USERS.operator, "/platform/agents", "UI-PL-04"],
+  [USERS.salesHead, "/platform/agents?tab=summaries&summary=ART-2026-0901", "UI-PL-04 daily activity summary (Stage 2, P-02 §10)"],
   [USERS.operator, "/platform/operations", "OPS-COST (proposed)"],
   [USERS.auditor, "/platform/audit", "UI-PL-05"],
   [USERS.admin, "/platform/admin", "UI-PL-06"],

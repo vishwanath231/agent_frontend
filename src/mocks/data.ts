@@ -5,6 +5,7 @@
  * backend scenario test (tests/test_xwf01_scenario.py); the browser does not calculate them.
  */
 import type {
+  SlaClock,
   Approval, ApprovalDetail, AuditEntry, Comparison, Customer, EnquiryDetail, EnquiryLine, EventRecord, Followup, Item, MailMessage,
   Notification, Opportunity, Policies, PurchaseOrder, PurchaseRequisition, Quotation, Rfq, SessionUser, Shortage, SkillSummary, Supplier,
   SupplierFollowup, SupplierQuotation, Task, Thread, Workflow,
@@ -28,6 +29,7 @@ export const ROLE_PERMS: Record<string, string[]> = {
   emergency_stop: ["agent_operator", "platform_admin", "management"],
   "policies.read": ["platform_admin", "agent_operator", "sales_head", "purchase_manager", "management", "finance", "auditor"],
   "policies.write": ["platform_admin"],
+  "policies.financial_write": ["finance", "management"],
   "audit.read": ["auditor", "platform_admin", "management", "finance"],
   "mail.simulate": ["platform_admin", "agent_operator", "sales_exec", "sales_head", "purchase_exec", "purchase_manager"],
 };
@@ -209,6 +211,7 @@ export const enquiries: EnquiryDetail[] = [
     extraction: { confidence: 0.94, gstin: "33AABCK1234F1Z5", provider: "fixture", model: "fixture-extractor", suspected_instructions: [] },
     lines: [enqLine], source_message: messages[0], customer: null,
     quotation: { id: "QUO-2026-0142", version: 1, status: "pending_approval", grand_total: "311520.00" }, workflow: workflows[0], opportunity: opportunities[0],
+    sla: { segment: "quote_pack", state: "met", due_at: "2026-12-01T08:30:40Z", breached_at: null, basis: "elapsed", age_s: 65, overdue_s: 0 },
     ...a(),
   },
 ];
@@ -358,7 +361,7 @@ export const approvals: ApprovalDetail[] = [
     artifact_version: 1, artifact_hash: quotations[0].content_hash!, required_roles: [["sales_head"]], stage: 1, requested_by: "AG-02", requested_for_user: "USR-SE-03",
     decisions: [], expires_at: "2026-12-11T12:30:00Z", decided_at: null, execution_status: null, workflow_id: "WF-2026-0001", related: { enquiry_id: "ENQ-2026-000418" },
     trace_id: "trc-ch13-0001", snapshot_id: 1, actionable: false, current_stage_roles: ["sales_head"], package: quotePackage, current_artifact_hash: quotations[0].content_hash!,
-    artifact_changed: false, ...a("2026-12-01T04:31:45Z"),
+    artifact_changed: false, sla_due_at: "2026-12-01T08:31:45Z", sla_breached_at: "2026-12-01T08:35:00Z", ...a("2026-12-01T04:31:45Z"),
   },
   {
     id: "APR-2026-0302", action: "AP-RFQ-SEND", status: "approved", band: "B1", amount: null, currency: "INR", artifact_type: "rfq", artifact_id: "RFQ-2026-0121", artifact_version: 2,
@@ -369,6 +372,18 @@ export const approvals: ApprovalDetail[] = [
     current_artifact_hash: rfqs[0].content_hash!, artifact_changed: false, ...a("2026-12-02T04:40:00Z", "USR-PE-01"),
   },
 ];
+/** Mirror of agent-backend sla.approval_view (WF-01 §2.4, 4 h approval SLA on elapsed time: no working-hours calendar). */
+export function slaFor(x: Approval): SlaClock | null {
+  if (!x.sla_due_at) return null;
+  const t = Date.now();
+  const due = Date.parse(x.sla_due_at);
+  const closed = x.status === "pending" ? null : Date.parse(x.decided_at ?? x.updated_at);
+  const state: SlaClock["state"] = x.status === "pending" ? (due < t ? "overdue" : "open")
+    : ["approved", "rejected", "changes_requested"].includes(x.status) ? (x.sla_breached_at || (closed ?? t) > due ? "missed" : "met") : "stopped";
+  const end = closed ?? t;
+  return { segment: "approval", state, due_at: x.sla_due_at, breached_at: x.sla_breached_at ?? null, basis: "elapsed",
+    age_s: Math.floor((end - Date.parse(x.created_at)) / 1000), overdue_s: Math.max(0, Math.floor((end - due) / 1000)) };
+}
 export function listApproval(x: ApprovalDetail): Approval {
   const { package: _p, current_artifact_hash: _c, artifact_changed: _a, ...rest } = x;
   void _p; void _c; void _a;
@@ -415,11 +430,47 @@ export const audit: AuditEntry[] = AUDIT.map(([actor, type, action, et, eid], i)
   ip: null, prev_hash: i ? `mock-hash-${i}` : "0".repeat(64), hash: `mock-hash-${i + 1}`,
 }));
 
+// Mirror of agent-backend app/platform/policies.py DEFAULTS (demo values). Versions live in ./policies.ts.
 export const policies: Policies = {
-  approval_bands: { description: "Approval bands by amount (INR) and the roles that decide", value: { B1: { max: 100000, roles: ["purchase_manager"] }, B2: { max: 500000, roles: ["sales_head"] }, B3: { max: null, roles: ["management"] } } },
-  sales: { description: "Sales rules: minimum margin, validity, follow-up timers", value: { min_margin_pct: 18, validity_days: 30, followups: ["T+3", "T+7"] } },
-  fault_injection: { description: "Development-only fault injection (mail adapter failures; ignored outside development)", value: { mail_send_fail: 0, peer_unavailable: [] } },
-  procurement: { description: "Procurement rules: comparison weights, demand confirmation", value: { po_requires_confirmed_demand: true, weights: { landed_cost: 0.5, delivery: 0.2, otd: 0.15, quality: 0.1, terms: 0.05 } } },
+  approval_bands: { description: "AS-03 demo bands in INR (grand total incl. GST)", value: { B1_max: "25000", B2_max: "1000000" } },
+  approval_matrix: {
+    description: "P-04 §5.1 roles per band; inner list = any of these roles; outer list = sequential stages; requester_may_approve (P-04 §5.2) only where set to true",
+    value: {
+      "AP-QUO-SEND": { B1: [["sales_exec", "sales_head"]], B2: [["sales_head"]], B3: [["management"]] },
+      "AP-DISC": { B1: [["sales_head"]], B2: [["sales_head"]], B3: [["management"]] },
+      "AP-DEL-COMMIT": { B1: [["sales_head"]], B2: [["sales_head"]], B3: [["management"]] },
+      "AP-RFQ-SEND": { B1: [["purchase_exec", "purchase_manager"]], B2: [["purchase_manager"]], B3: [["purchase_manager"]] },
+      "AP-SUP-SELECT": { B1: [["purchase_manager"]], B2: [["purchase_manager"]], B3: [["purchase_manager"], ["finance"]] },
+      "AP-PO-ISSUE": { B1: [["purchase_exec", "purchase_manager"]], B2: [["purchase_manager"]], B3: [["purchase_manager"], ["finance"]] },
+    },
+  },
+  communication_approvals: {
+    description: "Approval of outbound communications (S-2, S-3, ADR-017). Not tied to amount bands; an automatic send would need a written L4 row here (P-04 §3)",
+    value: { "AP-FUP-SEND": { roles: [["sales_head"]], requester_may_approve: true }, "AP-SUP-FUP-SEND": { roles: [["purchase_exec", "purchase_manager"]], requester_may_approve: false } },
+  },
+  approval_expiry_days: { description: "Approval expiry (shorter of this and quote validity)", value: { days: 7 } },
+  quotation: {
+    description: "SA-BR-03 validity (AS-04), margin policy floor. Follow-up sends always need AP-FUP-SEND (S-2)",
+    value: { validity_days: 15, min_margin_pct: "18", gst_pct: "18", payment_terms: "30 days from invoice", delivery_terms: "DAP customer site", followup_offsets_bd: [3, 7], followups_need_approval: true },
+  },
+  procurement: {
+    description: "OQ-10 RFQ approval always; OQ-12 PO only after order.confirmed; PR-BR-09 tolerance",
+    value: { rfq_send_requires_approval: true, rfq_response_days: 3, price_stale_days: 60, footing_tolerance_inr: "1", otd_alert_pct: "85", auto_include_unapproved: false, po_requires_confirmed_demand: true },
+  },
+  scoring_weights: { description: "AS-06 weighted model; must sum to 100 and price < 100 (PR-BR-02)", value: { price: 30, delivery: 20, quality: 20, spec: 15, reliability: 10, payment: 5 } },
+  send_window: { description: "OQ-17 customer/supplier send window (IST); enforcement off in demo", value: { enforce: false, days: "Mon-Sat", start: 9, end: 19 } },
+  sla: {
+    description: "WF-01 §2.4 SLA defaults; working-hours calendar not documented (A-S2-SLA-1), so business-hour SLAs run on elapsed time until one is set",
+    value: {
+      segments: {
+        enquiry_structured: { minutes: 15, business_hours: false }, quote_pack: { minutes: 240, business_hours: true },
+        approval: { minutes: 240, business_hours: true }, send_after_approval: { minutes: 15, business_hours: false },
+      },
+      approval_actions: ["AP-QUO-SEND", "AP-DISC", "AP-DEL-COMMIT"], business_calendar: null, supervisor_roles: { "AG-02": "sales_head", "AG-04": "purchase_manager" },
+    },
+  },
+  llm_budget: { description: "Daily LLM spend cap", value: { daily_inr: "2000" } },
+  fault_injection: { description: "DEV ONLY: simulate adapter failures; ignored in production", value: { mail_send_fail: 0, peer_unavailable: [] } },
 };
 
 const SKILLS: [string, string, string, string[]][] = [

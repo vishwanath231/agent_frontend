@@ -11,6 +11,7 @@ export const queryKeys = {
 
   sales: {
     all: ["sales"] as const,
+    summary: ["sales", "summary"] as const,
     enquiries: (p: Params = {}) => ["sales", "enquiries", p] as const,
     enquiry: (id: string) => ["sales", "enquiry", id] as const,
     quotations: (p: Params = {}) => ["sales", "quotations", p] as const,
@@ -26,6 +27,7 @@ export const queryKeys = {
 
   procurement: {
     all: ["procurement"] as const,
+    summary: ["procurement", "summary"] as const,
     shortages: ["procurement", "shortages"] as const,
     requisitions: (p: Params = {}) => ["procurement", "requisitions", p] as const,
     requisition: (id: string) => ["procurement", "requisition", id] as const,
@@ -64,6 +66,7 @@ export const queryKeys = {
     trace: (id: string) => ["platform", "trace", id] as const,
     events: (p: Params = {}) => ["platform", "events", p] as const,
     policies: ["platform", "policies"] as const,
+    policyVersions: (key: string) => ["platform", "policies", key, "versions"] as const,
     outlook: ["platform", "mail-connection", "outlook"] as const,
     audit: (p: Params = {}) => ["platform", "audit", p] as const,
     auditVerify: ["platform", "audit-verify"] as const,
@@ -75,5 +78,7 @@ export const queryKeys = {
     skills: ["platform", "skills"] as const,
     skill: (id: string) => ["platform", "skill", id] as const,
     skillExecutions: (p: Params = {}) => ["platform", "skill-executions", p] as const,
+    dailySummaries: (p: Params = {}) => ["platform", "daily-summaries", p] as const,
+    dailySummary: (id: string) => ["platform", "daily-summary", id] as const,
   },
 };

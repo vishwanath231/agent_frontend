@@ -138,6 +138,22 @@ function record(artId: string, actionType: string, approvalId: string | null, st
   };
 }
 
+/** Mirror of execution.next_window_open: null when sending is allowed now; else the next opening (policy send_window, IST). */
+function windowNextOpen(nowIso: string): string | null {
+  const w = db.policies.send_window?.value as { enforce: boolean; days: string; start: number; end: number } | undefined;
+  if (!w?.enforce) return null;
+  const n = ({ "Mon-Fri": 5, "Mon-Sat": 6, "Mon-Sun": 7 } as Record<string, number>)[w.days] ?? 6;
+  const OFF = 330 * 60_000;
+  const ist = new Date(Date.parse(nowIso) + OFF);
+  const wd = (d: Date) => (d.getUTCDay() + 6) % 7;
+  if (wd(ist) < n && ist.getUTCHours() >= w.start && ist.getUTCHours() < w.end) return null;
+  for (let i = 0; i < 9; i++) {
+    const d = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + i, w.start));
+    if (wd(d) < n && d > ist) return new Date(d.getTime() - OFF).toISOString();
+  }
+  return null;
+}
+
 /**
  * execution.execute_send: one execution per key; a sent key returns the earlier execution (duplicate). Verifies the
  * approval (approved, same version + hash) and fails while the fault-injection counter is above zero.
@@ -149,6 +165,13 @@ function executeSend(c: Ctx, o: { key: string; actionType: string; art: { id: st
   const apr = db.approvals.find((a) => a.id === o.art.approval_id);
   if (!apr || apr.status !== "approved" || apr.artifact_version !== o.art.content_version || apr.artifact_hash !== hashOf(o.art)) {
     return { error: c.problem(409, "approval is not valid for this exact message", "APPROVAL_INVALID") };
+  }
+  const until = windowNextOpen(now);
+  if (until && !apr.related?.send_window_override) {
+    apr.execution_status = "deferred";
+    apr.send_deferred_until = until;
+    audit(o.actor, "execution.deferred", "approval", apr.id, { key: o.key, not_before: until }, now);
+    return { deferred: until };
   }
   if (!exe) {
     exe = { key: o.key, execution_id: id("EXE"), artifact_id: o.art.id, action_type: o.actionType, status: "pending", attempts: 0, approval_id: apr.id, artifact_version: o.art.content_version, recipient: o.to, mode: "simulator", provider_message_id: null, error: null, trace_id: null, created_at: now };
@@ -180,7 +203,64 @@ const EDIT_LOCKED = ["sent", "cancelled", "skipped", "scheduled"];
 export function commHandlers(c: Ctx) {
   const { API, guard, problem } = c;
   const me = () => c.session()!;
+  const deferredResponse = (ids: Record<string, string | null>, until: string, apr: string | null, resend: string) => {
+    const a = db.approvals.find((x) => x.id === apr);
+    if (a) a.related = { ...a.related, resend };
+    save();
+    return HttpResponse.json({ ...ids, approval_id: apr, deferred: true, not_before: until, resend_task_id: "TSK-MOCK-RESEND", detail: "outside the send window" }, { status: 202 });
+  };
+  function sendFup(f: Followup, actor: string) {
+    const q = quotationOf(f);
+    const r = executeSend(c, { key: `FUP_SEND|${f.id}`, actionType: "FUP_SEND", art: f, to: q?.contact_email ?? "", mailbox: "sales", subject: f.draft_subject ?? "", body: f.draft_body ?? "", threadId: "THR-2026-0002", actor });
+    if ("error" in r) return r.error!;
+    if ("deferred" in r) return deferredResponse({ followup_id: f.id }, r.deferred ?? "", f.approval_id, `fup|${f.id}|${actor}`);
+    if ("failed" in r) {
+      Object.assign(f, { status: "failed", row_version: f.row_version + 1 });
+      save();
+      return problem(502, "simulated mail adapter failure (fault injection)", "SEND_FAILED");
+    }
+    if (!r.duplicate) {
+      Object.assign(f, { status: "sent", row_version: f.row_version + 1 });
+      audit(actor, "followup.sent", "followup", f.id, { approval_id: f.approval_id, to: q?.contact_email, execution_id: r.exe.execution_id }, c.now());
+    }
+    save();
+    return HttpResponse.json({ followup_id: f.id, execution_id: r.exe.execution_id, duplicate: r.duplicate, status: f.status, approval_id: f.approval_id });
+  }
+  function sendSfu(f: SupplierFollowup, actor: string) {
+    const to = supplierEmail(f.supplier_id) ?? "";
+    const r = executeSend(c, { key: `SUP_FUP_SEND|${f.id}`, actionType: "SUP_FUP_SEND", art: f, to, mailbox: "purchase", subject: f.subject, body: f.body, threadId: f.thread_id, actor });
+    if ("error" in r) return r.error!;
+    if ("deferred" in r) return deferredResponse({ supplier_followup_id: f.id }, r.deferred ?? "", f.approval_id, `sfu|${f.id}|${actor}`);
+    if ("failed" in r) {
+      Object.assign(f, { status: "failed", row_version: f.row_version + 1 });
+      save();
+      return problem(502, "simulated mail adapter failure (fault injection)", "SEND_FAILED");
+    }
+    if (!r.duplicate) {
+      Object.assign(f, { status: "sent", execution_id: r.exe.execution_id, sent_at: c.now(), row_version: f.row_version + 1 });
+      audit(actor, "supplier_followup.sent", "supplier_followup", f.id, { approval_id: f.approval_id, to, execution_id: r.exe.execution_id }, c.now());
+    }
+    save();
+    return HttpResponse.json({ supplier_followup_id: f.id, execution_id: r.exe.execution_id, duplicate: r.duplicate, status: f.status, approval_id: f.approval_id });
+  }
   return [
+    // ---------------------------------------------------------------- P-01 §11 approver override of a deferred send
+    http.post(`${API}/approvals/:id/send-window-override`, guard("approvals.decide", async ({ params, request }) => {
+      const a = db.approvals.find((x) => x.id === String(params.id));
+      if (!a) return problem(404, "approval not found", "NOT_FOUND");
+      if (a.status !== "approved" || a.execution_status !== "deferred") return problem(409, "nothing to release", "NOT_DEFERRED");
+      const u = me();
+      if (u.id === a.requested_by || u.id === a.requested_for_user) return problem(403, "the requester cannot override the send window for their own request", "SELF_APPROVAL");
+      if (!a.required_roles.flat().some((r) => u.roles.includes(r))) return problem(403, "only an approver of this request can override the send window", "NOT_APPROVER");
+      const b = (await request.json()) as { reason?: string };
+      if ((b.reason ?? "").trim().length < 5) return problem(422, "reason: at least 5 characters", "VALIDATION_FAILED");
+      a.related = { ...a.related, send_window_override: u.id };
+      audit(u.id, "approval.send_window_override", "approval", a.id, { reason: b.reason }, c.now());
+      const [kind, artId, actor] = (a.related.resend ?? "").split("|");
+      const res = kind === "fup" ? findF(artId) && sendFup(findF(artId)!, actor) : kind === "sfu" ? findS(artId) && sendSfu(findS(artId)!, actor) : null;
+      save();
+      return HttpResponse.json({ ...a, released_tasks: res ? ["TSK-MOCK-RESEND"] : [] });
+    })),
     // ---------------------------------------------------------------- S-2 customer follow-ups
     http.get(`${API}/sales/followups`, guard("sales.read", () => HttpResponse.json({ items: db.followups, total: db.followups.length }))),
     http.get(`${API}/sales/followups/:id`, guard("sales.read", ({ params }) => {
@@ -224,19 +304,7 @@ export function commHandlers(c: Ctx) {
       const q = quotationOf(f);
       if (f.status !== "sent" && q?.status !== "sent") return problem(409, "follow-up not needed", "FOLLOWUP_NOT_NEEDED");
       if (b.artifact_hash && b.artifact_hash !== hashOf(f)) return problem(409, "the message changed since it was shown; reload and re-approve", "ARTIFACT_CHANGED");
-      const r = executeSend(c, { key: `FUP_SEND|${f.id}`, actionType: "FUP_SEND", art: f, to: q?.contact_email ?? "", mailbox: "sales", subject: f.draft_subject ?? "", body: f.draft_body ?? "", threadId: "THR-2026-0002", actor: me().id });
-      if ("error" in r) return r.error!;
-      if ("failed" in r) {
-        Object.assign(f, { status: "failed", row_version: f.row_version + 1 });
-        save();
-        return problem(502, "simulated mail adapter failure (fault injection)", "SEND_FAILED");
-      }
-      if (!r.duplicate) {
-        Object.assign(f, { status: "sent", row_version: f.row_version + 1 });
-        audit(me().id, "followup.sent", "followup", f.id, { approval_id: f.approval_id, to: q?.contact_email, execution_id: r.exe.execution_id }, c.now());
-      }
-      save();
-      return HttpResponse.json({ followup_id: f.id, execution_id: r.exe.execution_id, duplicate: r.duplicate, status: f.status, approval_id: f.approval_id });
+      return sendFup(f, me().id);
     })),
     http.get(`${API}/sales/followups/:id/authorisation`, guard("sales.read", ({ params }) => {
       const f = findF(String(params.id));
@@ -289,20 +357,7 @@ export function commHandlers(c: Ctx) {
         return problem(409, `supplier follow-up is ${f.status}: an approved AP-SUP-FUP-SEND is required before sending`, code);
       }
       if (b.artifact_hash && b.artifact_hash !== hashOf(f)) return problem(409, "the message changed since it was shown; reload and re-approve", "ARTIFACT_CHANGED");
-      const to = supplierEmail(f.supplier_id) ?? "";
-      const r = executeSend(c, { key: `SUP_FUP_SEND|${f.id}`, actionType: "SUP_FUP_SEND", art: f, to, mailbox: "purchase", subject: f.subject, body: f.body, threadId: f.thread_id, actor: me().id });
-      if ("error" in r) return r.error!;
-      if ("failed" in r) {
-        Object.assign(f, { status: "failed", row_version: f.row_version + 1 });
-        save();
-        return problem(502, "simulated mail adapter failure (fault injection)", "SEND_FAILED");
-      }
-      if (!r.duplicate) {
-        Object.assign(f, { status: "sent", execution_id: r.exe.execution_id, sent_at: c.now(), row_version: f.row_version + 1 });
-        audit(me().id, "supplier_followup.sent", "supplier_followup", f.id, { approval_id: f.approval_id, to, execution_id: r.exe.execution_id }, c.now());
-      }
-      save();
-      return HttpResponse.json({ supplier_followup_id: f.id, execution_id: r.exe.execution_id, duplicate: r.duplicate, status: f.status, approval_id: f.approval_id });
+      return sendSfu(f, me().id);
     })),
     http.get(`${API}/procurement/supplier-followups/:id/authorisation`, guard("procurement.read", ({ params }) => {
       const f = findS(String(params.id));

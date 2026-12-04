@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge, Pill } from "@/components/shared/status-badge";
 import { RecordLink } from "@/components/shared/record-link";
 import { InlineWarning } from "@/components/shared/data-gaps";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { DataTable, SortableHeader } from "@/components/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth";
@@ -32,7 +33,9 @@ export function ApprovalQueuePage() {
   const apiTab: ApprovalTab = tab === "decided" ? "all" : tab === "pending" ? "pending" : "mine";
   const q = useApprovals(apiTab, tab !== "delegation");
   const rows = useMemo(() => (q.data?.items ?? []).filter((a) => (tab === "decided" ? a.status !== "pending" : true)), [q.data, tab]);
-  const overdue = rows.filter((a) => a.status === "pending" && a.expires_at && new Date(a.expires_at).getTime() - now.getTime() < SOON_MS);
+  // P-05 §6 escalation banner: approvals the server reports past their SLA (WF-01 §2.4), and expiry close to hand.
+  const overdue = rows.filter((a) => a.status === "pending" && a.sla?.state === "overdue");
+  const expiring = rows.filter((a) => a.status === "pending" && a.expires_at && new Date(a.expires_at).getTime() - now.getTime() < SOON_MS);
 
   const columns = useMemo<ColumnDef<Approval, unknown>[]>(
     () => [
@@ -46,15 +49,22 @@ export function ApprovalQueuePage() {
       { accessorKey: "created_at", header: ({ column }) => <SortableHeader column={column} title="Age" />, cell: ({ getValue }) => <span className="tabular text-muted-foreground">{formatAge(getValue() as string)}</span>, meta: { label: "Age" } },
       {
         id: "sla",
+        accessorFn: (r) => (r.sla?.state === "overdue" ? "0" : "1") + (r.sla?.due_at ?? "9"),
+        header: ({ column }) => <SortableHeader column={column} title="SLA" />,
+        cell: ({ row }) => <SlaBadge sla={row.original.sla} now={now} />,
+        meta: { label: "SLA" },
+      },
+      {
+        id: "expires",
         accessorFn: (r) => r.expires_at ?? "",
-        header: ({ column }) => <SortableHeader column={column} title="Due in" />,
+        header: ({ column }) => <SortableHeader column={column} title="Expires in" />,
         cell: ({ row }) => {
           const a = row.original;
           if (a.status !== "pending" || !a.expires_at) return <span className="text-muted-foreground">{a.decided_at ? formatDateTimeShort(a.decided_at) : "—"}</span>;
           const left = new Date(a.expires_at).getTime() - now.getTime();
           return <span className={cn("tabular", left < 0 ? "font-medium text-danger" : left < SOON_MS ? "font-medium text-warning" : "text-subtle-foreground")}>{left < 0 ? "Expired" : formatTimeLeft(left)}</span>;
         },
-        meta: { label: "Due in" },
+        meta: { label: "Expires in" },
       },
       { accessorKey: "status", header: "Status", cell: ({ row }) => <span className="flex items-center gap-1.5"><StatusBadge status={row.original.status} />{row.original.actionable && <Pill tone="brand">Yours</Pill>}</span>, meta: { label: "Status" } },
     ],
@@ -77,7 +87,12 @@ export function ApprovalQueuePage() {
       ) : (
         <>
           {overdue.length > 0 && tab !== "decided" && (
-            <InlineWarning tone="warning" className="mb-4">{overdue.length} approval{overdue.length > 1 ? "s are" : " is"} expired or due within 4 hours. Expired approvals cannot be decided and must be re-requested.</InlineWarning>
+            <InlineWarning tone="danger" className="mb-4">
+              {overdue.length} approval{overdue.length > 1 ? "s have" : " has"} passed the SLA ({overdue.map((a) => a.id).join(", ")}). The approvers and the supervisor have been notified.
+            </InlineWarning>
+          )}
+          {expiring.length > 0 && tab !== "decided" && (
+            <InlineWarning tone="warning" className="mb-4">{expiring.length} approval{expiring.length > 1 ? "s are" : " is"} expired or expire within 4 hours. Expired approvals cannot be decided and must be re-requested.</InlineWarning>
           )}
           <DataTable
             columns={columns}
