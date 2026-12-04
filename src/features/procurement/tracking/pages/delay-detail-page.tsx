@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import type { DelayRecord } from "@/api/types";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/shared/page-header";
@@ -61,10 +61,13 @@ function DelayView({ d }: { d: DelayRecord }) {
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Supplier follow-up draft" description="Prepared from the SKL-PR-08 template.">
             {d.followup_draft ? <UntrustedText text={d.followup_draft} label="Draft · shown as text" /> : <p className="text-[13px] text-muted-foreground">No draft yet.</p>}
-            <p className="mt-2 text-support text-muted-foreground">The API has no endpoint to send this follow-up; copy it into the supplier thread if needed. Sales owners were notified automatically.</p>
+            <p className="mt-2 text-support text-muted-foreground">
+              The follow-up to the supplier is edited, approved (AP-SUP-FUP-SEND) and sent from the order's{" "}
+              <Link className="text-primary underline underline-offset-2" to={`/procurement/purchase-orders/${d.po_id}?tab=followups`}>Follow-ups tab</Link>. Sales owners were notified automatically.
+            </p>
           </Panel>
           <Panel title="Workflow"><WorkflowSteps workflow={wf.data} /></Panel>
-          <Panel title="Activity"><EntityHistory entityIds={[d.id, d.po_id]} /></Panel>
+          <Panel title="Activity"><EntityHistory entityIds={[d.id, d.po_id]} filterable /></Panel>
         </div>
       </div>
     </Page>

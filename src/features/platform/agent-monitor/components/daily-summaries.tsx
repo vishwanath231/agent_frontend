@@ -42,6 +42,7 @@ function Kpi({ k, v }: { k: string; v: DailySummaryKpi }) {
 
 function SummaryBody({ s }: { s: DailySummary }) {
   const p = s.pending_tasks;
+  const c = s.critical_alerts;
   return (
     <div className="grid gap-4 overflow-y-auto px-4 pb-6 text-[13px]">
       <section aria-label="Completed tasks">
@@ -61,13 +62,28 @@ function SummaryBody({ s }: { s: DailySummary }) {
         <SimpleTable head={["Reason", "Count", "Tasks"]} rows={s.failed_tasks.reasons.map((r) => [<code className="text-[12px]">{r.code}</code>, r.count, r.task_ids.join(", ")])} empty="No failed tasks." />
       </section>
       <section aria-label="Critical alerts">
-        <h3 className="mb-1 font-medium">Critical alerts: {s.critical_alerts.count}</h3>
-        <p className="text-support text-muted-foreground">{s.critical_alerts.basis}</p>
-        <SimpleTable head={["Alert", "Record", "When"]} rows={s.critical_alerts.items.map((a) => [
-            a.kind === "sla_breach" ? <Pill tone="danger">SLA breach</Pill> : <code className="text-[12px]">{a.kind}</code>,
+        <h3 className="mb-1 font-medium">Critical alerts</h3>
+        <dl className="mb-2 grid gap-1">
+          <div className="flex gap-2">
+            <dt className="w-40 shrink-0 text-muted-foreground">Open P1/P2</dt>
+            <dd>{c.p1_p2.count ?? <span title={c.p1_p2.unavailable}>Unavailable</span>}</dd>
+          </div>
+          <div className="flex gap-2"><dt className="w-40 shrink-0 text-muted-foreground">Open SLA breaches</dt><dd className="tabular">{c.open_sla_breaches.count}</dd></div>
+          <div className="flex gap-2"><dt className="w-40 shrink-0 text-muted-foreground">High-severity events</dt><dd className="tabular">{c.high_severity_events.count}</dd></div>
+        </dl>
+        {c.p1_p2.count === null && <p className="mb-2 text-support text-muted-foreground">P1/P2: {c.p1_p2.unavailable}.</p>}
+        <h4 className="mb-1 text-support font-medium text-muted-foreground">Open SLA breaches</h4>
+        <SimpleTable head={["Alert", "Record", "Due"]} rows={c.open_sla_breaches.items.map((a) => [
+            <Pill tone="danger">SLA breach</Pill>,
             <RecordLink id={a.id} />,
-            formatDateTimeShort(a.due_at ?? a.at ?? null),
-          ])} empty="No critical alerts." />
+            formatDateTimeShort(a.due_at),
+          ])} empty="No open SLA breaches." />
+        <h4 className="mt-2 mb-1 text-support font-medium text-muted-foreground">High-severity events</h4>
+        <SimpleTable head={["Event", "Record", "When"]} rows={c.high_severity_events.items.map((e) => [
+            <span className="flex items-center gap-1.5"><Pill tone={e.severity === "critical" ? "danger" : "warning"}>{humanize(e.severity)}</Pill><code className="text-[12px]">{e.kind}</code></span>,
+            e.entity ? <code className="text-[12px]">{e.entity}</code> : <RecordLink id={e.id} />,
+            formatDateTimeShort(e.at),
+          ])} empty="No high-severity events." />
       </section>
       <section aria-label="Recommendations">
         <h3 className="mb-1 font-medium">Still awaiting a human: {s.recommendations.count}</h3>

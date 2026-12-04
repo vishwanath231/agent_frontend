@@ -72,7 +72,7 @@ function PendingView() {
             <MetricCard label="Supplier replies awaited" value={d.rfqs_awaiting.length} />
             <MetricCard label="Overdue replies" value={d.rfqs_awaiting.filter((r) => r.overdue).length} emphasis={d.rfqs_awaiting.some((r) => r.overdue) ? "warning" : "default"} />
             <MetricCard label="Open POs" value={d.pos_open.length} />
-            <MetricCard label="Quotes needing review" value={d.quotes_needing_review.length} to="/procurement/quotations" />
+            <MetricCard label="Quotes needing review" value={d.quotes_needing_review.length} to="/procurement/rfqs?view=quotes_to_review" />
           </div>
           <p className="text-support text-muted-foreground">As of <AsOfTimestamp at={d.as_of} /></p>
           <Panel flush title="Supplier responses awaited" actions={<ExportBtn onClick={() => exportCsv("rfqs-awaiting", ["RFQ", "Supplier", "Sent", "Due", "Age days", "Overdue"], d.rfqs_awaiting.map((r) => [r.rfq_id, r.supplier_id, r.sent_at, r.due_date, r.age_days, r.overdue]))} />}>

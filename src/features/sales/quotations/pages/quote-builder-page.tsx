@@ -26,18 +26,24 @@ import { EntityHistory } from "@/features/platform/audit/components/entity-histo
 import { formatInr } from "@/utils/currency";
 import { formatDate, formatDateTime } from "@/utils/date";
 import { cn } from "@/lib/utils";
-import { useEnquiry, usePatchQuotation, useQuotation, useRetryQuotationSend, useSubmitQuotation, type QuotationPatchBody } from "../../api/sales-queries";
+import { useUrlState } from "@/hooks/use-url-state";
+import { useEnquiry, useFollowups, usePatchQuotation, useQuotation, useRetryQuotationSend, useSubmitQuotation, type QuotationPatchBody } from "../../api/sales-queries";
 import { AvailabilityPanel } from "../../components/availability-panel";
 import { InternalCostDrawer } from "../components/internal-cost-drawer";
+import { QuotationFollowups, followupsOf } from "../components/quotation-followups";
 import { quotationSchema, type QuotationValues } from "../schemas/quotation-schema";
 import { agentName } from "@/lib/agents";
 
 const LOCKED = new Set(["won", "lost", "expired"]);
+const TAB_KEYS = ["tab"] as const;
 const SUBMITTABLE_BLOCK = new Set(["pending_approval", "sent", "won", "lost", "expired"]);
 
 const flagText = (f: Quotation["policy_flags"][number]) => (typeof f === "string" ? f : [f.code, f.detail].filter(Boolean).join(": "));
 
-/** UI-SA-06 Quote builder: header and lines form, server-computed totals, PDF preview, policy chips, internal drawer. */
+/**
+ * UI-SA-06 Quote builder: header and lines form, server-computed totals, PDF preview, policy chips, internal drawer.
+ * Stage 3: the quotation's follow-ups (UI-SA-08, formerly /sales/communications) are its Follow-ups tab (`?tab=followups`).
+ */
 export function QuoteBuilderPage() {
   const { id = "" } = useParams();
   const q = useQuotation(id);
@@ -65,6 +71,9 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
   const retry = useRetryQuotationSend(q.id);
   const enquiry = useEnquiry(q.enquiry_id);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [u, setU] = useUrlState(TAB_KEYS);
+  const pageTab = u.tab === "followups" ? "followups" : "quote";
+  const fups = useFollowups();
   const form = useForm<QuotationValues>({ resolver: zodResolver(quotationSchema), defaultValues: toValues(q) });
   const lines = useFieldArray({ control: form.control, name: "lines" });
   // Keep the form in step with server truth after saves / background refreshes (unless the user has unsaved edits).
@@ -133,6 +142,13 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
         }
       />
 
+      <Tabs value={pageTab} onValueChange={(v) => setU({ tab: v === "quote" ? null : v })}>
+        <TabsList className="mb-2">
+          <TabsTrigger value="quote">Quotation</TabsTrigger>
+          <TabsTrigger value="followups">Follow-ups ({followupsOf(fups.data?.items, q.id).length})</TabsTrigger>
+        </TabsList>
+        {/* Kept mounted while hidden so unsaved edits survive a look at the follow-ups. */}
+        <TabsContent value="quote" forceMount className="data-[state=inactive]:hidden">
       {flags.length > 0 ? (
         <div className="mb-4 flex flex-wrap items-center gap-1.5" aria-label="Policy checks">
           <span className="mr-1 text-label text-subtle-foreground">Policy checks</span>
@@ -288,7 +304,7 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
               </Panel>
             </TabsContent>
             <TabsContent value="activity" className="mt-3">
-              <Panel title="Activity"><EntityHistory entityIds={[q.id, q.approval_id]} /></Panel>
+              <Panel title="Activity"><EntityHistory entityIds={[q.id, q.approval_id]} filterable /></Panel>
             </TabsContent>
           </Tabs>
           <Panel title="Recipient">
@@ -299,6 +315,11 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
           </p>
         </div>
       </div>
+        </TabsContent>
+        <TabsContent value="followups">
+          <QuotationFollowups quotationId={q.id} />
+        </TabsContent>
+      </Tabs>
 
       <ConfirmDialog
         open={confirmSubmit}

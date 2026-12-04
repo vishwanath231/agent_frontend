@@ -7,7 +7,7 @@ const RULES: [RegExp, string][] = [
   [/^\/sales\/inbox\/(.+)$/, "/platform/mail/$1"],
   [/^\/procurement\/mail\/(.+)$/, "/platform/mail/$1"],
   [/^\/procurement\/quotes\/(.+)$/, "/procurement/quotations/$1"],
-  [/^\/sales\/followups\/?$/, "/sales/communications"],
+  [/^\/sales\/followups\/?$/, "/sales/quotations?view=followups"], // older links had no id; /sales/followups/:id resolves
   [/^\/mail\/(.+)$/, "/platform/mail/$1"],
 ];
 

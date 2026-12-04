@@ -48,18 +48,19 @@ test.describe("Chapter 13 on fixtures", () => {
 
   test("UI-PR-09: selection is refused while customer demand is provisional (OQ-12)", async ({ page }) => {
     await login(page, USERS.purchaseManager);
-    await page.goto("/procurement/selection/CMP-2026-0061");
+    await page.goto("/procurement/selection/CMP-2026-0061"); // Stage 3: redirects to the comparison's selection sheet
+    await expect(page).toHaveURL(/\/procurement\/comparisons\/CMP-2026-0061\?select=1/);
     await page.getByRole("radiogroup", { name: "Quotation" }).getByRole("radio", { name: /Recommended/ }).click();
     await page.getByLabel(/^Reason/).fill("Highest score, approved supplier");
     await page.getByRole("button", { name: /Submit selection for approval/ }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Submit for approval" }).click();
     await expect(page.getByText(/Demand is still provisional/).first()).toBeVisible();
-    await expect(page).toHaveURL(/\/procurement\/selection\//);
+    await expect(page).toHaveURL(/\/procurement\/comparisons\/CMP-2026-0061/);
   });
 
   test("UI-PR-07: supplier quotation shows source, field sources and confidence", async ({ page }) => {
     await login(page, USERS.purchaseExec);
-    await page.goto("/procurement/quotations?queue=all");
+    await page.goto("/procurement/quotations/SQ-2026-0301?queue=all");
     await expect(page.getByText(/SQ-2026-030/).first()).toBeVisible();
   });
 

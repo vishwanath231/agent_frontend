@@ -35,14 +35,15 @@ export function setSidebarTheme(t: SidebarTheme) {
   applySidebarTheme(t);
 }
 
-// Abstract background layer in the sidebar (on by default). Applied as html[data-sidebar-art="off"] when hidden.
+// Abstract background layer in the sidebar: off by default (plain slate, Stage 3 design review); a user can switch it on.
+// Applied as html[data-sidebar-art="off"] when hidden.
 const ART_KEY = "ui.sidebarArt";
 
 export function getSidebarArt(): boolean {
   try {
-    return localStorage.getItem(ART_KEY) !== "off";
+    return localStorage.getItem(ART_KEY) === "on";
   } catch {
-    return true;
+    return false;
   }
 }
 

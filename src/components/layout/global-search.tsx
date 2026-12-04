@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, FileText, Search } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
-import { ALL_SCREENS, canAccess } from "@/constants/screens";
+import { SEARCH_SCREENS, canAccess } from "@/constants/screens";
 import { useAuth } from "@/features/auth";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useApiQuery } from "@/hooks/use-api";
@@ -32,7 +32,7 @@ export function GlobalSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const screens = useMemo(() => (user ? ALL_SCREENS.filter((s) => canAccess(s, user.permissions, user.roles)) : []), [user]);
+  const screens = useMemo(() => (user ? SEARCH_SCREENS.filter((s) => canAccess(s, user.permissions, user.roles)) : []), [user]);
   const searchSales = open && can("sales.read") && dq.length >= 2;
   const enquiries = useApiQuery<Page<Enquiry>>(queryKeys.sales.enquiries({ q: dq, search: 1 }), searchSales ? `/api/v1/sales/enquiries?q=${encodeURIComponent(dq)}&page_size=6` : null);
   const customers = useApiQuery<Page<Customer> | { items: Customer[] }>(queryKeys.sales.customers({ q: dq }), searchSales ? `/api/v1/sales/customers?q=${encodeURIComponent(dq)}` : null);

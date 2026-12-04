@@ -1,9 +1,7 @@
 import { useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Activity, CalendarDays, Coins, Cpu, RefreshCw, Timer } from "lucide-react";
-import { Page } from "@/components/layout/page";
-import { PageHeader } from "@/components/shared/page-header";
 import { Panel } from "@/components/shared/section";
 import { Pill } from "@/components/shared/status-badge";
 import { RecordLink } from "@/components/shared/record-link";
@@ -17,11 +15,12 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useUrlState } from "@/hooks/use-url-state";
 import { formatDateTime, formatDateTimeShort } from "@/utils/date";
 import { useUsageRuns, useUsageSummary, type UsageRun } from "../api/usage-queries";
-import { SpendChart } from "../components/spend-chart";
-import { ShareList } from "../components/share-list";
-import { featureLabel, formatCost, formatLatency, formatTokens } from "../components/labels";
+import { SpendChart } from "./spend-chart";
+import { ShareList } from "./share-list";
+import { featureLabel, formatCost, formatLatency, formatTokens } from "./labels";
 
-const KEYS = ["days", "q", "agent", "status", "page", "size"] as const;
+// Prefixed: this panel shares the Agent monitor URL with the task and event tables.
+const KEYS = ["udays", "uq", "uagent", "ustatus", "upage", "usize"] as const;
 const WINDOWS = [
   { value: "1", label: "Today" },
   { value: "7", label: "7 days" },
@@ -31,13 +30,18 @@ const WINDOWS = [
 const ALL = "all";
 
 /**
- * Operations & cost (PROPOSED screen; not in the implementation document's screen list). Where AI spend goes, read
+ * AI usage (PROPOSED-OPS-COST; not in the implementation document's screen list). Stage 3: the "AI usage" tab of the
+ * Agent monitor (formerly /platform/operations). Where AI spend goes, read
  * from the backend's usage API (aggregates over agent_runs). The console never calls the AI gateway, and computes no
  * totals: every amount, share and count comes from the API.
  */
-export function OperationsPage() {
+export function AiUsagePanel({ agent }: { agent?: string | null }) {
   const nav = useNavigate();
-  const [u, setU] = useUrlState(KEYS);
+  const [raw, setRaw] = useUrlState(KEYS);
+  // Short local names for the prefixed keys; the Agent monitor's ?agent= filter applies until a run-log agent is chosen.
+  const u = { days: raw.udays, q: raw.uq, agent: raw.uagent || agent || "", status: raw.ustatus, page: raw.upage, size: raw.usize };
+  const setU = (p: Partial<Record<"days" | "q" | "agent" | "status" | "page", string | null>>) =>
+    setRaw(Object.fromEntries(Object.entries(p).map(([k, v]) => [`u${k}`, v])) as Partial<Record<(typeof KEYS)[number], string | null>>);
   const days = Number(u.days) || 7;
   const page = Math.max(1, Number(u.page) || 1);
   const size = Number(u.size) || 25;
@@ -70,22 +74,18 @@ export function OperationsPage() {
   };
 
   return (
-    <Page>
-      <PageHeader
-        screenId="PROPOSED-OPS-COST"
-        title="Operations & cost"
-        description="Where AI spend goes: model calls, tokens and estimated cost from every agent run, read from the backend."
-        meta={s && <span>{formatDateTime(s.as_of)} · {s.basis}</span>}
-        actions={
-          <>
+    <div data-screen-id="PROPOSED-OPS-COST">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <p className="mr-auto text-[13px] text-subtle-foreground">
+          Where AI spend goes: model calls, tokens and estimated cost from every agent run, read from the backend.
+          {s && <span className="ml-1 text-muted-foreground">{formatDateTime(s.as_of)} · {s.basis}</span>}
+        </p>
             <Select value={String(days)} onValueChange={(v) => setU({ days: v === "7" ? null : v, page: null })}>
               <SelectTrigger className="w-[140px]" aria-label="Time window"><CalendarDays aria-hidden className="size-4 text-muted-foreground" /><SelectValue /></SelectTrigger>
               <SelectContent>{WINDOWS.map((w) => <SelectItem key={w.value} value={w.value}>{w.label}</SelectItem>)}</SelectContent>
             </Select>
             <Button variant="outline" onClick={refresh} disabled={summary.isFetching || runs.isFetching}><RefreshCw aria-hidden className={summary.isFetching ? "animate-spin" : undefined} /> Refresh</Button>
-          </>
-        }
-      />
+      </div>
 
       {summary.error ? (
         <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />
@@ -150,10 +150,7 @@ export function OperationsPage() {
           className="rounded-none border-0"
         />
       </Panel>
-      <p className="mt-2 text-support text-muted-foreground">
-        Background job runs and their state are on the <Link className="text-primary underline underline-offset-2" to="/platform/agents?tab=jobs">Agent monitor</Link>.
-      </p>
-    </Page>
+    </div>
   );
 }
 

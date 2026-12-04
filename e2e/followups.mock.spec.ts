@@ -41,8 +41,9 @@ async function approvedFollowup(page: Page) {
 test.describe("S-2 customer follow-up lifecycle", () => {
   test("draft -> edit -> request approval -> owner approves -> send once; authorisation record and thread history", async ({ page }) => {
     await login(page, USERS.salesExec);
-    await page.goto(`/sales/communications?id=${FUP}`);
-    await expect(page.getByText("priya.raman@kaverimotion.example").first()).toBeVisible();
+    await page.goto(`/sales/communications?id=${FUP}`); // Stage 3 legacy link: resolves to the quotation's Follow-ups tab
+    await expect(page).toHaveURL(/\/sales\/quotations\/QUO-[\d-]+\?tab=followups&fup=FUP-2026-0011/);
+    await expect(page.getByRole("tabpanel").getByText("priya.raman@kaverimotion.example").first()).toBeVisible(); // the hidden Quote tab stays mounted
     const body = page.getByLabel("Message");
     await body.fill(`${await body.inputValue()}\nWe can also share the inspection plan on request.`);
     await page.getByRole("button", { name: "Save draft" }).click();
@@ -56,7 +57,7 @@ test.describe("S-2 customer follow-up lifecycle", () => {
     await approveInUi(page, approval_id!);
     await expect(page.getByText(/approved/i).first()).toBeVisible();
 
-    await page.goto(`/sales/communications?id=${FUP}`);
+    await page.goto(`/sales/followups/${FUP}`);
     await page.getByRole("button", { name: "Send approved follow-up" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText("priya.raman@kaverimotion.example");
@@ -65,7 +66,7 @@ test.describe("S-2 customer follow-up lifecycle", () => {
     expect((await fup(page)).status).toBe("sent");
 
     // Authorisation record: who approved which version, on what basis, one send.
-    await page.goto(`/sales/communications?tab=done&id=${FUP}`);
+    await page.goto(`/sales/followups/${FUP}`);
     const rec = page.getByRole("region", { name: "Approvals" });
     await expect(rec).toContainText(approval_id!);
     await expect(rec).toContainText(/Approve by USR-SE-03/);
@@ -84,7 +85,7 @@ test.describe("S-2 customer follow-up lifecycle", () => {
 
   test("Sales Head approves another salesperson's follow-up; a different sales executive cannot", async ({ page }) => {
     await login(page, USERS.salesExec);
-    await page.goto(`/sales/communications?id=${FUP}`);
+    await page.goto(`/sales/followups/${FUP}`);
     await page.getByRole("button", { name: "Request approval" }).click();
     await expect(page.getByText(/Approval APR-.* requested/)).toBeVisible();
     const { approval_id, content_hash } = await fup(page);
@@ -107,7 +108,8 @@ test.describe("S-2 customer follow-up lifecycle", () => {
 test.describe("S-3 supplier follow-up lifecycle", () => {
   test("reminder: review, edit, request; requester cannot approve (separation of duties); manager approves; send once in the RFQ thread", async ({ page }) => {
     await login(page, USERS.purchaseExec);
-    await page.goto(`/procurement/communications?tab=followups&fup=${SFU}`);
+    await page.goto(`/procurement/communications?tab=followups&fup=${SFU}`); // Stage 3 legacy link: resolves to the RFQ's Reminders tab
+    await expect(page).toHaveURL(/\/procurement\/rfqs\/RFQ-[\d-]+\?tab=reminders&fup=SFU-2026-0001/);
     await expect(page.getByText("sales@nilgirialloys.example").first()).toBeVisible();
     const subject = page.getByLabel("Subject");
     await subject.fill(`${await subject.inputValue()} (reminder 1)`);
@@ -132,7 +134,7 @@ test.describe("S-3 supplier follow-up lifecycle", () => {
     await approveInUi(page, approval_id!);
 
     await login(page, USERS.purchaseExec);
-    await page.goto(`/procurement/communications?tab=followups&fup=${SFU}`);
+    await page.goto(`/procurement/supplier-followups/${SFU}`);
     await page.getByRole("button", { name: "Send approved follow-up" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Send follow-up" }).click();
     await expect(page.getByText("Supplier follow-up sent through the execution service")).toBeVisible();
@@ -149,7 +151,7 @@ test.describe("S-3 supplier follow-up lifecycle", () => {
 
   test("roles without procurement.write see no actions and cannot send", async ({ page }) => {
     await login(page, USERS.auditor);
-    await page.goto(`/procurement/communications?tab=followups&fup=${SFU}`);
+    await page.goto(`/procurement/supplier-followups/${SFU}`);
     await expect(page.getByText("sales@nilgirialloys.example").first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Request approval|Send approved/ })).toHaveCount(0);
     expect((await api(page, "POST", `/api/v1/procurement/supplier-followups/${SFU}/send`, {})).status).toBe(403);
@@ -159,7 +161,7 @@ test.describe("S-3 supplier follow-up lifecycle", () => {
 test.describe("Follow-up negative cases", () => {
   test("no send without approval; no send by a role without sales.write", async ({ page }) => {
     await login(page, USERS.salesExec);
-    await page.goto(`/sales/communications?id=${FUP}`);
+    await page.goto(`/sales/followups/${FUP}`);
     await expect(page.getByLabel("Message")).toBeEnabled();
     await expect(page.getByRole("button", { name: "Send approved follow-up" })).toHaveCount(0);
     const r = await api<{ code: string }>(page, "POST", `/api/v1/sales/followups/${FUP}/send`, {});
@@ -167,15 +169,15 @@ test.describe("Follow-up negative cases", () => {
     expect(r.body.code).toBe("APPROVAL_REQUIRED");
 
     await login(page, USERS.finance);
-    await page.goto(`/sales/communications?id=${FUP}`);
-    await expect(page.getByText("priya.raman@kaverimotion.example").first()).toBeVisible();
+    await page.goto(`/sales/followups/${FUP}`);
+    await expect(page.getByRole("tabpanel").getByText("priya.raman@kaverimotion.example").first()).toBeVisible(); // the hidden Quote tab stays mounted
     await expect(page.getByRole("button", { name: /Request approval|Send approved|Save draft/ })).toHaveCount(0);
     expect((await api(page, "POST", `/api/v1/sales/followups/${FUP}/send`, {})).status).toBe(403);
   });
 
   test("edit after approval needs a new approval; the old approval cannot send the new text", async ({ page }) => {
     await approvedFollowup(page);
-    await page.goto(`/sales/communications?id=${FUP}`);
+    await page.goto(`/sales/followups/${FUP}`);
     await expect(page.getByRole("button", { name: "Send approved follow-up" })).toBeVisible();
     await page.getByLabel("Message").fill("Dear Ms Raman,\n\nA changed message after approval.\n\nSales team");
     await page.getByRole("button", { name: "Save draft" }).click();
@@ -207,7 +209,7 @@ test.describe("Follow-up negative cases", () => {
 
   test("cancelled follow-up is read-only and cannot be sent or edited", async ({ page }) => {
     await login(page, USERS.salesExec);
-    await page.goto("/sales/communications?tab=done&id=FUP-2026-0009");
+    await page.goto("/sales/followups/FUP-2026-0009");
     await expect(page.getByLabel("Subject")).toHaveValue("Re: Quotation QUO-2026-0124");
     await expect(page.getByLabel("Message")).toBeDisabled();
     await expect(page.getByRole("button", { name: /Send approved|Request approval/ })).toHaveCount(0);
@@ -224,7 +226,7 @@ test.describe("Follow-up negative cases", () => {
     const s = await api<{ code: string }>(page, "POST", `/api/v1/sales/followups/${FUP}/send`, {});
     expect(s.status).toBe(409);
     expect(await outbound(page, "sales", FUP)).toHaveLength(0);
-    await page.goto(`/sales/communications?tab=done&id=${FUP}`);
+    await page.goto(`/sales/followups/${FUP}`);
     await expect(page.getByText(/Skipped/).first()).toBeVisible();
   });
 
@@ -242,7 +244,7 @@ test.describe("Follow-up negative cases", () => {
     await login(page, USERS.admin);
     expect((await api(page, "PUT", "/api/v1/policies/fault_injection", { value: { mail_send_fail: 1, peer_unavailable: [] } })).status).toBe(200);
     await approvedFollowup(page);
-    await page.goto(`/sales/communications?id=${FUP}`);
+    await page.goto(`/sales/followups/${FUP}`);
     await page.getByRole("button", { name: "Send approved follow-up" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Send follow-up" }).click();
     await expect(page.getByText(/last send attempt failed/)).toBeVisible();

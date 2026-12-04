@@ -1161,7 +1161,13 @@ export interface DailySummary {
     sla_risk: { overdue_count: number; overdue: DailySummaryRef[]; running_with_deadline: number; next_due_at: IsoDateTime | null };
   };
   failed_tasks: { count: number; reasons: { code: string; count: number; task_ids: string[] }[] };
-  critical_alerts: { count: number; basis: string; items: ({ kind: string; id: string; entity?: string | null; at?: IsoDateTime; severity?: string; due_at?: IsoDateTime; type?: string })[] };
+  /** A-S2-SUM-1 (revised in Stage 3): P1/P2 is not recorded by the platform, so it is reported as unavailable; open SLA
+   *  breaches and high-severity events are separate lists, never added together into one "critical" figure. */
+  critical_alerts: {
+    p1_p2: { count: number | null; items: never[]; unavailable: string };
+    open_sla_breaches: { count: number; items: DailySummaryRef[] };
+    high_severity_events: { count: number; items: { kind: string; id: string; entity: string | null; at: IsoDateTime; severity: string }[] };
+  };
   recommendations: { count: number; items: ({ type: "approval"; id: string; action: string; artifact: string; since: IsoDateTime } | { type: "workflow_waiting_human"; id: string; entity: string | null; wait: string | null })[] };
   performance: Record<string, DailySummaryKpi>;
 }

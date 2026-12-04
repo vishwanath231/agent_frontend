@@ -3,8 +3,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { FilePlus2 } from "lucide-react";
 import type { Shortage } from "@/api/types";
-import { Page } from "@/components/layout/page";
-import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge, Pill, humanize } from "@/components/shared/status-badge";
 import { SimulatedBadge } from "@/components/shared/simulated-badge";
 import { RecordLink } from "@/components/shared/record-link";
@@ -18,10 +16,13 @@ import { useAuth } from "@/features/auth";
 import { formatDate, formatDateTime } from "@/utils/date";
 import { formatNumber, formatQty } from "@/utils/quantity";
 import { useShortages } from "../../api/procurement-queries";
-import { CreatePrDialog } from "../../requisitions/components/create-pr-dialog";
+import { CreatePrDialog } from "./create-pr-dialog";
 
-/** UI-PR-02 Shortage overview: every shortage with the inventory system's calculation, demand source and procurement status. */
-export function ShortagesPage() {
+/**
+ * UI-PR-02 Shortage overview: every shortage with the inventory system's calculation, demand source and procurement status.
+ * Stage 3: the Shortages tab of Requisitions (`/procurement/requisitions?tab=shortages`, formerly /procurement/shortages).
+ */
+export function ShortagesPanel() {
   const { can } = useAuth();
   const q = useShortages();
   const [sp, setSp] = useSearchParams();
@@ -32,14 +33,14 @@ export function ShortagesPage() {
   const setFocus = (id: string | null) => setSp((p) => { const n = new URLSearchParams(p); if (id) n.set("focus", id); else n.delete("focus"); return n; }, { replace: true });
 
   const columns = useMemo<ColumnDef<Shortage, unknown>[]>(() => [
-    { accessorKey: "id", header: ({ column }) => <SortableHeader column={column} title="Shortage" />, cell: ({ getValue }) => <span className="font-medium tabular">{String(getValue())}</span>, meta: { label: "Shortage" } },
-    { accessorKey: "item_id", header: ({ column }) => <SortableHeader column={column} title="Item" />, meta: { label: "Item" } },
+    { accessorKey: "id", header: ({ column }) => <SortableHeader column={column} title="Shortage" />, cell: ({ getValue }) => <span className="font-medium whitespace-nowrap tabular">{String(getValue())}</span>, meta: { label: "Shortage" } },
+    { accessorKey: "item_id", header: ({ column }) => <SortableHeader column={column} title="Item" />, cell: ({ getValue }) => <span className="whitespace-nowrap">{String(getValue())}</span>, meta: { label: "Item" } },
     { accessorKey: "plant", header: "Plant", meta: { label: "Plant" } },
     { accessorKey: "required_qty", header: "Required", cell: ({ row }) => <span className="tabular">{formatNumber(row.original.required_qty)}</span>, meta: { align: "right", label: "Required" } },
     { accessorKey: "available_qty", header: "Available", cell: ({ row }) => <span className="tabular">{formatNumber(row.original.available_qty)}</span>, meta: { align: "right", label: "Available" } },
     { accessorKey: "incoming_qty", header: "Incoming", cell: ({ row }) => <span className="tabular">{formatNumber(row.original.incoming_qty)}</span>, meta: { align: "right", label: "Incoming" } },
     { accessorKey: "shortage_qty", header: ({ column }) => <SortableHeader column={column} title="Shortage" align="right" />, sortingFn: (a, b) => Number(a.original.shortage_qty) - Number(b.original.shortage_qty), cell: ({ row }) => <span className="font-medium text-danger tabular">{formatQty(row.original.shortage_qty, row.original.uom)}</span>, meta: { align: "right", label: "Shortage qty" } },
-    { accessorKey: "need_by", header: ({ column }) => <SortableHeader column={column} title="Need by" />, cell: ({ getValue }) => <span className="tabular">{formatDate(getValue() as string)}</span>, meta: { label: "Need by" } },
+    { accessorKey: "need_by", header: ({ column }) => <SortableHeader column={column} title="Need by" />, cell: ({ getValue }) => <span className="whitespace-nowrap tabular">{formatDate(getValue() as string)}</span>, meta: { label: "Need by" } },
     { accessorKey: "demand_status", header: "Demand", cell: ({ row }) => <span className="flex items-center gap-1.5"><Pill tone={row.original.demand_status === "confirmed" ? "success" : "warning"}>{humanize(row.original.demand_status)}</Pill>{row.original.demand_ref && <RecordLink id={row.original.demand_ref} />}</span>, filterFn: "equalsString", meta: { label: "Demand" } },
     { id: "pipeline", accessorFn: (r) => (r.pr_id ? "has_pr" : "no_pr"), header: "Procurement", cell: ({ row }) => row.original.pr_id ? <span className="flex items-center gap-1.5"><StatusBadge status={row.original.status} /><RecordLink id={row.original.pr_id} /></span> : <StatusBadge status={row.original.status} />, filterFn: "equalsString", meta: { label: "Procurement" } },
     { accessorKey: "data_mode", header: "Source", cell: ({ getValue }) => <SimulatedBadge mode={getValue() as string} always label={getValue() === "simulated" ? "Simulated" : "Live"} />, meta: { label: "Source" } },
@@ -47,8 +48,8 @@ export function ShortagesPage() {
   ], [can]);
 
   return (
-    <Page>
-      <PageHeader title="Material shortages" screenId="UI-PR-02" description="Shortages reported by the inventory system, with the calculation, demand source and procurement status. Open a row for the arithmetic." />
+    <div data-screen-id="UI-PR-02">
+      <p className="mb-3 text-[13px] text-subtle-foreground">Shortages reported by the inventory system, with the calculation, demand source and procurement status. Open a row for the arithmetic.</p>
       <DataTable
         columns={columns}
         data={items}
@@ -103,6 +104,6 @@ export function ShortagesPage() {
         </SheetContent>
       </Sheet>
       <CreatePrDialog open={!!prFor} onOpenChange={(o) => !o && setPrFor(null)} preset={prFor ? { item_id: prFor.item_id, qty: prFor.shortage_qty, need_by: prFor.need_by ?? "", reason: `Shortage ${prFor.id}${prFor.demand_ref ? ` for ${prFor.demand_ref}` : ""}` } : undefined} />
-    </Page>
+    </div>
   );
 }

@@ -1,8 +1,7 @@
 import { Fragment } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { ALL_SCREENS } from "@/constants/screens";
-import { activeScreenPath } from "./app-sidebar";
+import { ALL_SCREENS, matchScreen } from "@/constants/screens";
 
 const EXTRA: Record<string, string> = {
   "/platform/agents/tasks": "Tasks",
@@ -11,20 +10,21 @@ const EXTRA: Record<string, string> = {
   "/platform/admin/skills": "Skills",
   "/platform/mail": "Mailboxes",
   "/platform/mail/threads": "Threads",
-  "/procurement/delays": "Delays",
-  "/procurement/reports": "Reports",
+  "/platform/notifications": "Notifications",
 };
 
 export function RouteBreadcrumbs() {
   const { pathname } = useLocation();
-  const screenPath = activeScreenPath(pathname, ALL_SCREENS);
-  const screen = ALL_SCREENS.find((s) => s.path === screenPath);
+  const m = matchScreen(pathname, ALL_SCREENS);
+  const screen = m?.screen;
   const crumbs: { label: string; to?: string }[] = [];
-  if (screen) {
-    crumbs.push({ label: screen.section });
+  if (m && screen) {
+    if (screen.section !== "Work") crumbs.push({ label: screen.section });
     crumbs.push({ label: screen.label, to: screen.path });
-    const rest = pathname.slice(screen.path.length).split("/").filter(Boolean);
-    let acc = screen.path;
+    // A detail route that belongs to this item without sitting under its path (e.g. a comparison under RFQs)
+    if (m.prefix !== screen.path) crumbs.push({ label: screen.also?.[m.prefix] ?? m.prefix });
+    const rest = pathname.slice(m.prefix.length).split("/").filter(Boolean);
+    let acc = m.prefix;
     for (const seg of rest) {
       acc += `/${seg}`;
       crumbs.push({ label: EXTRA[acc] ?? decodeURIComponent(seg), to: acc });
@@ -40,7 +40,8 @@ export function RouteBreadcrumbs() {
   if (!crumbs.length) return null;
   const last = crumbs.length - 1;
   // Narrower screens drop the leading crumbs first; each separator follows the crumb before it.
-  const hide = (i: number) => (i === 0 && last > 1 ? "hidden 2xl:inline-flex" : i < last - 1 ? "hidden xl:inline-flex" : "");
+  // Narrow headers keep the direct parent and the record; grandparents need >=1440px (Stage 3 adds intermediate crumbs).
+  const hide = (i: number) => (i === 0 && last > 1 ? "hidden 2xl:inline-flex" : i < last - 1 ? "hidden min-[1440px]:inline-flex" : "");
   return (
     <Breadcrumb>
       <BreadcrumbList className="flex-nowrap overflow-hidden text-[13px]">
@@ -49,10 +50,10 @@ export function RouteBreadcrumbs() {
             {i > 0 && <BreadcrumbSeparator className={hide(i - 1)} />}
             <BreadcrumbItem className={`whitespace-nowrap ${i === last ? "shrink-0" : "min-w-0"} ${hide(i)}`}>
               {i === last || !c.to ? (
-                i === last ? <BreadcrumbPage className="block max-w-[16rem] truncate font-medium">{c.label}</BreadcrumbPage> : <span className="text-muted-foreground">{c.label}</span>
+                i === last ? <BreadcrumbPage className="block max-w-[16rem] truncate font-medium">{c.label}</BreadcrumbPage> : <span className="block min-w-0 truncate text-muted-foreground" title={c.label}>{c.label}</span>
               ) : (
                 <BreadcrumbLink asChild>
-                  <Link to={c.to} className="block max-w-[12rem] truncate" title={c.label}>{c.label}</Link>
+                  <Link to={c.to} className="block min-w-0 max-w-[12rem] truncate" title={c.label}>{c.label}</Link>
                 </BreadcrumbLink>
               )}
             </BreadcrumbItem>

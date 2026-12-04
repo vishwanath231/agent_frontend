@@ -4,9 +4,9 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/mocks/server";
 import { mockLogin, renderWithProviders } from "@/test/render";
 import { featureLabel, formatCost, assignSeriesColors } from "../components/labels";
-import { OperationsPage } from "./operations-page";
+import { AiUsagePanel } from "../components/ai-usage-panel";
 
-describe("Operations & cost", () => {
+describe("AI usage (Agent monitor tab, formerly Operations & cost)", () => {
   it("shows API totals as returned and never sums money itself", async () => {
     await mockLogin("operator@company.example");
     server.use(
@@ -20,7 +20,7 @@ describe("Operations & cost", () => {
         }),
       ),
     );
-    renderWithProviders(<OperationsPage />, { route: "/platform/operations" });
+    renderWithProviders(<AiUsagePanel />, { route: "/platform/agents?tab=usage" });
     const totals = await screen.findByRole("region", { name: "Totals" });
     // ₹10 and above display at 2 dp (money convention); smaller amounts keep the API's 4 dp
     expect(await within(totals).findByText("₹12.35")).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe("Operations & cost", () => {
   it("offers a table view of the spend chart", async () => {
     await mockLogin("operator@company.example");
     const user = userEvent.setup();
-    renderWithProviders(<OperationsPage />, { route: "/platform/operations" });
+    renderWithProviders(<AiUsagePanel />, { route: "/platform/agents?tab=usage" });
     await user.click(await screen.findByRole("radio", { name: "Table" }));
     const table = await screen.findByRole("table", { name: /AI spend per day by feature/ });
     expect(within(table).getAllByRole("row").length).toBe(8); // header + 7 days

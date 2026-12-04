@@ -15,33 +15,57 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Pill } from "@/components/shared/status-badge";
 import { AsOfTimestamp } from "@/components/shared/as-of-timestamp";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
+import { ViewTabs, useView, type ViewDef } from "@/components/shared/view-tabs";
 import { useAuth } from "@/features/auth";
+import { isDevEnv, useSystemInfo } from "@/hooks/use-system-info";
 import { formatDate, formatDateTimeShort, isPastDate } from "@/utils/date";
 import { useEnquiries, usePatchEnquiry } from "../../api/sales-queries";
 import { EnquiryPreview } from "../components/enquiry-preview";
 
 const STATUSES = ["received", "needs_info", "extracted", "pack_building", "quote_draft", "quoted", "won", "lost", "closed_not_enquiry"];
+const CLOSED = ["won", "lost", "closed_not_enquiry"];
+
+type View = "all" | "new" | "needs_info" | "open_rfqs";
+/** Stage 3: the former RFQ management screen (UI-SA-03 list, /sales/rfqs) is the "Open RFQs" view of this queue. */
+const VIEWS: readonly ViewDef<View>[] = [
+  { value: "all", label: "All", screenId: "UI-SA-02" },
+  { value: "new", label: "New", screenId: "UI-SA-02", description: "Captured and extracted, not yet in a quote pack" },
+  { value: "needs_info", label: "Needs info", screenId: "UI-SA-02", description: "Waiting for missing or conflicting details" },
+  { value: "open_rfqs", label: "Open RFQs", screenId: "UI-SA-03", description: "Every enquiry still being quoted, by quote-pack stage" },
+];
+const IN_VIEW: Record<View, (e: Enquiry) => boolean> = {
+  all: () => true,
+  new: (e) => e.status === "received" || e.status === "extracted",
+  needs_info: (e) => e.status === "needs_info",
+  open_rfqs: (e) => !CLOSED.includes(e.status),
+};
 
 type Row = Enquiry & { gaps: number; has_gaps: string; low_conf: string };
 
-/** UI-SA-02 Customer inquiry inbox: every captured enquiry/RFQ with gaps, confidence and status; preview drawer. */
+/**
+ * UI-SA-02 Customer inquiry inbox: every captured enquiry/RFQ with gaps, confidence and status; preview drawer.
+ * Views (Stage 3): All · New · Needs info · Open RFQs (UI-SA-03 list). Availability (UI-SA-07) is a panel on the enquiry.
+ */
 export function EnquiryInboxPage() {
   const { can } = useAuth();
   const nav = useNavigate();
+  const sys = useSystemInfo();
+  const [view, setView] = useView(VIEWS);
   const q = useEnquiries({ page_size: 100 });
   const [preview, setPreview] = useState<string | null>(null);
   const [closeId, setCloseId] = useState<Enquiry | null>(null);
 
   const rows = useMemo<Row[]>(
     () =>
-      (q.data?.items ?? []).map((e) => ({
+      (q.data?.items ?? []).filter(IN_VIEW[view.value]).map((e) => ({
         ...e,
         gaps: e.missing_fields.length + e.conflicts.length,
         has_gaps: e.missing_fields.length + e.conflicts.length ? "yes" : "no",
         low_conf: e.confidence != null && Number(e.confidence) < LOW_CONFIDENCE ? "yes" : "no",
       })),
-    [q.data],
+    [q.data, view.value],
   );
+  const capped = !!q.data && q.data.total > q.data.items.length;
 
   const columns = useMemo<ColumnDef<Row, unknown>[]>(
     () => [
@@ -133,7 +157,7 @@ export function EnquiryInboxPage() {
             <Button variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
               <RotateCw aria-hidden className={q.isFetching ? "animate-spin" : undefined} /> Refresh
             </Button>
-            {can("mail.simulate") && (
+            {can("mail.simulate") && isDevEnv(sys.data?.env) && (
               <Button variant="outline" asChild>
                 <Link to="/platform/mail-simulator?mailbox=sales"><MailPlus aria-hidden /> Simulate email</Link>
               </Button>
@@ -141,6 +165,7 @@ export function EnquiryInboxPage() {
           </>
         }
       />
+      <ViewTabs label="Enquiry views" views={VIEWS} value={view.value} onChange={setView} />
       <DataTable
         columns={columns}
         data={rows}
@@ -162,6 +187,7 @@ export function EnquiryInboxPage() {
         emptyDescription="Enquiries appear here as soon as the agent captures them from the sales mailbox."
         caption="Customer enquiries"
       />
+      {capped && <p className="mt-2 text-support text-muted-foreground">Showing the {q.data!.items.length} most recent of {q.data!.total} enquiries; views and search apply to these.</p>}
 
       <Sheet open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <SheetContent className="w-[520px] gap-0 p-0 sm:max-w-[520px]">
