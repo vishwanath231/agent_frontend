@@ -13,6 +13,22 @@ export const USERS = {
 } as const;
 
 /** Signs in through the login form. Mock mode accepts any password; live mode needs E2E_PASSWORD. */
+/**
+ * Wait until every finite CSS/Web animation on the page has finished (e.g. the 160 ms `animate-fade-in` of each page),
+ * so checks such as axe colour contrast measure the final rendered state, not a frame where text is still
+ * semi-transparent. Infinite animations (spinners, skeleton shimmer) are ignored: they never finish.
+ */
+export async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 export async function login(page: Page, email: string, password = process.env.E2E_PASSWORD ?? "mock-only") {
   await page.goto("/login");
   await page.evaluate(() => sessionStorage.removeItem("mock.session"));

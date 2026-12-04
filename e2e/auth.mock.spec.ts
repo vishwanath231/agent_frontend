@@ -15,14 +15,18 @@ test.describe("Session and route protection", () => {
     await expect(page).toHaveURL(/\/platform\/approvals$/);
   });
 
-  test("the next parameter cannot send the user to another site", async ({ page }) => {
+  test("the next parameter cannot send the user to another site", async ({ page, baseURL }) => {
     await page.goto("/login");
     await page.evaluate(() => sessionStorage.removeItem("mock.session"));
     await page.goto("/login?next=//evil.example/x");
     await page.getByLabel("Work email").fill(USERS.salesExec);
     await page.getByLabel("Password", { exact: true }).fill("mock-only");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/^http:\/\/localhost:5174\/sales/);
+    // lands on /sales of the configured mock server (E2E_MOCK_URL), never on the external site
+    await expect(page).toHaveURL(/\/sales(?:[/?#]|$)/);
+    const landed = new URL(page.url());
+    expect(landed.origin).toBe(new URL(baseURL!).origin);
+    expect(landed.pathname).toMatch(/^\/sales(\/|$)/);
   });
 
   for (const where of ["user menu", "sidebar"] as const) {
