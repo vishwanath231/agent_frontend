@@ -18,7 +18,7 @@ function scalar(key: string, v: unknown): ReactNode {
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return <span className="tabular">{formatDate(s)}</span>;
   if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return <span className="tabular">{formatDateTime(s)}</span>;
   if (ID_RE.test(s) && hrefFor(s)) return <RecordLink id={s} />;
-  if (/hash$/.test(key) && s.length > 24) return <code className="font-mono text-[12px]" title={s}>{s.slice(0, 16)}…</code>;
+  if (/hash$/.test(key) && s.length > 24) return <code className="font-mono text-[0.75rem]" title={s}>{s.slice(0, 16)}…</code>;
   return <span className="break-words">{s}</span>;
 }
 
@@ -36,12 +36,12 @@ export function ValueView({ value, name = "", depth = 0 }: { value: unknown; nam
     const flat = cols.length <= 8 && objs.every((o) => Object.values(o).every((v) => v === null || typeof v !== "object" || (Array.isArray(v) && v.every((x) => typeof x !== "object"))));
     if (flat)
       return (
-        <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-[12.5px]">
+        <div className="overflow-x-auto rounded-md border border-hairline">
+          <table className="w-full text-[0.75rem]">
             <thead className="bg-surface-secondary text-left text-subtle-foreground">
               <tr>{cols.map((c) => <th key={c} scope="col" className="px-2.5 py-1.5 font-medium">{humanize(c)}</th>)}</tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-hairline">
               {objs.map((o, i) => (
                 <tr key={i}>{cols.map((c) => <td key={c} className={`px-2.5 py-1.5 ${MONEY_KEYS.test(c) || /qty|_pct|days/.test(c) ? "text-right tabular" : ""}`}><ValueView value={o[c]} name={c} depth={depth + 1} /></td>)}</tr>
               ))}
@@ -49,16 +49,16 @@ export function ValueView({ value, name = "", depth = 0 }: { value: unknown; nam
           </table>
         </div>
       );
-    return <div className="grid gap-2">{objs.map((o, i) => <div key={i} className="rounded-md border p-2.5"><ValueView value={o} depth={depth + 1} /></div>)}</div>;
+    return <div className="grid gap-2">{objs.map((o, i) => <div key={i} className="rounded-md border border-hairline p-2.5"><ValueView value={o} depth={depth + 1} /></div>)}</div>;
   }
   const entries = Object.entries(value as Record<string, unknown>);
   if (!entries.length) return <span className="text-muted-foreground">None</span>;
   return (
-    <dl className="grid gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-[minmax(120px,max-content)_minmax(0,1fr)]">
+    <dl className="grid gap-x-4 gap-y-1.5 text-[0.8125rem] sm:grid-cols-[minmax(7.5rem,max-content)_minmax(0,1fr)]">
       {entries.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted-foreground">{humanize(k)}</dt>
-          <dd className="min-w-0">{depth > 4 ? <code className="text-[12px]">{JSON.stringify(v)}</code> : <ValueView value={v} name={k} depth={depth + 1} />}</dd>
+          <dd className="min-w-0">{depth > 4 ? <code className="text-[0.75rem]">{JSON.stringify(v)}</code> : <ValueView value={v} name={k} depth={depth + 1} />}</dd>
         </div>
       ))}
     </dl>

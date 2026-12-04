@@ -11,9 +11,9 @@ const isEnvelope = (e: unknown): e is PeerEnvelope => !!e && typeof e === "objec
 export function PeerCard({ title, peer, envelope, children, className }: { title: string; peer: string; envelope: unknown; children?: ReactNode; className?: string }) {
   const env = isEnvelope(envelope) ? envelope : null;
   return (
-    <section className={cn("rounded-lg border bg-card p-3.5", className)} aria-label={`${title} from ${peer}`}>
+    <section className={cn("rounded-lg border bg-card shadow-panel p-3.5", className)} aria-label={`${title} from ${peer}`}>
       <header className="mb-2 flex items-center gap-2">
-        <h4 className="text-[13px] font-semibold">{title}</h4>
+        <h4 className="text-[0.8125rem] font-semibold">{title}</h4>
         <span className="text-support text-muted-foreground">{peer}</span>
         <span className="ml-auto flex items-center gap-1.5">
           {env && <SimulatedBadge mode={env.data_mode} />}
@@ -21,10 +21,10 @@ export function PeerCard({ title, peer, envelope, children, className }: { title
         </span>
       </header>
       {!env ? (
-        <p className="text-[13px] text-muted-foreground">No response from {peer} yet. The quote pack treats this as a gap, not a number.</p>
+        <p className="text-[0.8125rem] text-muted-foreground">No response from {peer} yet. The quote pack treats this as a gap, not a number.</p>
       ) : (
         <>
-          {env.summary && <p className="text-[13px] text-subtle-foreground">{env.summary}</p>}
+          {env.summary && <p className="text-[0.8125rem] text-subtle-foreground">{env.summary}</p>}
           {children}
           {!!env.missing_fields?.length && (
             <p className="mt-2 text-support text-warning">Missing: {env.missing_fields.join(", ")}</p>

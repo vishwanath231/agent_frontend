@@ -28,14 +28,14 @@ export function DecisionBar({ a }: { a: ApprovalDetail }) {
   if (a.status !== "pending") return null;
   if (!a.actionable)
     return (
-      <div className="flex items-center gap-2 rounded-lg border bg-surface-secondary px-4 py-3 text-[13px] text-subtle-foreground">
+      <div className="flex items-center gap-2 rounded-lg border bg-surface-secondary px-4 py-3 text-[0.8125rem] text-subtle-foreground">
         <Lock aria-hidden className="size-4" />
         You can view this approval but cannot decide it. It needs: {a.current_stage_roles.join(" or ") || "an eligible approver"}. Requesters cannot approve their own requests unless the approval policy allows it for this action.
       </div>
     );
   if (stale || unknown)
     return (
-      <div role="alert" className="flex items-center gap-2 rounded-lg border border-danger/25 bg-danger-subtle px-4 py-3 text-[13px] text-danger">
+      <div role="alert" className="flex items-center gap-2 rounded-lg border border-danger/25 bg-danger-subtle px-4 py-3 text-[0.8125rem] text-danger">
         <Lock aria-hidden className="size-4" />
         {stale
           ? "The artifact changed after this approval was requested. Deciding is blocked; a new approval is created for the new version."
@@ -62,7 +62,7 @@ export function DecisionBar({ a }: { a: ApprovalDetail }) {
   };
 
   return (
-    <div className="sticky bottom-3 z-10 rounded-lg border bg-card px-4 py-3 shadow-[0_4px_16px_rgba(16,24,40,0.08)]" role="region" aria-label="Decision">
+    <div className="sticky bottom-3 z-10 rounded-lg border bg-card px-4 py-3 shadow-float" role="region" aria-label="Decision">
       {needsComment && (
         <div className="mb-3 grid gap-1.5">
           <Label htmlFor="decision-comment">{mode === "reject" ? "Reason for rejection" : "What needs to change"} <span className="text-danger">*</span></Label>
@@ -70,7 +70,7 @@ export function DecisionBar({ a }: { a: ApprovalDetail }) {
           {touched && commentErr && <p role="alert" className="text-support text-danger">{commentErr}</p>}
         </div>
       )}
-      {error && <p role="alert" className="mb-2 text-[13px] text-danger">{error}</p>}
+      {error && <p role="alert" className="mb-2 text-[0.8125rem] text-danger">{error}</p>}
       <div className="flex items-center gap-2">
         <span className="mr-auto min-w-0 truncate text-support text-muted-foreground">
           Deciding on {a.artifact_id} v{a.artifact_version} · hash <code className="font-mono">{a.artifact_hash.slice(0, 12)}</code>
@@ -101,7 +101,7 @@ export function DecisionBar({ a }: { a: ApprovalDetail }) {
         pending={m.isPending}
         onConfirm={send}
       >
-        {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
+        {error && <p role="alert" className="text-[0.8125rem] text-danger">{error}</p>}
       </ConfirmDialog>
     </div>
   );

@@ -90,7 +90,7 @@ export function EntityHistory({ entityIds, newestFirst = true, filterable = fals
           const on = lanes.includes(l.id);
           return (
             <button key={l.id} type="button" aria-pressed={on} onClick={() => setLanes((s) => (on ? s.filter((x) => x !== l.id) : [...s, l.id]))}
-              className={cn("rounded-md border px-2 py-1 text-[12px] font-medium", on ? "border-primary/30 bg-primary-subtle text-primary" : "text-muted-foreground hover:bg-surface-hover")}>
+              className={cn("rounded-md border border-hairline px-2 py-1 text-[0.75rem] font-medium", on ? "border-primary/30 bg-primary-subtle text-primary" : "text-muted-foreground hover:bg-surface-hover")}>
               {l.label}
             </button>
           );

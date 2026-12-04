@@ -167,8 +167,8 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
           <form onSubmit={save} className="grid min-w-0 grid-cols-1 content-start gap-4" noValidate>
             <Panel title="Lines" flush>
               <div className="overflow-x-auto">
-                <table className="w-full text-[13px]">
-                  <thead className="bg-surface-secondary text-left text-[12px] text-subtle-foreground">
+                <table className="w-full text-[0.8125rem]">
+                  <thead className="bg-surface-secondary text-left text-[0.75rem] text-subtle-foreground">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">#</th>
                       <th scope="col" className="px-3 py-2 font-medium">Item / description</th>
@@ -178,13 +178,13 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
                       <th scope="col" className="w-40 px-3 py-2 font-medium">Promised</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-hairline">
                     {lines.fields.map((f, i) => {
                       const l = byLine.get(f.line_no);
                       return (
                         <tr key={f.id} className="align-top">
                           <td className="px-3 py-2.5 text-muted-foreground tabular">{f.line_no}</td>
-                          <td className="max-w-[320px] px-3 py-2.5">
+                          <td className="max-w-[20rem] px-3 py-2.5">
                             <div className="font-medium">{l?.item_id ?? <span className="text-warning">Item not identified</span>}</div>
                             <div className="text-support text-muted-foreground">{l?.description}</div>
                             {l?.gap && <div className="text-support text-warning">{l.gap}</div>}
@@ -223,7 +223,7 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
                       );
                     })}
                   </tbody>
-                  <tfoot className="border-t bg-surface-secondary/50 text-[13px]">
+                  <tfoot className="border-t bg-surface-secondary/50 text-[0.8125rem]">
                     <tr><td colSpan={4} className="px-3 py-1.5 text-right text-subtle-foreground">Subtotal</td><td className="px-3 py-1.5 text-right tabular">{formatInr(q.subtotal)}</td><td /></tr>
                     <tr><td colSpan={4} className="px-3 py-1.5 text-right text-subtle-foreground">GST</td><td className="px-3 py-1.5 text-right tabular">{formatInr(q.tax_total)}</td><td /></tr>
                     <tr className="font-semibold"><td colSpan={4} className="px-3 py-2 text-right">Grand total</td><td className="px-3 py-2 text-right tabular">{formatInr(q.grand_total)}</td><td /></tr>
@@ -279,7 +279,7 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
                 {q.pdf_artifact_id ? (
                   <PdfPreview title={`PDF preview of ${q.id} version ${q.version}`} url={`/api/v1/sales/quotations/${q.id}/pdf`} version={q.row_version} className="rounded-b-lg" />
                 ) : (
-                  <div className="grid h-60 place-items-center text-[13px] text-muted-foreground"><span className="flex items-center gap-2"><FileText aria-hidden className="size-4" /> No PDF yet. It is rendered when the draft is saved.</span></div>
+                  <div className="grid h-60 place-items-center text-[0.8125rem] text-muted-foreground"><span className="flex items-center gap-2"><FileText aria-hidden className="size-4" /> No PDF yet. It is rendered when the draft is saved.</span></div>
                 )}
               </Panel>
             </TabsContent>
@@ -290,7 +290,7 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
             </TabsContent>
             <TabsContent value="versions" className="mt-3">
               <Panel title="Version history">
-                <ol className="grid gap-2 text-[13px]">
+                <ol className="grid gap-2 text-[0.8125rem]">
                   <li className="flex flex-wrap items-center gap-2"><span className="font-medium">v{q.version}</span><StatusBadge status={q.status} /><span className="text-muted-foreground">current</span><HashDisplay hash={q.content_hash} /></li>
                   {[...q.revision_history].reverse().map((r, i) => (
                     <li key={i} className="flex flex-wrap items-center gap-2">

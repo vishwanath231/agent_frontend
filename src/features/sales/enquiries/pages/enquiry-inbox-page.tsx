@@ -86,16 +86,16 @@ export function EnquiryInboxPage() {
         header: ({ column }) => <SortableHeader column={column} title="Customer" />,
         cell: ({ row }) =>
           row.original.customer_id ? (
-            <span className="block max-w-[220px] truncate">{row.original.customer_name ?? row.original.customer_id}</span>
+            <span className="block max-w-[13.75rem] truncate">{row.original.customer_name ?? row.original.customer_id}</span>
           ) : (
-            <span className="block max-w-[220px] truncate">
+            <span className="block max-w-[13.75rem] truncate">
               <Pill tone="warning" className="mr-1.5">New</Pill>
               {row.original.customer_text ?? "Unknown sender"}
             </span>
           ),
         meta: { label: "Customer" },
       },
-      { accessorKey: "products", header: "Products", cell: ({ getValue }) => <span className="block max-w-[260px] truncate text-subtle-foreground">{(getValue() as string) || "—"}</span>, meta: { label: "Products" } },
+      { accessorKey: "products", header: "Products", cell: ({ getValue }) => <span className="block max-w-[16.25rem] truncate text-subtle-foreground">{(getValue() as string) || "—"}</span>, meta: { label: "Products" } },
       {
         accessorKey: "quote_by",
         header: ({ column }) => <SortableHeader column={column} title="Quote by" />,
@@ -190,7 +190,7 @@ export function EnquiryInboxPage() {
       {capped && <p className="mt-2 text-support text-muted-foreground">Showing the {q.data!.items.length} most recent of {q.data!.total} enquiries; views and search apply to these.</p>}
 
       <Sheet open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
-        <SheetContent className="w-[520px] gap-0 p-0 sm:max-w-[520px]">
+        <SheetContent className="w-[32.5rem] gap-0 p-0 sm:max-w-[32.5rem]">
           <SheetHeader className="border-b px-5 py-4">
             <SheetTitle className="tabular">{preview}</SheetTitle>
             <SheetDescription>Preview without leaving the inbox</SheetDescription>

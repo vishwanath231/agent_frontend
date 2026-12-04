@@ -39,17 +39,17 @@ const CRITERIA: Crit[] = [
 export function ComparisonGrid({ c, selectedSq }: { c: Comparison; selectedSq?: string | null }) {
   const rows = [...c.rows].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   const criteriaNames = Array.from(new Set(rows.flatMap((r) => Object.keys(r.scores?.criteria ?? {}))));
-  const head = "sticky left-0 z-10 bg-card px-3 py-2 text-left text-[12px] font-medium text-subtle-foreground shadow-[1px_0_0_var(--border)]";
+  const head = "sticky left-0 z-10 bg-card px-3 py-2 text-left text-[0.75rem] font-medium text-subtle-foreground shadow-[1px_0_0_var(--hairline)]";
   return (
     <div className="overflow-x-auto scrollbar-thin" role="region" aria-label="Supplier comparison" tabIndex={0}>
-      <table className="w-full min-w-[720px] border-separate border-spacing-0 text-[13px]">
+      <table className="w-full min-w-[45rem] border-separate border-spacing-0 text-[0.8125rem]">
         <thead>
           <tr>
-            <th scope="col" className={cn(head, "w-[200px] border-b bg-surface-secondary")}>Criterion</th>
+            <th scope="col" className={cn(head, "w-[12.5rem] border-b bg-surface-secondary")}>Criterion</th>
             {rows.map((r) => (
-              <th key={r.id} scope="col" className={cn("min-w-[180px] border-b px-3 py-2.5 text-left align-top", r.recommended ? "bg-primary-subtle" : "bg-surface-secondary", selectedSq === r.supplier_quotation_id && "outline-2 -outline-offset-2 outline-primary")}>
+              <th key={r.id} scope="col" className={cn("min-w-[11.25rem] border-b px-3 py-2.5 text-left align-top", r.recommended ? "bg-primary-subtle" : "bg-surface-secondary", selectedSq === r.supplier_quotation_id && "outline-2 -outline-offset-2 outline-primary")}>
                 <div className="flex items-center gap-1.5">
-                  {r.rank != null && <span className="inline-flex size-5 items-center justify-center rounded-full bg-card text-[11px] font-semibold tabular shadow-sm">{r.rank}</span>}
+                  {r.rank != null && <span className="inline-flex size-5 items-center justify-center rounded-full bg-card text-[0.6875rem] font-semibold tabular shadow-sm">{r.rank}</span>}
                   <span className="font-semibold">{r.columns.supplier ?? r.supplier_id}</span>
                   {r.recommended && <Award aria-label="Recommended" className="size-4 text-primary" />}
                 </div>
@@ -63,16 +63,16 @@ export function ComparisonGrid({ c, selectedSq }: { c: Comparison; selectedSq?: 
         <tbody>
           {CRITERIA.map((k) => (
             <tr key={k.label} className="group">
-              <th scope="row" className={cn(head, "border-b font-normal text-foreground", k.group && "border-t-2 border-t-border")}>
-                {k.group && <div className="text-[11px] font-semibold uppercase tracking-wide text-subtle-foreground">{k.group}</div>}
+              <th scope="row" className={cn(head, "border-b font-normal text-foreground", k.group && "border-t-2 border-t-hairline")}>
+                {k.group && <div className="text-[0.6875rem] font-semibold uppercase tracking-wide text-subtle-foreground">{k.group}</div>}
                 {k.label}
               </th>
-              {rows.map((r) => <td key={r.id} className={cn("border-b px-3 py-2 tabular group-hover:bg-surface-hover", k.group && "border-t-2 border-t-border", r.recommended && "bg-primary-subtle/30")}>{k.render(r)}</td>)}
+              {rows.map((r) => <td key={r.id} className={cn("border-b px-3 py-2 tabular group-hover:bg-surface-hover", k.group && "border-t-2 border-t-hairline", r.recommended && "bg-primary-subtle/30")}>{k.render(r)}</td>)}
             </tr>
           ))}
           <tr>
-            <th scope="row" className={cn(head, "border-b border-t-2 border-t-border font-normal text-foreground")}><div className="text-[11px] font-semibold uppercase tracking-wide text-subtle-foreground">Scoring</div>Eligibility</th>
-            {rows.map((r) => <td key={r.id} className="border-b border-t-2 border-t-border px-3 py-2">{r.eligible ? <Pill tone="success">Eligible</Pill> : <span className="grid gap-1"><Pill tone="danger">Not eligible</Pill><span className="text-support text-muted-foreground">{r.ineligible_reason}</span></span>}</td>)}
+            <th scope="row" className={cn(head, "border-b border-t-2 border-t-hairline font-normal text-foreground")}><div className="text-[0.6875rem] font-semibold uppercase tracking-wide text-subtle-foreground">Scoring</div>Eligibility</th>
+            {rows.map((r) => <td key={r.id} className="border-b border-t-2 border-t-hairline px-3 py-2">{r.eligible ? <Pill tone="success">Eligible</Pill> : <span className="grid gap-1"><Pill tone="danger">Not eligible</Pill><span className="text-support text-muted-foreground">{r.ineligible_reason}</span></span>}</td>)}
           </tr>
           {criteriaNames.map((n) => (
             <tr key={n}>
@@ -82,7 +82,7 @@ export function ComparisonGrid({ c, selectedSq }: { c: Comparison; selectedSq?: 
           ))}
           <tr>
             <th scope="row" className={cn(head, "border-b font-semibold text-foreground")}>Total score</th>
-            {rows.map((r) => <td key={r.id} className={cn("border-b px-3 py-2 text-[15px] font-semibold tabular", r.recommended && "text-primary")}>{fmtScore(r.total_score)}</td>)}
+            {rows.map((r) => <td key={r.id} className={cn("border-b px-3 py-2 text-[0.9375rem] font-semibold tabular", r.recommended && "text-primary")}>{fmtScore(r.total_score)}</td>)}
           </tr>
           <tr>
             <th scope="row" className={cn(head, "font-normal text-foreground")}>Risk flags</th>
@@ -100,9 +100,9 @@ const fmtScore = (v: unknown) => (v == null || v === "" ? "—" : typeof v === "
 
 export function WeightsList({ weights }: { weights: Record<string, number> }) {
   const entries = Object.entries(weights);
-  if (!entries.length) return <p className="text-[13px] text-muted-foreground">Weights not reported.</p>;
+  if (!entries.length) return <p className="text-[0.8125rem] text-muted-foreground">Weights not reported.</p>;
   return (
-    <ul className="grid gap-2 text-[13px]">
+    <ul className="grid gap-2 text-[0.8125rem]">
       {entries.map(([k, v]) => (
         <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
           <span>{humanize(k)}</span>

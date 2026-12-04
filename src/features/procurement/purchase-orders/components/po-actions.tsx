@@ -25,7 +25,7 @@ export function ConfirmationDialog({ po, open, onOpenChange }: { po: PurchaseOrd
   const late = !!eta && !!po.committed_date && eta > po.committed_date;
   return (
     <Dialog open={open} onOpenChange={(o) => !rec.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[30rem]">
         <DialogHeader><DialogTitle>Record supplier confirmation · {po.id}</DialogTitle><DialogDescription>For confirmations received by phone or another channel. Email confirmations are read automatically.</DialogDescription></DialogHeader>
         <div className="grid gap-4">
           <Field label="Confirmed ETA" htmlFor="po-eta" required hint={`Committed ${formatDate(po.committed_date)} · need by ${formatDate(po.need_by)}`} error={touched ? err.eta : null}>
@@ -53,7 +53,7 @@ export function GrnDialog({ po, open, onOpenChange }: { po: PurchaseOrder; open:
   const err = !/^\d+(\.\d{1,3})?$/.test(qty.trim()) || Number(qty) <= 0 ? "Enter the quantity received" : null;
   return (
     <Dialog open={open} onOpenChange={(o) => !grn.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-[460px]">
+      <DialogContent className="sm:max-w-[28.75rem]">
         <DialogHeader><DialogTitle className="flex items-center gap-2">Record goods receipt <SimulatedBadge /></DialogTitle><DialogDescription>Stores own the real GRN. This publishes a simulated grn.posted event so the workflow can close in the demo.</DialogDescription></DialogHeader>
         <div className="grid gap-4">
           <Field label="Quantity received" htmlFor="grn-qty" required hint={line ? `Ordered ${formatQty(line.qty, line.uom)}` : undefined} error={touched ? err : null}>

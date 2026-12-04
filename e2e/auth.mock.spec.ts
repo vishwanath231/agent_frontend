@@ -15,24 +15,28 @@ test.describe("Session and route protection", () => {
     await expect(page).toHaveURL(/\/platform\/approvals$/);
   });
 
-  test("the next parameter cannot send the user to another site", async ({ page }) => {
+  test("the next parameter cannot send the user to another site", async ({ page, baseURL }) => {
     await page.goto("/login");
     await page.evaluate(() => sessionStorage.removeItem("mock.session"));
     await page.goto("/login?next=//evil.example/x");
     await page.getByLabel("Work email").fill(USERS.salesExec);
     await page.getByLabel("Password", { exact: true }).fill("mock-only");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/^http:\/\/localhost:5174\/sales/);
+    // lands on /sales of the configured mock server (E2E_MOCK_URL), never on the external site
+    await expect(page).toHaveURL(/\/sales(?:[/?#]|$)/);
+    const landed = new URL(page.url());
+    expect(landed.origin).toBe(new URL(baseURL!).origin);
+    expect(landed.pathname).toMatch(/^\/sales(\/|$)/);
   });
 
-  for (const where of ["user menu", "sidebar"] as const) {
+  // The account menu in the top bar is the only sign-out entry point (the sidebar carries navigation only).
+  for (const where of ["user menu"] as const) {
     test(`sign out from the ${where} goes to the login page and private pages stay closed`, async ({ page }) => {
       await login(page, USERS.salesExec);
       await page.goto("/sales/enquiries");
       await expect(page.getByRole("main")).toBeVisible();
 
-      if (where === "user menu") await page.getByRole("banner").getByRole("button", { name: /account menu/ }).click();
-      else await page.locator('[data-slot="sidebar-footer"]').getByRole("button", { name: /Sales Executive \(demo\)/ }).click();
+      await page.getByRole("banner").getByRole("button", { name: /account menu/ }).click();
       await page.getByRole("menuitem", { name: "Sign out" }).click();
 
       // Plain /login: the next person to sign in lands on their own start page, not the previous user's.

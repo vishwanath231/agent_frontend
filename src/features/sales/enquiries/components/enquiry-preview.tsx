@@ -19,7 +19,7 @@ export function EnquiryPreview({ id }: { id: string }) {
   if (q.error || !q.data) return <div className="p-5"><ErrorState error={q.error} onRetry={() => void q.refetch()} compact /></div>;
   const e = q.data;
   return (
-    <ScrollArea className="h-[calc(100svh-81px)]">
+    <ScrollArea className="h-[calc(100svh-5.0625rem)]">
       <div className="grid gap-5 p-5">
         <div className="flex items-center gap-2">
           <StatusBadge status={e.status} />
@@ -41,7 +41,7 @@ export function EnquiryPreview({ id }: { id: string }) {
         <DataGaps missing={e.missing_fields} conflicts={e.conflicts} />
         <div>
           <h3 className="mb-2 text-panel">Lines</h3>
-          <ul className="divide-y rounded-md border text-[13px]">
+          <ul className="divide-y divide-hairline rounded-md border border-hairline text-[0.8125rem]">
             {e.lines.map((l) => (
               <li key={l.id} className="flex gap-3 px-3 py-2">
                 <span className="text-muted-foreground tabular">{l.line_no}</span>

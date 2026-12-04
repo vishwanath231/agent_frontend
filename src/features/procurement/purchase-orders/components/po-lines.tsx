@@ -7,12 +7,12 @@ export function PoLinesTable({ po }: { po: PurchaseOrder }) {
   const lines = po.lines ?? [];
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[13px]">
+      <table className="w-full text-[0.8125rem]">
         <caption className="sr-only">Lines of {po.id}</caption>
-        <thead className="bg-surface-secondary text-left text-[12px] text-subtle-foreground">
+        <thead className="bg-surface-secondary text-left text-[0.75rem] text-subtle-foreground">
           <tr><th className="px-3 py-2 font-medium">#</th><th className="px-3 py-2 font-medium">Item</th><th className="px-3 py-2 text-right font-medium">Qty</th><th className="px-3 py-2 text-right font-medium">Unit price</th><th className="px-3 py-2 text-right font-medium">GST</th><th className="px-3 py-2 text-right font-medium">Amount</th></tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody className="divide-y divide-hairline">
           {lines.map((l) => (
             <tr key={l.id}>
               <td className="px-3 py-2 tabular text-muted-foreground">{l.line_no}</td>
@@ -25,11 +25,11 @@ export function PoLinesTable({ po }: { po: PurchaseOrder }) {
           ))}
           {!lines.length && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">No lines returned.</td></tr>}
         </tbody>
-        <tfoot className="text-[13px]">
+        <tfoot className="text-[0.8125rem]">
           {[["Subtotal", po.subtotal], ["Freight", po.freight], ["GST", po.tax_total]].map(([k, v]) => (
             <tr key={k}><td colSpan={5} className="px-3 py-1.5 text-right text-muted-foreground">{k}</td><td className="px-3 py-1.5 text-right tabular">{formatInr(v)}</td></tr>
           ))}
-          <tr className="border-t"><td colSpan={5} className="px-3 py-2 text-right font-semibold">Grand total</td><td className="px-3 py-2 text-right text-[15px] font-semibold tabular">{formatInr(po.grand_total)}</td></tr>
+          <tr className="border-t"><td colSpan={5} className="px-3 py-2 text-right font-semibold">Grand total</td><td className="px-3 py-2 text-right text-[0.9375rem] font-semibold tabular">{formatInr(po.grand_total)}</td></tr>
         </tfoot>
       </table>
     </div>

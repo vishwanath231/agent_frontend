@@ -19,17 +19,17 @@ export function StageBarChart({ data, height = 220, valueLabel = "Count", ariaLa
     <figure aria-label={ariaLabel} className="m-0">
       <ChartContainer config={config} className="aspect-auto w-full" style={{ height }}>
         <BarChart data={data} layout="vertical" margin={{ left: 4, right: 36, top: 4, bottom: 4 }} barCategoryGap={8} accessibilityLayer>
-          <CartesianGrid horizontal={false} strokeDasharray="3 3" />
-          <YAxis dataKey="label" type="category" tickLine={false} axisLine={false} width={96} tick={{ fontSize: 12 }} />
+          <CartesianGrid horizontal={false} stroke="var(--hairline)" />
+          <YAxis dataKey="label" type="category" tickLine={false} axisLine={false} width={96} tick={{ fontSize: 10, fill: "var(--subtle-foreground)" }} />
           <XAxis type="number" hide allowDecimals={false} />
-          <ChartTooltip cursor={{ fill: "var(--surface-hover)" }} content={<ChartTooltipContent hideIndicator formatter={(v, _n, item) => (
+          <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent hideIndicator formatter={(v, _n, item) => (
             <span className="tabular">
               {String(v)} {valueLabel.toLowerCase()}
               {(item.payload as BarDatum).note ? ` · ${(item.payload as BarDatum).note}` : ""}
             </span>
           )} />} />
           <Bar dataKey="value" fill="var(--color-value)" radius={4} maxBarSize={22} isAnimationActive={false}>
-            <LabelList dataKey="value" position="right" className="fill-foreground" fontSize={12} />
+            <LabelList dataKey="value" position="right" className="fill-foreground font-mono" fontSize={10} />
           </Bar>
         </BarChart>
       </ChartContainer>
@@ -45,12 +45,12 @@ export function ColumnChart({ data, height = 200, valueLabel = "Count", ariaLabe
     <figure aria-label={ariaLabel} className="m-0">
       <ChartContainer config={config} className="aspect-auto w-full" style={{ height }}>
         <BarChart data={data} margin={{ left: 0, right: 8, top: 16, bottom: 0 }} accessibilityLayer>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-          <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} tick={{ fontSize: 12 }} />
-          <ChartTooltip cursor={{ fill: "var(--surface-hover)" }} content={<ChartTooltipContent hideIndicator />} />
+          <CartesianGrid vertical={false} stroke="var(--hairline)" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--subtle-foreground)" }} />
+          <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} tick={{ fontSize: 10, fill: "var(--subtle-foreground)", fontFamily: "var(--font-mono)" }} />
+          <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent hideIndicator />} />
           <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
-            <LabelList dataKey="value" position="top" className="fill-foreground" fontSize={12} />
+            <LabelList dataKey="value" position="top" className="fill-foreground font-mono" fontSize={10} />
           </Bar>
         </BarChart>
       </ChartContainer>

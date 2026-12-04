@@ -34,8 +34,8 @@ export function ComparisonSummary({ comparisonId }: { comparisonId: string | nul
         </div>
       }
     >
-      {c.rows.length ? <ComparisonGrid c={c} selectedSq={c.selected_quotation_id} /> : <p className="px-4 py-8 text-center text-[13px] text-muted-foreground">No quotations accepted for comparison yet.</p>}
-      {c.selected_supplier_id && <p className="border-t px-4 py-2.5 text-[13px]"><Pill tone="success">Selected</Pill> {c.selected_supplier_id} ({c.selected_quotation_id})</p>}
+      {c.rows.length ? <ComparisonGrid c={c} selectedSq={c.selected_quotation_id} /> : <p className="px-4 py-8 text-center text-[0.8125rem] text-muted-foreground">No quotations accepted for comparison yet.</p>}
+      {c.selected_supplier_id && <p className="border-t px-4 py-2.5 text-[0.8125rem]"><Pill tone="success">Selected</Pill> {c.selected_supplier_id} ({c.selected_quotation_id})</p>}
     </Panel>
   );
 }

@@ -81,12 +81,12 @@ export function Combobox({
           </button>
         )}
       </div>
-      <PopoverContent className="w-(--radix-popover-trigger-width) min-w-[260px] p-0" align="start">
+      <PopoverContent className="w-(--radix-popover-trigger-width) min-w-[16.25rem] p-0" align="start">
         <Command shouldFilter={!onSearch}>
           <CommandInput placeholder={searchPlaceholder} onValueChange={onSearch} />
-          <CommandList className="max-h-[300px]">
+          <CommandList className="max-h-[18.75rem]">
             {loading ? (
-              <div className="flex items-center gap-2 px-3 py-6 text-[13px] text-muted-foreground" aria-live="polite">
+              <div className="flex items-center gap-2 px-3 py-6 text-[0.8125rem] text-muted-foreground" aria-live="polite">
                 <Spinner className="size-4" /> Loading…
               </div>
             ) : (

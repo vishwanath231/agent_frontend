@@ -29,7 +29,7 @@ export function AvailabilityPanel({
 }) {
   if (!isEnv(envelope))
     return (
-      <div className="rounded-lg border border-dashed p-4 text-[13px] text-muted-foreground">
+      <div className="rounded-lg border border-dashed p-4 text-[0.8125rem] text-muted-foreground">
         {lineLabel && <div className="mb-1 font-medium text-foreground">{lineLabel}</div>}
         No stock check from the inventory system yet. Treated as a gap, not as zero stock.
       </div>
@@ -49,9 +49,9 @@ export function AvailabilityPanel({
   const materials = supplyEnv?.materials ?? (supplyEnv?.data as { materials?: SupplyMaterial[] } | undefined)?.materials ?? [];
 
   return (
-    <section className="rounded-lg border bg-card" aria-label={lineLabel ? `Availability for ${lineLabel}` : "Availability"}>
+    <section className="rounded-lg border bg-card shadow-panel" aria-label={lineLabel ? `Availability for ${lineLabel}` : "Availability"}>
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-        {lineLabel && <span className="text-[13px] font-semibold">{lineLabel}</span>}
+        {lineLabel && <span className="text-[0.8125rem] font-semibold">{lineLabel}</span>}
         <span className="text-support text-muted-foreground">{[d.item_id, d.plant].filter(Boolean).join(" · ")}</span>
         <span className="ml-auto flex items-center gap-2">
           <SimulatedBadge mode={envelope.data_mode} />
@@ -59,7 +59,7 @@ export function AvailabilityPanel({
         </span>
       </header>
       <div className={cn("grid gap-4 p-4", !compact && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
-        <table className="w-full text-[13px]" aria-label="Availability calculation">
+        <table className="w-full text-[0.8125rem]" aria-label="Availability calculation">
           <tbody>
             {rows.map(([label, v, kind]) => (
               <tr key={label} className={cn(kind === "eq" && "border-t font-semibold")}>
@@ -83,11 +83,11 @@ export function AvailabilityPanel({
             </tr>
           </tbody>
         </table>
-        <div className="grid content-start gap-3 text-[13px]">
+        <div className="grid content-start gap-3 text-[0.8125rem]">
           {d.formula && (
             <div>
               <div className="text-support font-medium text-muted-foreground">Formula (from the inventory system)</div>
-              <code className="mt-1 block rounded-md bg-surface-secondary px-2.5 py-2 text-[12px] leading-5 break-words text-subtle-foreground">{d.formula}</code>
+              <code className="mt-1 block rounded-md bg-surface-secondary px-2.5 py-2 text-[0.75rem] leading-5 break-words text-subtle-foreground">{d.formula}</code>
             </div>
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-support text-muted-foreground">

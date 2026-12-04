@@ -32,7 +32,7 @@ export function SuppliersPage() {
     { accessorKey: "name", header: ({ column }) => <SortableHeader column={column} title="Name" />, cell: ({ row }) => <span className="flex items-center gap-2">{row.original.name}<SimulatedBadge mode={row.original.data_mode} /></span>, meta: { label: "Name" } },
     { id: "approval", accessorFn: (r) => (r.approved ? "approved" : "unapproved"), header: "Approval", cell: ({ row }) => row.original.approved ? <Pill tone="success">Approved</Pill> : <Pill tone="danger">Not approved</Pill>, filterFn: "equalsString", meta: { label: "Approval" } },
     { accessorKey: "city", header: "City", meta: { label: "City" } },
-    { accessorKey: "gstin", header: "GSTIN", cell: ({ getValue }) => <span className="font-mono text-[12px]">{(getValue() as string) ?? "—"}</span>, meta: { label: "GSTIN" } },
+    { accessorKey: "gstin", header: "GSTIN", cell: ({ getValue }) => <span className="font-mono text-[0.75rem]">{(getValue() as string) ?? "—"}</span>, meta: { label: "GSTIN" } },
     { accessorKey: "otd_pct", header: ({ column }) => <SortableHeader column={column} title="OTD 12m" align="right" />, sortingFn: (a, b) => Number(a.original.otd_pct ?? -1) - Number(b.original.otd_pct ?? -1), cell: ({ getValue }) => { const v = getValue() as string | null; return v == null ? <span className="text-muted-foreground">No history</span> : <span className={Number(v) < OTD_ALERT ? "font-medium text-warning tabular" : "tabular"}>{v}%</span>; }, meta: { align: "right", label: "OTD" } },
     { accessorKey: "incidents_12m", header: ({ column }) => <SortableHeader column={column} title="Incidents 12m" align="right" />, cell: ({ getValue }) => <span className={Number(getValue() ?? 0) > 0 ? "text-warning tabular" : "tabular"}>{String(getValue() ?? 0)}</span>, meta: { align: "right", label: "Incidents" } },
     { accessorKey: "payment_terms_days", header: "Credit days", cell: ({ getValue }) => <span className="tabular">{getValue() != null ? `${getValue()} d` : "—"}</span>, meta: { align: "right", label: "Credit days" } },
@@ -47,7 +47,7 @@ export function SuppliersPage() {
             <Label className="text-label">Item</Label>
             <ItemCombobox value={itemId} onChange={setItemId} placeholder="Choose an item to see its suppliers" />
           </div>
-          {itemId && (lookup.isLoading ? <p className="text-[13px] text-muted-foreground">Loading…</p> : lookup.data && (
+          {itemId && (lookup.isLoading ? <p className="text-[0.8125rem] text-muted-foreground">Loading…</p> : lookup.data && (
             <>
               {lookup.data.list_flags.length > 0 && <div className="flex gap-1.5">{lookup.data.list_flags.map((f) => <Pill key={f} tone="warning">{humanize(f)}</Pill>)}</div>}
               <SimpleTable head={["Supplier", "Approved for item", "Lead time", "MOQ", "Last price", "Last PO", "OTD", "Risk flags"]} align={[0, 0, 1, 1, 1, 0, 1, 0]} empty="No supplier is set up for this item" rows={lookup.data.suppliers.map((s) => [<RecordLink key="s" id={s.supplier_id}>{`${s.supplier_id} · ${s.name}`}</RecordLink>, s.approved ? <Pill key="a" tone="success">Yes</Pill> : <Pill key="a" tone="danger">No</Pill>, s.lead_time_days != null ? `${s.lead_time_days} d` : "—", formatNumber(s.moq), s.last_price ? `₹${s.last_price}` : "—", s.last_po_date ? formatDate(s.last_po_date) : "—", s.otd_pct != null ? `${s.otd_pct}%` : "—", s.risk_flags.map(humanize).join(", ") || "—"])} />

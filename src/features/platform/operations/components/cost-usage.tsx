@@ -56,13 +56,13 @@ export function CostUsage({ days, windowLabel }: { days: number; windowLabel: st
       </Panel>
 
       <Panel title="Daily cost" description={`Estimated cost per day by feature, ${windowLabel}. Top four features; the rest are grouped as Other.`}>
-        {s ? <SpendChart series={s.series} /> : <Skeleton className="h-[300px] w-full" />}
+        {s ? <SpendChart series={s.series} /> : <Skeleton className="h-[18.75rem] w-full" />}
       </Panel>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="By agent" description={`Estimated cost by agent, ${windowLabel}`}>{s ? <ShareList items={s.by_agent} /> : <ListSkeleton />}</Panel>
-        <Panel title="By model" description={`Estimated cost by the model that answered, ${windowLabel}`}>{s ? <ShareList items={s.by_model} label={(x) => <code className="text-[13px]">{x.key}</code>} /> : <ListSkeleton />}</Panel>
-        <Panel title="By skill" description={`Estimated cost by runtime skill, ${windowLabel}. "unknown": calls made without a skill`}>{s ? <ShareList items={s.by_skill} label={(x) => <code className="text-[13px]">{x.key}</code>} /> : <ListSkeleton />}</Panel>
+        <Panel title="By model" description={`Estimated cost by the model that answered, ${windowLabel}`}>{s ? <ShareList items={s.by_model} label={(x) => <code className="text-[0.8125rem]">{x.key}</code>} /> : <ListSkeleton />}</Panel>
+        <Panel title="By skill" description={`Estimated cost by runtime skill, ${windowLabel}. "unknown": calls made without a skill`}>{s ? <ShareList items={s.by_skill} label={(x) => <code className="text-[0.8125rem]">{x.key}</code>} /> : <ListSkeleton />}</Panel>
         <Panel title="By feature" description={`Estimated cost by call purpose, ${windowLabel}`}>{s ? <ShareList items={s.by_feature} label={(x) => featureLabel(x.key)} limit={5} /> : <ListSkeleton />}</Panel>
       </div>
 

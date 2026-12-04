@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -22,15 +23,15 @@ export function Field({
 }) {
   return (
     <div className={cn("grid gap-1.5", className)}>
-      <Label htmlFor={htmlFor} className="text-label">
+      <Label htmlFor={htmlFor}>
         {label}
         {required && <span className="text-danger" aria-hidden> *</span>}
       </Label>
       {children}
       {error ? (
-        <p role="alert" className="text-support text-danger">{error}</p>
+        <p role="alert" className="flex items-center gap-1.5 text-xs font-medium text-destructive"><CircleAlert aria-hidden className="size-3.5 shrink-0" />{error}</p>
       ) : hint ? (
-        <p className="text-support text-muted-foreground">{hint}</p>
+        <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   );

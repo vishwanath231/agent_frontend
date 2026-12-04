@@ -82,7 +82,7 @@ function RfqView({ r }: { r: Rfq }) {
       {r.status === "pending_approval" && <InlineWarning tone="info" className="mb-4">Waiting for AP-RFQ-SEND. Changing the supplier list now changes the RFQ hash; the pending approval then has to be requested again.</InlineWarning>}
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-2 flex-wrap">
+        <TabsList className="mb-2">
           <TabsTrigger value="suppliers">Suppliers &amp; send</TabsTrigger>
           <TabsTrigger value="quotes">Supplier quotes ({r.quotations.length})</TabsTrigger>
           <TabsTrigger value="comparison">Comparison</TabsTrigger>
@@ -99,11 +99,11 @@ function RfqView({ r }: { r: Rfq }) {
           </Panel>
           <Panel flush title={`Suppliers (${r.suppliers.length})`} actions={editable ? <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden /> Add supplier</Button> : undefined}>
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
-                <thead className="bg-surface-secondary text-left text-[12px] text-subtle-foreground">
+              <table className="w-full text-[0.8125rem]">
+                <thead className="bg-surface-secondary text-left text-[0.75rem] text-subtle-foreground">
                   <tr><th className="px-3 py-2 font-medium">Supplier</th><th className="px-3 py-2 font-medium">Approval</th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2 font-medium">Sent</th><th className="px-3 py-2 text-right font-medium">Reminders</th><th className="px-3 py-2 font-medium">Reply</th><th className="px-3 py-2"><span className="sr-only">Actions</span></th></tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-hairline">
                   {r.suppliers.map((s) => {
                     const quote = r.quotations.find((x) => x.supplier_id === s.supplier_id);
                     return (
@@ -128,10 +128,10 @@ function RfqView({ r }: { r: Rfq }) {
           <Panel title="Draft email" description={shown ? `To ${shown.supplier_name}. Sent only after AP-RFQ-SEND approval.` : undefined}>
             {shown ? (
               <div className="grid gap-2">
-                <div className="text-[13px]"><span className="text-muted-foreground">Subject: </span><span className="font-medium">{shown.email_subject ?? "—"}</span></div>
+                <div className="text-[0.8125rem]"><span className="text-muted-foreground">Subject: </span><span className="font-medium">{shown.email_subject ?? "—"}</span></div>
                 <UntrustedText text={shown.email_body ?? "No draft text yet."} label="Draft generated from template · shown as text" maxHeight="28rem" />
               </div>
-            ) : <p className="text-[13px] text-muted-foreground">Add a supplier to see the draft.</p>}
+            ) : <p className="text-[0.8125rem] text-muted-foreground">Add a supplier to see the draft.</p>}
           </Panel>
         </div>
       </div>
@@ -139,8 +139,8 @@ function RfqView({ r }: { r: Rfq }) {
         <TabsContent value="quotes">
           <Panel title={`Replies received (${r.quotations.length})`} description="Open a reply to see the source beside the extracted values and correct it." flush>
             {r.quotations.length ? (
-              <ul className="divide-y text-[13px]">{r.quotations.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5"><Link className="font-medium text-primary hover:underline" to={`/procurement/quotations/${x.id}`}>{x.id}</Link><span>{x.supplier_name ?? x.supplier_id}</span><StatusBadge status={x.status} /><span className="ml-auto text-muted-foreground">{x.source_type.toUpperCase()}</span></li>)}</ul>
-            ) : <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">No replies yet.</p>}
+              <ul className="divide-y divide-hairline text-[0.8125rem]">{r.quotations.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5"><Link className="font-medium text-primary hover:underline" to={`/procurement/quotations/${x.id}`}>{x.id}</Link><span>{x.supplier_name ?? x.supplier_id}</span><StatusBadge status={x.status} /><span className="ml-auto text-muted-foreground">{x.source_type.toUpperCase()}</span></li>)}</ul>
+            ) : <p className="px-4 py-6 text-center text-[0.8125rem] text-muted-foreground">No replies yet.</p>}
           </Panel>
         </TabsContent>
         <TabsContent value="comparison"><ComparisonSummary comparisonId={r.comparison_id} /></TabsContent>
@@ -180,13 +180,13 @@ function RfqEmails({ r, selected, onSelect }: { r: Rfq; selected: string | null;
   const current = withThread.find((s) => s.thread_id === selected) ?? withThread[0];
   if (!withThread.length) return <Panel><EmptyState title="No emails yet" description="Each supplier's thread starts when the approved RFQ is sent." /></Panel>;
   return (
-    <div className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
+    <div className="grid gap-4 xl:grid-cols-[18.75rem_minmax(0,1fr)]">
       <Panel flush title="Supplier threads">
-        <ul className="divide-y">
+        <ul className="divide-y divide-hairline">
           {withThread.map((s) => (
             <li key={s.id}>
               <button type="button" aria-current={current?.id === s.id ? "true" : undefined} onClick={() => onSelect(s.thread_id!)}
-                className={cn("grid w-full gap-0.5 px-4 py-3 text-left text-[13px] hover:bg-surface-hover", current?.id === s.id && "bg-primary-subtle/60 shadow-[inset_3px_0_0_var(--brand)]")}>
+                className={cn("grid w-full gap-0.5 px-4 py-3 text-left text-[0.8125rem] hover:bg-surface-hover", current?.id === s.id && "bg-accent font-medium shadow-[inset_2px_0_0_0_var(--primary)]")}>
                 <span className="font-medium">{s.supplier_name}</span>
                 <span className="flex items-center gap-2 text-subtle-foreground"><span className="tabular">{s.supplier_id}</span><StatusBadge status={s.status} className="ml-auto" /></span>
               </button>
@@ -211,7 +211,7 @@ function AddSupplierDialog({ rfq, open, onOpenChange }: { rfq: Rfq; open: boolea
   const err = !sid ? "Choose a supplier" : already ? "This supplier is already on the RFQ" : needsReason && reason.trim().length < 5 ? "Unapproved suppliers need an exception reason (PR-BR-06)" : null;
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!add.isPending) { onOpenChange(o); if (!o) { setSid(null); setReason(""); setTouched(false); } } }}>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent className="sm:max-w-[32.5rem]">
         <DialogHeader><DialogTitle>Add supplier to {rfq.id}</DialogTitle><DialogDescription>Suppliers set up for {rfq.item_id}. Adding a supplier changes the RFQ hash.</DialogDescription></DialogHeader>
         <div className="grid gap-4">
           <Field label="Supplier" required error={touched && (!sid || already) ? err : null}>

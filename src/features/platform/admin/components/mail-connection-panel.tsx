@@ -56,7 +56,7 @@ export function MailConnectionPanel({ result }: { result?: string | null }) {
             Outlook is not configured on the server. Set OUTLOOK_ENABLED, OUTLOOK_CLIENT_ID and OUTLOOK_CLIENT_SECRET in agent-backend's .env and restart it.
           </InlineWarning>
         ) : (
-          <dl className="grid grid-cols-[150px_minmax(0,1fr)] gap-y-2 text-[13px]">
+          <dl className="grid grid-cols-[9.375rem_minmax(0,1fr)] gap-y-2 text-[0.8125rem]">
             <dt className="text-muted-foreground">Status</dt><dd><Pill tone={st.tone}>{st.label}</Pill></dd>
             <dt className="text-muted-foreground">Account</dt><dd className="truncate">{s.account_email ?? s.expected_email ?? "Not set"}</dd>
             <dt className="text-muted-foreground">Folder read</dt><dd>{s.folder}</dd>
@@ -84,7 +84,7 @@ export function MailConnectionPanel({ result }: { result?: string | null }) {
         )}
       </Panel>
       <Panel title="Sending" description="Approved quotations, RFQs and POs. Set on the server; this screen cannot turn it on.">
-        <div className="grid gap-3 text-[13px]">
+        <div className="grid gap-3 text-[0.8125rem]">
           <div>
             {s.send_enabled
               ? <Pill tone="warning">On: approved mail is sent from Outlook</Pill>
@@ -93,7 +93,7 @@ export function MailConnectionPanel({ result }: { result?: string | null }) {
           <div>
             <div className="text-muted-foreground">Allowed recipients</div>
             {s.allowed_recipients.length > 0
-              ? <ul className="mt-1 flex flex-wrap gap-1.5">{s.allowed_recipients.map((r) => <li key={r}><code className="rounded bg-surface-secondary px-1.5 py-0.5 text-[12px]">{r}</code></li>)}</ul>
+              ? <ul className="mt-1 flex flex-wrap gap-1.5">{s.allowed_recipients.map((r) => <li key={r}><code className="rounded bg-surface-secondary px-1.5 py-0.5 text-[0.75rem]">{r}</code></li>)}</ul>
               : <p className="mt-1">None. Outside production every real send is refused.</p>}
           </div>
           <p className="text-support text-muted-foreground">Real sending needs MAIL_MODE=outlook and ALLOW_EXTERNAL_SEND=true, and every send still needs its approval.</p>

@@ -36,7 +36,7 @@ export function ProcessingIndicator({ status, step, since, attempts, maxAttempts
   const tone = status === "completed" ? "text-success" : status === "failed" || status === "blocked" ? "text-danger" : status === "completed_with_gaps" || status === "waiting_approval" || status === "retry_wait" ? "text-warning" : "text-info";
   return (
     <div className={cn("inline-flex min-w-0 flex-col gap-1", className)} aria-live="polite" aria-busy={active}>
-      <div className="flex items-center gap-1.5 text-[12.5px]">
+      <div className="flex items-center gap-1.5 text-[0.75rem]">
         {active ? (
           <span aria-hidden className="relative flex size-2">
             <span className="absolute inline-flex size-full rounded-full bg-info opacity-60 loader-pulse" />
@@ -51,7 +51,7 @@ export function ProcessingIndicator({ status, step, since, attempts, maxAttempts
         {attempts !== undefined && attempts > 1 && <span className="text-muted-foreground">· attempt {attempts}{maxAttempts ? `/${maxAttempts}` : ""}</span>}
       </div>
       {active && (
-        <div className="h-0.5 w-32 overflow-hidden rounded-full bg-border" aria-hidden>
+        <div className="h-0.5 w-32 overflow-hidden rounded-full bg-info/15" aria-hidden>
           <div className="indeterminate-bar h-full w-1/3 rounded-full bg-info" />
         </div>
       )}

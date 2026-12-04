@@ -114,7 +114,7 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
       />
 
       {suspected.length > 0 && (
-        <div role="alert" className="mb-4 flex gap-2.5 rounded-md border border-danger/25 bg-danger-subtle px-4 py-3 text-[13px]">
+        <div role="alert" className="mb-4 flex gap-2.5 rounded-md border border-danger/25 bg-danger-subtle px-4 py-3 text-[0.8125rem]">
           <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
           <div>
             <div className="font-medium text-danger">Possible instructions found in the email</div>
@@ -163,8 +163,8 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
             }
           >
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
-                <thead className="bg-surface-secondary text-left text-[12px] text-subtle-foreground">
+              <table className="w-full text-[0.8125rem]">
+                <thead className="bg-surface-secondary text-left text-[0.75rem] text-subtle-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">#</th>
                     <th scope="col" className="px-3 py-2 font-medium">Customer text</th>
@@ -174,11 +174,11 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
                     <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Edit</span></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-hairline">
                   {lines.map((l) => (
                     <tr key={l.id} className="align-top">
                       <td className="px-3 py-2.5 text-muted-foreground tabular">{l.line_no}</td>
-                      <td className="max-w-[260px] px-3 py-2.5">
+                      <td className="max-w-[16.25rem] px-3 py-2.5">
                         <div className="line-clamp-2">{l.product_text}</div>
                         {l.specifications && <div className="text-support text-muted-foreground">{l.specifications}</div>}
                         {!!l.drawing_refs.length && <div className="text-support text-muted-foreground">Drawings: {l.drawing_refs.join(", ")}</div>}
@@ -209,7 +209,7 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
 
           <Panel title="Checks from other teams, per line" description="Stock (inventory system), lead time (production planning), price (finance system) and material supply (procurement assistant)">
             <Tabs defaultValue={String(e.lines[0]?.line_no ?? 1)}>
-              <TabsList className="mb-3 flex-wrap">
+              <TabsList className="mb-3">
                 {e.lines.map((l) => <TabsTrigger key={l.id} value={String(l.line_no)}>Line {l.line_no}</TabsTrigger>)}
               </TabsList>
               {e.lines.map((l) => (
@@ -218,13 +218,13 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
                   <div className="grid gap-3 lg:grid-cols-2">
                     <PeerCard title="Lead time" peer="Production planning" envelope={l.leadtime}>
                       {"data" in l.leadtime && l.leadtime.data?.earliest_finish && (
-                        <p className="mt-1 text-[13px]">Earliest finish <span className="font-medium tabular">{formatDate(l.leadtime.data.earliest_finish)}</span></p>
+                        <p className="mt-1 text-[0.8125rem]">Earliest finish <span className="font-medium tabular">{formatDate(l.leadtime.data.earliest_finish)}</span></p>
                       )}
                       {"data" in l.leadtime && l.leadtime.data?.constraints?.map((c, i) => <p key={i} className="text-support text-muted-foreground">{c.type}: {c.detail}</p>)}
                     </PeerCard>
                     <PeerCard title="Price suggestion" peer="Finance system" envelope={l.pricing}>
                       {can("sales.cost_view") && "data" in l.pricing && l.pricing.data ? (
-                        <p className="mt-1 text-[13px]">
+                        <p className="mt-1 text-[0.8125rem]">
                           Suggested <span className="font-medium tabular">{formatUnitPrice(l.pricing.data.suggested_price)}</span>
                           {l.pricing.data.cost_total && <> · cost {formatInr(l.pricing.data.cost_total)}</>}
                           {l.pricing.data.margin_pct && <> · margin {l.pricing.data.margin_pct}%</>}

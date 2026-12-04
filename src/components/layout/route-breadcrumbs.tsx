@@ -41,14 +41,14 @@ export function RouteBreadcrumbs() {
   const last = crumbs.length - 1;
   // Narrower screens drop the leading crumbs first; each separator follows the crumb before it.
   // Narrow headers keep the direct parent and the record; grandparents need >=1440px (Stage 3 adds intermediate crumbs).
-  const hide = (i: number) => (i === 0 && last > 1 ? "hidden 2xl:inline-flex" : i < last - 1 ? "hidden min-[1440px]:inline-flex" : "");
+  const hide = (i: number) => (i === 0 && last > 1 ? "hidden 2xl:inline-flex" : i < last - 1 ? "hidden min-[90rem]:inline-flex" : "");
   return (
-    <Breadcrumb>
-      <BreadcrumbList className="flex-nowrap overflow-hidden text-[13px]">
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap overflow-hidden text-sm">
         {crumbs.map((c, i) => (
           <Fragment key={`${c.label}-${i}`}>
             {i > 0 && <BreadcrumbSeparator className={hide(i - 1)} />}
-            <BreadcrumbItem className={`whitespace-nowrap ${i === last ? "shrink-0" : "min-w-0"} ${hide(i)}`}>
+            <BreadcrumbItem className={`whitespace-nowrap min-w-0 ${hide(i)}`}>
               {i === last || !c.to ? (
                 i === last ? <BreadcrumbPage className="block max-w-[16rem] truncate font-medium">{c.label}</BreadcrumbPage> : <span className="block min-w-0 truncate text-muted-foreground" title={c.label}>{c.label}</span>
               ) : (

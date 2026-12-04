@@ -42,7 +42,7 @@ export function PoApprovalPanel({ poId, approval }: { poId: string; approval: Ap
             ["PR", <RecordLink id={q.data.pr_id} />],
             ["Version", `v${q.data.version}`],
           ]} />
-          <div className="rounded-md border"><PoLinesTable po={q.data} /></div>
+          <div className="rounded-md border border-hairline"><PoLinesTable po={q.data} /></div>
         </div>
       )}
     </Panel>

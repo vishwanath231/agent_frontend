@@ -1,154 +1,252 @@
 /*
- * Design tokens. Every feature component uses the semantic Tailwind classes generated from these variables
- * (bg-primary, text-muted-foreground, border-border, bg-sidebar, text-success ...). No hex values in feature code.
- * Light workspace with a dark slate sidebar. Contrast pairs are checked in docs/frontend/design-system.md.
+ * Design tokens: the one place colours are decided (design system 02-DESIGN-TOKENS / 03-GLOBAL-THEME).
+ *
+ * Layer 1 is the brand palette (--jlk-*, support --jx-*, severity). Layer 2 maps it to the semantic tokens every
+ * component uses, for the light theme and for the dark one (.dark on <html>). Surfaces are set apart by subtle
+ * shadows, not borders (--border is transparent). Blue = brand and interaction, orange = decorative accent only,
+ * cyan = AI, green / amber / red = status.
  */
+
 :root {
-  --radius: 0.5rem; /* 8px: cards, dropdowns. Inputs/buttons use radius-md (6px), dialogs radius-xl (12px). */
+  --font-inter: "Inter Variable";
+  --font-plex-mono: "IBM Plex Mono";
 
-  /* Brand */
-  --brand: #243bb2;
-  --brand-hover: #1d3199;
-  --brand-active: #192b87;
-  --brand-subtle: #eef1ff;
-  --brand-accent: #84d2e6;
+  --jlk-slate: #1c252d;
+  --jlk-blue: #243bb2;
+  --jlk-blue-hover: #1d3195;
+  --jlk-graphite: #3a3a3a;
+  --jlk-sky: #84d2e6;
+  --jlk-orange: #ee7d2b;
+  --jlk-orange-ink: #b35512;
+  --jlk-peach: #fff1e6;
+  --jlk-light-gray: #d5d6de;
+  --jlk-gainsboro: #c3c5d0;
+  --jlk-lavender: #f0f5fa;
+  --jlk-smoke: #f8fafc;
+  --jlk-canvas: #eef1f5;
+  --jlk-white: #ffffff;
 
-  /* Surfaces */
-  --background: #f7f8fa;
-  --foreground: #1c252d;
-  --card: #ffffff;
-  --card-foreground: #1c252d;
-  --popover: #ffffff;
-  --popover-foreground: #1c252d;
-  --surface-secondary: #f1f3f5;
-  --surface-hover: #f4f6f8;
+  --jx-navy: #0f172a;
+  --jx-ink: #0b0f17;
+  --jx-midnight: #1e293b;
+  --jx-electric: #4a63d6;
+  --jx-cyan: #2b9fbf;
+  --jx-teal: #0f8a7e;
+  --jx-mint: #ccefe9;
+  --jx-emerald: #16a34a;
+  --jx-amber: #d97706;
+  --jx-coral: #dc2626;
+  --jx-violet: #6e62c9;
+  --jx-lavender: #eef0fb;
+  --jx-warm: #ffffff;
 
-  /* shadcn semantic tokens */
-  --primary: var(--brand);
-  --primary-foreground: #ffffff;
-  --secondary: #f1f3f5;
-  --secondary-foreground: #1c252d;
-  --muted: #f1f3f5;
-  --muted-foreground: #5d6977; /* 5.0:1 on surface-secondary (WCAG AA) */
-  --subtle-foreground: #525d6b;
-  --accent: #eef1ff;
-  --accent-foreground: #1d3199;
-  --destructive: #b91c1c;
-  --destructive-foreground: #ffffff;
-  --border: #e2e5e9;
-  --border-strong: #cbd2da;
-  --input: #cbd2da;
-  --ring: #243bb2;
+  --jx-emerald-ink: #15803d;
+  --jx-amber-ink: #b45309;
+  --jx-coral-ink: #b91c1c;
+  --jx-violet-ink: #4f44a8;
+  --jx-teal-ink: #0b6e64;
+  --jx-blue-ink: #1d3195;
+  --jx-cyan-ink: #0e6a82;
 
-  /* Semantic status colours (used only for real status meaning) */
-  --success: #15803d;
-  --success-subtle: #ecfdf3;
-  --warning: #b45309;
-  --warning-subtle: #fff7ed;
-  --danger: #b91c1c;
-  --danger-subtle: #fef2f2;
-  --info: #2563eb;
-  --info-subtle: #eff6ff;
-  --neutral: #64748b;
-  --neutral-subtle: #f1f5f9;
-  --simulated: #6d28d9;
-  --simulated-subtle: #f5f3ff;
-
-  /* Charts: one brand hue family plus a neutral; series never rainbow. */
-  --chart-1: #243bb2;
-  --chart-2: #5b6fd6;
-  --chart-3: #9aa8ea;
-  --chart-4: #84d2e6;
-  --chart-5: #94a3b8;
-  /* Categorical series (validated with the dataviz palette checker on #fff: CVD and normal-vision separation pass;
-     contrast vs surface < 3:1, so every categorical chart has a legend, tooltips and a table view). "Other" is neutral. */
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --series-4: #f2a600;
-  --series-other: #a3acb9;
-
-  /* Sidebar (dark slate, flat) */
-  --sidebar: #1c252d;
-  --sidebar-foreground: #f1f5f9;
-  --sidebar-secondary: #a8b4c0;
-  --sidebar-muted: #94a3b8;
-  --sidebar-primary: #84d2e6;
-  --sidebar-primary-foreground: #1c252d;
-  --sidebar-accent: #293640;
-  --sidebar-accent-foreground: #f1f5f9;
-  --sidebar-active: #30404d;
-  --sidebar-border: #34434f;
-  --sidebar-ring: #84d2e6;
-
-  /* Layout */
-  --topbar-height: 60px;
-  --page-padding: 24px;
+  --critical: var(--jx-coral);
+  --critical-ink: var(--jx-coral-ink);
+  --critical-bg: #fef2f2;
+  --high: var(--jx-amber);
+  --high-ink: var(--jx-amber-ink);
+  --high-bg: #fffbeb;
+  --success: var(--jx-emerald);
+  --success-ink: var(--jx-emerald-ink);
+  --success-bg: #f0fdf4;
+  --info: var(--jlk-blue);
+  --info-ink: var(--jx-blue-ink);
+  --info-bg: color-mix(in oklab, var(--jlk-blue) 7%, var(--jlk-white));
 }
 
-/* Sidebar colour themes (user preference, html[data-sidebar-theme]). Text pairs are >= 4.5:1 on bg, hover and active. */
-[data-sidebar-theme="navy"] {
-  --sidebar: #141f4d;
-  --sidebar-foreground: #f1f4ff;
-  --sidebar-secondary: #b4bfe6;
-  --sidebar-muted: #9aa7d6;
-  --sidebar-primary: #8fb3ff;
-  --sidebar-primary-foreground: #141f4d;
-  --sidebar-accent: #1d2a63;
-  --sidebar-accent-foreground: #f1f4ff;
-  --sidebar-active: #26357a;
-  --sidebar-border: #2a3a80;
-  --sidebar-ring: #8fb3ff;
+/* Layer 2: semantic tokens, light theme (default). */
+:root {
+  --radius: 0.5rem;
+
+  --background: var(--jlk-canvas);
+  --foreground: var(--jlk-slate);
+  --surface: var(--jlk-white);
+  --surface-raised: var(--jlk-white);
+  --surface-sunken: var(--jlk-lavender);
+  --card: var(--jlk-white);
+  --card-foreground: var(--jlk-slate);
+  --popover: var(--jlk-white);
+  --popover-foreground: var(--jlk-slate);
+  --primary: var(--jlk-blue);
+  --primary-hover: var(--jlk-blue-hover);
+  --primary-soft: color-mix(in oklab, var(--jlk-blue) 7%, var(--jlk-white));
+  --primary-foreground: var(--jlk-white);
+  --secondary: var(--jlk-lavender);
+  --secondary-foreground: var(--jlk-slate);
+  --muted: var(--jlk-lavender);
+  --muted-foreground: #526175;
+  --subtle-foreground: #59687c; /* reference #64748b darkened just enough for WCAG AA on the canvas and sunken surfaces */
+  --accent: color-mix(in oklab, var(--jlk-blue) 6%, var(--jlk-white));
+  --accent-foreground: var(--jlk-slate);
+  --destructive: var(--jx-coral);
+  --destructive-foreground: var(--jlk-white);
+  --border: transparent;
+  --hairline: #e9ecf1;
+  --input: var(--jlk-gainsboro);
+  --ring: var(--jlk-blue);
+
+  --ai: var(--jx-cyan-ink);
+  --ai-strong: #0b5568;
+  --ai-foreground: var(--jlk-white);
+  --ai-soft: color-mix(in oklab, var(--jlk-sky) 18%, var(--jlk-white));
+  --live: var(--jx-cyan);
+
+  --tone-positive: var(--success-bg);
+  --tone-positive-foreground: var(--success-ink);
+  --tone-positive-solid: var(--success);
+  --tone-negative: var(--critical-bg);
+  --tone-negative-foreground: var(--critical-ink);
+  --tone-negative-solid: var(--critical);
+  --tone-caution: var(--high-bg);
+  --tone-caution-foreground: var(--high-ink);
+  --tone-caution-solid: var(--high);
+  --tone-info: var(--primary-soft);
+  --tone-info-foreground: var(--info-ink);
+  --tone-info-solid: var(--jlk-blue);
+  --tone-ai: var(--ai-soft);
+  --tone-ai-foreground: var(--jx-cyan-ink);
+  --tone-ai-solid: var(--jx-cyan);
+
+  /* Simulated data (rule 4: always badged): the palette's violet, kept apart from every status tone. */
+  --simulated: var(--jx-violet-ink);
+  --simulated-subtle: color-mix(in oklab, var(--jx-violet) 8%, var(--jlk-white));
+
+  --highlight: var(--jlk-orange);
+  --highlight-foreground: #1c1006; /* dark ink: white initials on the orange fail WCAG AA (2.9:1) */
+  --highlight-soft: var(--jlk-peach);
+  --highlight-ink: var(--jlk-orange-ink);
+
+  /* Tabs only (tab strips, view tabs, segmented filters): the brand blue marks the current tab (underline, label, tint).
+     Kept as its own tokens so the tab colour can change without touching the rest of the console. */
+  --tab: var(--jlk-blue);
+  --tab-ink: var(--jlk-blue);
+  --tab-soft: color-mix(in oklab, var(--jlk-blue) 14%, var(--jlk-white));
+  --tab-rule: color-mix(in oklab, var(--foreground) 12%, transparent);
+
+  --chart-1: #4a63d6;
+  --chart-2: #2b9fbf;
+  --chart-3: #e0691a;
+  --chart-4: var(--jx-teal);
+  --chart-5: #c2508f;
+  --chart-6: var(--jlk-light-gray);
+  /* Operations spend chart series (labels.ts): the chart palette, so dark mode follows automatically. */
+  --series-1: var(--chart-1);
+  --series-2: var(--chart-2);
+  --series-3: var(--chart-3);
+  --series-4: var(--chart-4);
+  --series-other: var(--chart-6);
+
+  --sidebar: var(--jlk-blue);
+  --sidebar-foreground: #ffffff;
+  --sidebar-secondary: rgb(255 255 255 / 0.85);
+  --sidebar-muted: #b4c0f0;
+  --sidebar-primary: var(--jlk-sky);
+  --sidebar-primary-foreground: var(--jlk-slate);
+  --sidebar-accent: rgb(255 255 255 / 0.1);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-active: rgb(255 255 255 / 0.18);
+  --sidebar-border: rgb(255 255 255 / 0.14);
+  --sidebar-ring: var(--jlk-sky);
+
+  --grid-line: color-mix(in oklab, var(--jlk-light-gray) 70%, transparent);
+  --grid-line-strong: color-mix(in oklab, var(--jlk-gainsboro) 85%, transparent);
+
+  --elev-1: 0 1px 2px 0 rgb(28 37 45 / 0.04), 0 2px 8px -2px rgb(28 37 45 / 0.08);
+  --elev-2: 0 1px 2px 0 rgb(28 37 45 / 0.06), 0 8px 24px -8px rgb(28 37 45 / 0.16);
 }
-[data-sidebar-theme="graphite"] {
-  --sidebar: #18181b;
-  --sidebar-foreground: #fafafa;
-  --sidebar-secondary: #b4b4bb;
-  --sidebar-muted: #a1a1aa;
-  --sidebar-primary: #a5b4fc;
-  --sidebar-primary-foreground: #18181b;
-  --sidebar-accent: #232327;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-active: #2e2e33;
-  --sidebar-border: #33333a;
-  --sidebar-ring: #a5b4fc;
-}
-[data-sidebar-theme="forest"] {
-  --sidebar: #10302b;
-  --sidebar-foreground: #effaf6;
-  --sidebar-secondary: #a9cfc4;
-  --sidebar-muted: #8fbfb2;
-  --sidebar-primary: #6ee7c8;
-  --sidebar-primary-foreground: #10302b;
-  --sidebar-accent: #173d37;
-  --sidebar-accent-foreground: #effaf6;
-  --sidebar-active: #1e4a43;
-  --sidebar-border: #22524a;
-  --sidebar-ring: #6ee7c8;
-}
-[data-sidebar-theme="plum"] {
-  --sidebar: #2a1a3a;
-  --sidebar-foreground: #f8f2ff;
-  --sidebar-secondary: #c7b6db;
-  --sidebar-muted: #b09cc8;
-  --sidebar-primary: #d8b4fe;
-  --sidebar-primary-foreground: #2a1a3a;
-  --sidebar-accent: #352349;
-  --sidebar-accent-foreground: #f8f2ff;
-  --sidebar-active: #422c5a;
-  --sidebar-border: #4a3363;
-  --sidebar-ring: #d8b4fe;
-}
-[data-sidebar-theme="light"] {
-  --sidebar: #ffffff;
-  --sidebar-foreground: #1c252d;
-  --sidebar-secondary: #3f4a56;
-  --sidebar-muted: #5d6977;
-  --sidebar-primary: #2440c2;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1f3f5;
-  --sidebar-accent-foreground: #1c252d;
-  --sidebar-active: #e8edfb;
-  --sidebar-border: #e3e7ec;
-  --sidebar-ring: #2440c2;
+
+.dark {
+  --background: #0b0f17;
+  --foreground: #e6eaf0;
+  --surface: #111722;
+  --surface-raised: #161d2a;
+  --surface-sunken: #0e131c;
+  --card: #111722;
+  --card-foreground: #e6eaf0;
+  --popover: #161d2a;
+  --popover-foreground: #e6eaf0;
+  --primary: #5b76e8;
+  --primary-hover: #7088ee;
+  --primary-soft: color-mix(in oklab, #5b76e8 16%, #111722);
+  --primary-foreground: var(--jlk-white);
+  --secondary: #1a2230;
+  --secondary-foreground: #e6eaf0;
+  --muted: #182030;
+  --muted-foreground: #a3aebe;
+  --subtle-foreground: #8592a6;
+  --accent: color-mix(in oklab, #5b76e8 12%, #111722);
+  --accent-foreground: #e6eaf0;
+  --destructive: #f87171;
+  --border: transparent;
+  --hairline: #1b2331;
+  --input: #2c3748;
+  --ring: #7088ee;
+
+  --ai: var(--jlk-sky);
+  --ai-strong: #a9e2f0;
+  --ai-foreground: var(--jx-ink);
+  --ai-soft: color-mix(in oklab, var(--jlk-sky) 12%, #111722);
+  --live: var(--jlk-sky);
+
+  --tone-positive: color-mix(in oklab, #22c55e 14%, #111722);
+  --tone-positive-foreground: #6ee7a0;
+  --tone-positive-solid: #22c55e;
+  --tone-negative: color-mix(in oklab, #ef4444 15%, #111722);
+  --tone-negative-foreground: #fca5a5;
+  --tone-negative-solid: #ef4444;
+  --tone-caution: color-mix(in oklab, #f59e0b 14%, #111722);
+  --tone-caution-foreground: #fcd34d;
+  --tone-caution-solid: #f59e0b;
+  --tone-info: var(--primary-soft);
+  --tone-info-foreground: #a8b8f5;
+  --tone-info-solid: #5b76e8;
+  --tone-ai: var(--ai-soft);
+  --tone-ai-foreground: #a9e2f0;
+  --tone-ai-solid: var(--jlk-sky);
+
+  --simulated: color-mix(in oklab, var(--jx-violet) 45%, white);
+  --simulated-subtle: color-mix(in oklab, var(--jx-violet) 16%, #111722);
+
+  --highlight: #f59a4f;
+  --highlight-foreground: #1c1006;
+  --highlight-soft: color-mix(in oklab, #f59a4f 16%, #111722);
+  --highlight-ink: #fbbf86;
+
+  --tab: #5b76e8;
+  --tab-ink: #8ea2f0; /* lighter than --tab: #5b76e8 text is under 4.5:1 on the dark card */
+  --tab-soft: color-mix(in oklab, #5b76e8 18%, #111722);
+  --tab-rule: color-mix(in oklab, var(--foreground) 12%, transparent);
+
+  --chart-1: #5b76e8;
+  --chart-2: #2ea3c0;
+  --chart-3: #d9772e;
+  --chart-4: #2bb3a3;
+  --chart-5: #d36a9b;
+  --chart-6: #334155;
+
+  --sidebar: #16257a;
+  --sidebar-foreground: #eef1fc;
+  --sidebar-secondary: rgb(238 241 252 / 0.85);
+  --sidebar-muted: #9aa8e0;
+  --sidebar-primary: var(--jlk-sky);
+  --sidebar-primary-foreground: var(--jlk-slate);
+  --sidebar-accent: rgb(255 255 255 / 0.09);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-active: rgb(255 255 255 / 0.16);
+  --sidebar-border: rgb(255 255 255 / 0.12);
+  --sidebar-ring: var(--jlk-sky);
+
+  --grid-line: color-mix(in oklab, var(--jlk-white) 5%, transparent);
+  --grid-line-strong: color-mix(in oklab, var(--jlk-white) 9%, transparent);
+
+  --elev-1: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 8px -2px rgb(0 0 0 / 0.45);
+  --elev-2: 0 12px 32px -12px rgb(0 0 0 / 0.6);
 }

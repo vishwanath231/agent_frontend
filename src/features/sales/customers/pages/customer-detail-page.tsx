@@ -43,7 +43,7 @@ export function CustomerDetailPage() {
         meta={
           <>
             <span className="tabular">{c.id}</span>
-            {c.gstin && <span className="font-mono text-[12px]">GSTIN {c.gstin}</span>}
+            {c.gstin && <span className="font-mono text-[0.75rem]">GSTIN {c.gstin}</span>}
             {c.credit_hold ? <Pill tone="danger">Credit hold{c.credit_override_until ? ` · override until ${formatDate(c.credit_override_until)}` : ""}</Pill> : <Pill tone="success">No credit hold</Pill>}
             <SimulatedBadge mode={c.data_mode} />
           </>
@@ -57,7 +57,7 @@ export function CustomerDetailPage() {
         {"outstanding_ar" in c && c.outstanding_ar != null ? (
           <MetricCard label="Outstanding AR (internal)" value={formatInr(c.outstanding_ar, 0)} context="Never shared externally" />
         ) : (
-          <MetricCard label="Payment terms" value={<span className="text-[18px]">{c.payment_terms}</span>} />
+          <MetricCard label="Payment terms" value={<span className="text-[1.125rem]">{c.payment_terms}</span>} />
         )}
       </div>
       <Tabs value={tab} onValueChange={setTab}>

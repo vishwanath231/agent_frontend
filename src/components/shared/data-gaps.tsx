@@ -26,7 +26,7 @@ export function DataGaps({
   return (
     <div className={cn("grid gap-2", className)} role="status">
       {missing.length > 0 && (
-        <div className="flex gap-2.5 rounded-md border border-warning/25 bg-warning-subtle px-3 py-2.5 text-[13px]">
+        <div className="flex gap-2.5 rounded-md border border-warning/25 bg-warning-subtle px-3 py-2.5 text-[0.8125rem]">
           <CircleHelp aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           <div>
             <div className="font-medium text-warning">
@@ -38,7 +38,7 @@ export function DataGaps({
         </div>
       )}
       {conflicts.length > 0 && (
-        <div className="flex gap-2.5 rounded-md border border-danger/20 bg-danger-subtle px-3 py-2.5 text-[13px]">
+        <div className="flex gap-2.5 rounded-md border border-danger/20 bg-danger-subtle px-3 py-2.5 text-[0.8125rem]">
           <GitPullRequestArrow aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
           <div>
             <div className="font-medium text-danger">Conflicting values ({conflicts.length})</div>
@@ -57,7 +57,7 @@ export function DataGaps({
 export function InlineWarning({ children, tone = "warning", className }: { children: React.ReactNode; tone?: "warning" | "danger" | "info"; className?: string }) {
   const cls = tone === "danger" ? "border-danger/20 bg-danger-subtle text-danger" : tone === "info" ? "border-info/20 bg-info-subtle text-info" : "border-warning/25 bg-warning-subtle text-warning";
   return (
-    <div className={cn("flex gap-2.5 rounded-md border px-3 py-2.5 text-[13px]", cls, className)} role="status">
+    <div className={cn("flex gap-2.5 rounded-md border border-hairline px-3 py-2.5 text-[0.8125rem]", cls, className)} role="status">
       <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div className="text-foreground">{children}</div>
     </div>

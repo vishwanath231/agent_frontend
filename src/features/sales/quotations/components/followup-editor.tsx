@@ -60,7 +60,7 @@ export function FollowupEditor({ f, readOnly }: { f: Followup; readOnly: boolean
               </li>
             ))}
           </ol>
-        ) : <p className="text-[13px] text-muted-foreground">No thread messages found.</p>}
+        ) : <p className="text-[0.8125rem] text-muted-foreground">No thread messages found.</p>}
       </Panel>
       <Panel
         title={`${humanize(f.kind)} · ${f.quotation_id} v${f.quotation_version}`}

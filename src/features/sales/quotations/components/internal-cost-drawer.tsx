@@ -16,7 +16,7 @@ export function InternalCostDrawer({ q }: { q: Quotation }) {
   if (!internal) return null;
   const lines = Object.entries(internal.lines ?? {});
   return (
-    <Collapsible defaultOpen className="rounded-lg border border-border bg-card">
+    <Collapsible defaultOpen className="rounded-lg border bg-card shadow-panel">
       <CollapsibleTrigger className="group flex w-full items-center gap-2 px-4 py-3 text-left">
         <Lock aria-hidden className="size-4 text-subtle-foreground" />
         <span className="text-panel">Internal: cost and margin</span>
@@ -25,15 +25,15 @@ export function InternalCostDrawer({ q }: { q: Quotation }) {
       </CollapsibleTrigger>
       <CollapsibleContent className="border-t">
         <div className="grid gap-4 p-4">
-          <dl className="grid grid-cols-2 gap-4 text-[13px] md:grid-cols-4">
-            <div><dt className="text-muted-foreground">Cost total</dt><dd className="text-[18px] font-semibold tabular">{formatInr(internal.cost_total)}</dd></div>
-            <div><dt className="text-muted-foreground">Margin</dt><dd className="text-[18px] font-semibold tabular">{internal.margin_pct != null ? `${internal.margin_pct}%` : "—"}</dd></div>
+          <dl className="grid grid-cols-2 gap-4 text-[0.8125rem] md:grid-cols-4">
+            <div><dt className="text-muted-foreground">Cost total</dt><dd className="text-[1.125rem] font-semibold tabular">{formatInr(internal.cost_total)}</dd></div>
+            <div><dt className="text-muted-foreground">Margin</dt><dd className="text-[1.125rem] font-semibold tabular">{internal.margin_pct != null ? `${internal.margin_pct}%` : "—"}</dd></div>
             <div><dt className="text-muted-foreground">Material risk</dt><dd>{internal.material_risk?.length ? `${internal.material_risk.length} item(s)` : "None reported"}</dd></div>
             <div><dt className="text-muted-foreground">Peer sources</dt><dd className="flex flex-wrap gap-1">{(internal.peer_sources ?? []).map((p, i) => <span key={i} className="inline-flex items-center gap-1">{p.kind} L{p.line}<SimulatedBadge mode={p.data_mode} /></span>)}</dd></div>
           </dl>
           {lines.map(([lineNo, l]) => (
             <div key={lineNo}>
-              <div className="mb-1.5 flex flex-wrap items-center gap-3 text-[13px]">
+              <div className="mb-1.5 flex flex-wrap items-center gap-3 text-[0.8125rem]">
                 <span className="font-medium">Line {lineNo}</span>
                 <span className="text-muted-foreground">Unit cost {formatUnitPrice(l.unit_cost)}</span>
                 <span className="text-muted-foreground">Suggested {formatUnitPrice(l.suggested_price)}</span>
@@ -41,7 +41,7 @@ export function InternalCostDrawer({ q }: { q: Quotation }) {
                 {l.cost_sheet_id && <span className="text-muted-foreground">Cost sheet <RecordLink id={l.cost_sheet_id} /></span>}
               </div>
               {!!l.cost_lines?.length && (
-                <div className="overflow-x-auto rounded-md border">
+                <div className="overflow-x-auto rounded-md border border-hairline">
                   <Table>
                     <TableHeader><TableRow><TableHead>Component</TableHead><TableHead className="text-right">Qty</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead><TableHead>Rate source</TableHead></TableRow></TableHeader>
                     <TableBody>

@@ -17,13 +17,13 @@ export function healthLabel(s: HealthStatus | string): [string, Tone] {
 /** Component health exactly as the API observed it. Anything it cannot observe says so, with the reason. */
 export function HealthList({ items }: { items: HealthItem[] }) {
   return (
-    <ul className="divide-y divide-border" aria-label="Component health">
+    <ul className="divide-y divide-hairline" aria-label="Component health">
       {items.map((h) => {
         const [label, tone] = healthLabel(h.status);
         return (
           <li key={h.key} className="flex items-start justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <div className="text-[13px] font-medium">{h.label}</div>
+              <div className="text-[0.8125rem] font-medium">{h.label}</div>
               <div className="text-support text-muted-foreground">
                 {h.detail}
                 {h.reason && <> · {h.reason}</>}

@@ -22,7 +22,7 @@ export function CustomersPage() {
       { accessorKey: "id", header: ({ column }) => <SortableHeader column={column} title="Customer ID" />, cell: ({ getValue }) => <span className="font-medium tabular">{String(getValue())}</span>, meta: { label: "ID" } },
       { accessorKey: "name", header: ({ column }) => <SortableHeader column={column} title="Name" />, cell: ({ row }) => <span className="flex items-center gap-2">{row.original.name}<SimulatedBadge mode={row.original.data_mode} /></span>, meta: { label: "Name" } },
       { accessorKey: "city", header: "City", meta: { label: "City" } },
-      { accessorKey: "gstin", header: "GSTIN", cell: ({ getValue }) => <span className="font-mono text-[12px]">{(getValue() as string) ?? "—"}</span>, meta: { label: "GSTIN" } },
+      { accessorKey: "gstin", header: "GSTIN", cell: ({ getValue }) => <span className="font-mono text-[0.75rem]">{(getValue() as string) ?? "—"}</span>, meta: { label: "GSTIN" } },
       { accessorKey: "segment", header: "Segment", meta: { label: "Segment" } },
       { accessorKey: "payment_terms", header: "Payment terms", meta: { label: "Payment terms" } },
       { accessorKey: "owner_user_id", header: "Owner", meta: { label: "Owner" } },

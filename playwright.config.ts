@@ -5,6 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 //  - "live": the console against a real agent-backend (dev/demo only). Opt-in: E2E_LIVE=1 and E2E_PASSWORD
 //    (the demo password, from your environment — never committed). Creates records in that database.
 const MOCK_URL = process.env.E2E_MOCK_URL ?? "http://localhost:5174";
+// The mock server the suite starts (when none answers at MOCK_URL) listens on MOCK_URL's own port, so E2E_MOCK_URL alone
+// moves the whole suite to another port (e.g. when 5174 is taken by another dev server).
+const MOCK_PORT = new URL(MOCK_URL).port || "5174";
 // E2E_CHANNEL=chrome|msedge uses an installed browser instead of `npx playwright install chromium`.
 const channel = process.env.E2E_CHANNEL || undefined;
 const LIVE_URL = process.env.E2E_BASE_URL ?? "http://localhost:5173";
@@ -23,5 +26,5 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_LIVE
     ? undefined
-    : { command: "npx vite --mode mock --port 5174 --strictPort", url: MOCK_URL, reuseExistingServer: true, timeout: 120_000 },
+    : { command: `npx vite --mode mock --port ${MOCK_PORT} --strictPort`, url: MOCK_URL, reuseExistingServer: true, timeout: 120_000 },
 });

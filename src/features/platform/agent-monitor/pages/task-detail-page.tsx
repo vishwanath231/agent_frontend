@@ -41,7 +41,7 @@ function TaskView({ t }: { t: TaskDetail }) {
       <PageHeader
         title={t.id}
         screenId="UI-PL-04"
-        meta={<><StatusBadge status={t.status} /><span>{agentName(t.agent_id)}</span><code className="text-[12px]">{t.capability}</code>{r?.data_mode === "simulated" && <SimulatedBadge />}</>}
+        meta={<><StatusBadge status={t.status} /><span>{agentName(t.agent_id)}</span><code className="text-[0.75rem]">{t.capability}</code>{r?.data_mode === "simulated" && <SimulatedBadge />}</>}
         actions={t.trace_id && <Button variant="outline" asChild><Link to={`/platform/agents/traces/${t.trace_id}`}><Network aria-hidden /> Trace</Link></Button>}
       />
       {ACTIVE.has(t.status) && <ProcessingIndicator className="mb-4" status={t.status} step={t.workflow_step} since={t.started_at ?? t.created_at} attempts={t.attempts} maxAttempts={t.max_attempts} />}
@@ -50,8 +50,8 @@ function TaskView({ t }: { t: TaskDetail }) {
           {r && (
             <Panel title="Result" actions={r.confidence != null ? <ConfidenceIndicator value={r.confidence} /> : undefined}>
               <div className="grid gap-3">
-                {r.status && <div className="flex items-center gap-2 text-[13px]"><span className="text-muted-foreground">Envelope status</span><StatusBadge status={r.status} /></div>}
-                {r.summary && <p className="text-[13px]">{r.summary}</p>}
+                {r.status && <div className="flex items-center gap-2 text-[0.8125rem]"><span className="text-muted-foreground">Envelope status</span><StatusBadge status={r.status} /></div>}
+                {r.summary && <p className="text-[0.8125rem]">{r.summary}</p>}
                 <DataGaps missing={r.missing_fields ?? []} />
                 {r.data != null && <JsonView value={r.data} maxHeight="28rem" />}
               </div>
@@ -62,13 +62,13 @@ function TaskView({ t }: { t: TaskDetail }) {
             <TabsList><TabsTrigger value="llm">LLM runs ({t.llm_runs.length})</TabsTrigger><TabsTrigger value="tools">Tool calls ({t.tool_calls.length})</TabsTrigger><TabsTrigger value="input">Input</TabsTrigger></TabsList>
             <TabsContent value="llm">
               <SimpleTable head={["Purpose", "Model", "Tokens in / out", "Cost", "Latency", "Status", "At"]} align={[0, 0, 1, 1, 1, 0, 0]}
-                rows={t.llm_runs.map((l) => [l.purpose, <span>{l.provider} · <code className="text-[12px]">{l.model}</code></span>, `${formatNumber(l.input_tokens)} / ${formatNumber(l.output_tokens)}`, formatInr(l.cost_inr), formatDuration(l.latency_ms), <span className="grid gap-0.5"><StatusBadge status={l.status} />{l.error && <span className="text-support text-danger">{l.error}</span>}</span>, formatDateTimeShort(l.created_at)])}
+                rows={t.llm_runs.map((l) => [l.purpose, <span>{l.provider} · <code className="text-[0.75rem]">{l.model}</code></span>, `${formatNumber(l.input_tokens)} / ${formatNumber(l.output_tokens)}`, formatInr(l.cost_inr), formatDuration(l.latency_ms), <span className="grid gap-0.5"><StatusBadge status={l.status} />{l.error && <span className="text-support text-danger">{l.error}</span>}</span>, formatDateTimeShort(l.created_at)])}
                 empty="No LLM calls for this task." />
               <p className="mt-2 text-support text-muted-foreground">Prompts and completions are not exposed to the console; only the prompt hash and usage are recorded.</p>
             </TabsContent>
             <TabsContent value="tools">
               <SimpleTable head={["Tool", "Status", "Attempts", "Latency", "Input digest", "At"]} align={[0, 0, 1, 1, 0, 0]}
-                rows={t.tool_calls.map((c) => [<span><code className="text-[12px]">{c.tool_id}</code> {c.tool_name}</span>, <span className="grid gap-0.5"><StatusBadge status={c.status} />{c.error_code && <span className="text-support text-danger">{c.error_code}</span>}</span>, c.attempts, formatDuration(c.latency_ms), <code className="text-[11px] text-muted-foreground">{c.input_digest?.slice(0, 16) ?? "—"}</code>, formatDateTimeShort(c.created_at)])}
+                rows={t.tool_calls.map((c) => [<span><code className="text-[0.75rem]">{c.tool_id}</code> {c.tool_name}</span>, <span className="grid gap-0.5"><StatusBadge status={c.status} />{c.error_code && <span className="text-support text-danger">{c.error_code}</span>}</span>, c.attempts, formatDuration(c.latency_ms), <code className="text-[0.6875rem] text-muted-foreground">{c.input_digest?.slice(0, 16) ?? "—"}</code>, formatDateTimeShort(c.created_at)])}
                 empty="No tool calls for this task." />
             </TabsContent>
             <TabsContent value="input"><JsonView value={t.input ?? {}} maxHeight="32rem" /></TabsContent>
@@ -78,7 +78,7 @@ function TaskView({ t }: { t: TaskDetail }) {
           <Panel title="Execution">
             <KeyValueList items={[
               ["Agent", agentName(t.agent_id)],
-              ["Capability", <code className="text-[12px]">{t.capability}</code>],
+              ["Capability", <code className="text-[0.75rem]">{t.capability}</code>],
               ["Priority", t.priority],
               ["Attempts", `${t.attempts} of ${t.max_attempts}`],
               ["Requested by", agentName(t.requested_by)],
@@ -92,7 +92,7 @@ function TaskView({ t }: { t: TaskDetail }) {
               ["Deadline", formatDateTime(t.deadline_at)],
               ["Retry not before", formatDateTime(t.not_before)],
               ["Lease", t.lease_owner ? `${t.lease_owner} until ${formatDateTimeShort(t.lease_expires_at)}` : "—"],
-              ["Idempotency key", t.idempotency_key ? <code className="break-all text-[11px]">{t.idempotency_key}</code> : "—"],
+              ["Idempotency key", t.idempotency_key ? <code className="break-all text-[0.6875rem]">{t.idempotency_key}</code> : "—"],
             ]} />
           </Panel>
           {r?.data_mode === "simulated" && <Pill tone="simulated">Result produced from simulated or fixture data</Pill>}

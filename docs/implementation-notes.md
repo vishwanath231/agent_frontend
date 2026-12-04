@@ -11,7 +11,7 @@ as listed below.
 | React 18 | React 19 (already in the repository) | Downgrading gains nothing and conflicts with the installed shadcn/radix versions |
 | Separate approval screen for every action | One approval detail (UI-PL-03) with action-specific panels (e.g. UI-PR-11 for AP-PO-ISSUE) | P-04 defines one ten-section package for every action |
 | UI-SA-07 as a panel | UI-SA-07 is a page (`/sales/inventory`) and also a section of the enquiry 360 | Easier to reach from navigation and search |
-| Product brand | Placeholder "Agent Console" / workspace "Plant P1 · Hosur" (`VITE_WORKSPACE_NAME`) | No brand is defined in the specification |
+| Product brand | "OrderPilot", tagline "Sales & procurement agents" (`src/app/config/env.ts`, mark in `brand-mark.tsx` and `public/favicon.svg`); optional site label via `VITE_WORKSPACE_NAME`, empty by default | No brand is defined in the specification |
 | Export to XLSX/PDF | CSV export of the rows the API returned | No export endpoint exists, and the browser must not build business documents |
 
 ## Backend gaps (the UI shows the state honestly and offers no fake action)

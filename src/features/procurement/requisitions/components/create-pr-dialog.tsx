@@ -46,7 +46,7 @@ export function CreatePrDialog({ open, onOpenChange, preset }: { open: boolean; 
   });
   return (
     <Dialog open={open} onOpenChange={(o) => !m.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-[540px]">
+      <DialogContent className="sm:max-w-[33.75rem]">
         <DialogHeader>
           <DialogTitle>New purchase requisition</DialogTitle>
           <DialogDescription>The procurement assistant checks the request, rounds the quantity up to the supplier's minimum order and pack size, and prepares RFQs. You will see it in the list once validated.</DialogDescription>
@@ -60,7 +60,7 @@ export function CreatePrDialog({ open, onOpenChange, preset }: { open: boolean; 
                 <FormMessage />
               </FormItem>
             )} />
-            <div className="grid grid-cols-[1fr_120px] gap-4">
+            <div className="grid grid-cols-[1fr_7.5rem] gap-4">
               <FormField control={form.control} name="qty" render={({ field }) => (
                 <FormItem><FormLabel>Quantity</FormLabel><FormControl><Input inputMode="decimal" className="text-right tabular" {...field} /></FormControl><FormMessage /></FormItem>
               )} />

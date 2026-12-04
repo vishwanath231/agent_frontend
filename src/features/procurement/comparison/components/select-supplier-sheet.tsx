@@ -30,7 +30,7 @@ const ERR: Record<string, string> = {
 export function SelectSupplierSheet({ c, open, onOpenChange }: { c: Comparison; open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-[480px] gap-0 p-0 sm:max-w-[480px]" data-screen-id="UI-PR-09">
+      <SheetContent className="w-[30rem] gap-0 p-0 sm:max-w-[30rem]" data-screen-id="UI-PR-09">
         <SheetHeader className="border-b px-5 py-4">
           <SheetTitle>Select supplier · {c.id}</SheetTitle>
           <SheetDescription>Selecting raises an AP-SUP-SELECT approval. A non-eligible supplier needs band B3.</SheetDescription>
@@ -113,7 +113,7 @@ function SelectionForm({ c }: { c: Comparison }) {
 function Choice({ r, checked, onSelect }: { r: ComparisonRow; checked: boolean; onSelect: () => void }) {
   return (
     <button type="button" role="radio" aria-checked={checked} onClick={onSelect}
-      className={cn("flex w-full items-start gap-3 rounded-md border px-3 py-2.5 text-left text-[13px] transition-colors hover:bg-surface-hover", checked && "border-primary bg-primary-subtle/60")}>
+      className={cn("flex w-full items-start gap-3 rounded-md border border-hairline px-3 py-2.5 text-left text-[0.8125rem] transition-colors hover:bg-surface-hover", checked && "border-primary bg-primary-subtle/60")}>
       <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong", checked && "border-primary")}>{checked && <CheckCircle2 aria-hidden className="size-4 text-primary" />}</span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5"><span className="font-medium">{r.columns.supplier ?? r.supplier_id}</span>{r.recommended && <Pill tone="brand">Recommended</Pill>}{!r.eligible && <Pill tone="danger">Not eligible</Pill>}</span>

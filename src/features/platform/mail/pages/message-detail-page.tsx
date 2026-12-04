@@ -28,7 +28,7 @@ export function MessageDetailPage() {
         <Panel title="Headers">
           <KeyValueList items={[
             ["Mailbox", humanize(m.mailbox)], ["Direction", m.direction === "in" ? "Received" : "Sent"], ["From", m.from_addr], ["To", m.to_addrs.join(", ") || "—"], ["Cc", m.cc_addrs.join(", ") || "—"],
-            ["Received", formatDateTime(m.received_at)], ["Provider id", <code className="break-all text-[11px]">{m.provider_message_id}</code>], ["In reply to", m.in_reply_to ? <code className="break-all text-[11px]">{m.in_reply_to}</code> : "—"],
+            ["Received", formatDateTime(m.received_at)], ["Provider id", <code className="break-all text-[0.6875rem]">{m.provider_message_id}</code>], ["In reply to", m.in_reply_to ? <code className="break-all text-[0.6875rem]">{m.in_reply_to}</code> : "—"],
             ["Party", m.party_id ? <span>{m.party_type} <RecordLink id={m.party_id} /></span> : "Unknown"], ["Linked to", m.linked_entity_id ? <span>{m.linked_entity_type} <RecordLink id={m.linked_entity_id} /></span> : "—"],
             ["Processed", m.processed ? "Yes" : "Not yet"], ["Source", humanize(m.source)],
           ]} />

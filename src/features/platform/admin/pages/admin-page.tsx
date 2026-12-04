@@ -63,7 +63,7 @@ function ControlsTab() {
     <div className="grid gap-4 xl:grid-cols-2">
       <Panel title="Emergency stop" description="Halts every agent task claim and every outgoing send immediately. Use it when something is going wrong.">
         <div className="grid gap-3">
-          <div className="flex items-center gap-2 text-[13px]">Status {active ? <Pill tone="danger">Active: agents halted</Pill> : <Pill tone="success">Released: agents running</Pill>}</div>
+          <div className="flex items-center gap-2 text-[0.8125rem]">Status {active ? <Pill tone="danger">Active: agents halted</Pill> : <Pill tone="success">Released: agents running</Pill>}</div>
           {can("emergency_stop") ? (
             <Button variant={active ? "outline" : "destructive"} className="justify-self-start" onClick={() => setOpen(true)}>
               {active ? <><Play aria-hidden /> Release emergency stop</> : <><OctagonX aria-hidden /> Activate emergency stop</>}
@@ -73,7 +73,7 @@ function ControlsTab() {
       </Panel>
       <Panel title="Environment" description="As reported by the server.">
         {sys.data ? (
-          <dl className="grid grid-cols-[160px_1fr] gap-y-2 text-[13px]">
+          <dl className="grid grid-cols-[10rem_1fr] gap-y-2 text-[0.8125rem]">
             <dt className="text-muted-foreground">Environment</dt><dd>{sys.data.env}</dd>
             <dt className="text-muted-foreground">Mail</dt><dd>{sys.data.mail_mode === "simulator" ? <Pill tone="simulated">Simulator: nothing leaves the system</Pill> : <Pill tone="warning">{sys.data.mail_mode === "outlook" ? "Outlook" : "SMTP"}: real email</Pill>}</dd>
             <dt className="text-muted-foreground">LLM provider</dt><dd>{sys.data.llm_provider}</dd>
@@ -145,7 +145,7 @@ function UsersTab() {
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   return (
     <div className="grid gap-2">
-      <SimpleTable head={["User", "Name", "Roles"]} rows={q.data.items.map((x) => [<code className="text-[12px]">{x.id}</code>, x.name, <span className="flex flex-wrap gap-1">{x.roles.map((r) => <StatusBadge key={r} status={r} icon={false} tone="neutral" />)}</span>])} empty="No users." />
+      <SimpleTable head={["User", "Name", "Roles"]} rows={q.data.items.map((x) => [<code className="text-[0.75rem]">{x.id}</code>, x.name, <span className="flex flex-wrap gap-1">{x.roles.map((r) => <StatusBadge key={r} status={r} icon={false} tone="neutral" />)}</span>])} empty="No users." />
       <p className="text-support text-muted-foreground">Read only. Users and roles are managed in the backend; the API offers no user administration.</p>
     </div>
   );

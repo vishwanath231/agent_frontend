@@ -14,7 +14,7 @@ export function AppLoader({ message = "Checking your session" }: { message?: str
           <BrandMark className="size-8" />
         </div>
         <div className="text-center">
-          <div className="text-[14px] font-semibold text-foreground">{APP_NAME}</div>
+          <div className="text-[0.875rem] font-semibold text-foreground">{APP_NAME}</div>
           <div role="status" className="mt-1 text-support text-muted-foreground loader-pulse">
             {message}…
           </div>

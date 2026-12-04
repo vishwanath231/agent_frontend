@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
+import { tabsListVariants, tabsTriggerClass } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 export interface ViewDef<V extends string = string> {
@@ -36,11 +37,12 @@ export function useView<V extends string>(views: readonly ViewDef<V>[], key = "v
 
 /**
  * Saved views of one work queue (e.g. Quotations: Draft · Awaiting approval · …). Buttons with aria-pressed rather than a
- * tablist: a view filters the same table, it does not switch panels.
+ * tablist: a view filters the same table, it does not switch panels. Styled exactly like the tab strip (`ui/tabs`): the
+ * current button carries `data-state="active"` for the shared classes.
  */
 export function ViewTabs<V extends string>({ views, value, onChange, label, className }: { views: readonly ViewDef<V>[]; value: V; onChange: (v: V) => void; label: string; className?: string }) {
   return (
-    <div role="group" aria-label={label} className={cn("mb-4 flex flex-wrap items-end gap-1 border-b", className)}>
+    <div role="group" aria-label={label} className={cn(tabsListVariants(), "mb-4", className)}>
       {views.map((v) => {
         const on = v.value === value;
         return (
@@ -48,13 +50,11 @@ export function ViewTabs<V extends string>({ views, value, onChange, label, clas
             key={v.value}
             type="button"
             aria-pressed={on}
+            data-state={on ? "active" : "inactive"}
             title={v.description}
             data-screen-id={v.screenId}
             onClick={() => onChange(v.value)}
-            className={cn(
-              "-mb-px inline-flex h-9 items-center border-b-2 px-3 text-[13px] font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-t-md",
-              on ? "border-primary text-foreground" : "border-transparent text-subtle-foreground hover:border-border-strong hover:text-foreground",
-            )}
+            className={tabsTriggerClass}
           >
             {v.label}
           </button>

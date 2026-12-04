@@ -15,18 +15,18 @@ export function AuthorisationRecordPanel({ data, isLoading, error }: { data?: Se
   return (
     <Panel title="Authorisation record" description="Approvals of each message version, send attempts and history (read-only)">
       {isLoading ? <DetailSkeleton /> : error ? <ErrorState error={error} compact /> : !data ? null : (
-        <div className="grid gap-4 text-[13px]">
+        <div className="grid gap-4 text-[0.8125rem]">
           <section aria-label="Approvals">
             <h3 className="mb-1.5 font-medium">Approvals</h3>
             {data.approvals.length === 0 ? <p className="text-muted-foreground">No approval requested yet.</p> : (
               <ul className="grid gap-2">
                 {data.approvals.map((a) => (
-                  <li key={a.approval_id} className="rounded-md border px-3 py-2">
+                  <li key={a.approval_id} className="rounded-md border border-hairline px-3 py-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link to={`/platform/approvals/${a.approval_id}`} className="font-medium text-primary tabular hover:underline">{a.approval_id}</Link>
                       <StatusBadge status={a.status} />
                       <span className="text-muted-foreground">message version {a.content_version}</span>
-                      <span className="ml-auto font-mono text-[11px] text-subtle-foreground" title={a.content_hash}>{a.content_hash.slice(0, 12)}…</span>
+                      <span className="ml-auto font-mono text-[0.6875rem] text-subtle-foreground" title={a.content_hash}>{a.content_hash.slice(0, 12)}…</span>
                     </div>
                     <ul className="mt-1 grid gap-0.5 text-support text-subtle-foreground">
                       {a.decisions.map((d, i) => (

@@ -27,7 +27,7 @@ export function PoliciesTab() {
   const { can } = useAuth();
   const q = usePolicies();
   const [sub, setSub] = useState<Sub>("approvals");
-  if (!can("policies.read")) return <p className="text-[13px] text-muted-foreground">You do not have permission to read policies.</p>;
+  if (!can("policies.read")) return <p className="text-[0.8125rem] text-muted-foreground">You do not have permission to read policies.</p>;
   if (q.isLoading) return <TableSkeleton rows={6} columns={2} withToolbar={false} />;
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const p = q.data;
@@ -194,13 +194,13 @@ const stagesText = (s: unknown) => (Array.isArray(s) ? (s as Stages).map((st) =>
 function MatrixView({ value }: { value: Record<string, unknown> }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[13px]">
+      <table className="w-full text-[0.8125rem]">
         <caption className="sr-only">Approvers per action and band</caption>
         <thead><tr className="text-left text-muted-foreground"><th className="py-1 pr-3 font-medium">Action</th><th className="py-1 pr-3 font-medium">B1</th><th className="py-1 pr-3 font-medium">B2</th><th className="py-1 pr-3 font-medium">B3</th><th className="py-1 font-medium">Requester may approve</th></tr></thead>
-        <tbody className="divide-y">
+        <tbody className="divide-y divide-hairline">
           {Object.entries(value).map(([action, row]) => {
             const r = row as Record<string, unknown>;
-            return <tr key={action}><td className="py-1.5 pr-3 font-mono text-[12px]">{action}</td><td className="pr-3">{stagesText(r.B1)}</td><td className="pr-3">{stagesText(r.B2)}</td><td className="pr-3">{stagesText(r.B3)}</td><td>{r.requester_may_approve === true ? "Yes" : "No"}</td></tr>;
+            return <tr key={action}><td className="py-1.5 pr-3 font-mono text-[0.75rem]">{action}</td><td className="pr-3">{stagesText(r.B1)}</td><td className="pr-3">{stagesText(r.B2)}</td><td className="pr-3">{stagesText(r.B3)}</td><td>{r.requester_may_approve === true ? "Yes" : "No"}</td></tr>;
           })}
         </tbody>
       </table>
@@ -210,10 +210,10 @@ function MatrixView({ value }: { value: Record<string, unknown> }) {
 
 function CommunicationView({ value }: { value: Record<string, unknown> }) {
   return (
-    <ul className="grid gap-1 text-[13px]">
+    <ul className="grid gap-1 text-[0.8125rem]">
       {Object.entries(value).map(([action, row]) => {
         const r = row as { roles?: Stages; requester_may_approve?: boolean };
-        return <li key={action}><span className="font-mono text-[12px]">{action}</span>: {stagesText(r.roles)}{r.requester_may_approve ? " (requester may approve)" : " (never the requester or editor)"}</li>;
+        return <li key={action}><span className="font-mono text-[0.75rem]">{action}</span>: {stagesText(r.roles)}{r.requester_may_approve ? " (requester may approve)" : " (never the requester or editor)"}</li>;
       })}
     </ul>
   );
@@ -224,11 +224,11 @@ function HistoryPanel({ policies }: { policies: Policies }) {
   const [key, setKey] = useState(keys[0] ?? null);
   const q = usePolicyVersions(key);
   return (
-    <div className="grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <Panel flush title="Policy">
-        <ul className="divide-y" aria-label="Policies">
+        <ul className="divide-y divide-hairline" aria-label="Policies">
           {keys.map((k) => (
-            <li key={k}><button type="button" aria-current={k === key ? "true" : undefined} onClick={() => setKey(k)} className={`w-full px-4 py-2 text-left font-mono text-[12px] hover:bg-surface-hover ${k === key ? "bg-primary-subtle/60" : ""}`}>{k}</button></li>
+            <li key={k}><button type="button" aria-current={k === key ? "true" : undefined} onClick={() => setKey(k)} className={`w-full px-4 py-2 text-left font-mono text-[0.75rem] hover:bg-surface-hover ${k === key ? "bg-primary-subtle/60" : ""}`}>{k}</button></li>
           ))}
         </ul>
       </Panel>
@@ -236,7 +236,7 @@ function HistoryPanel({ policies }: { policies: Policies }) {
         {q.isLoading ? <TableSkeleton rows={3} columns={3} withToolbar={false} /> : q.error ? <ErrorState error={q.error} compact /> : !q.data?.items.length ? <EmptyState title="No versions" /> : (
           <ol className="grid gap-3" aria-label="Versions">
             {q.data.items.map((v) => (
-              <li key={v.version} className="rounded-md border px-3 py-2 text-[13px]">
+              <li key={v.version} className="rounded-md border border-hairline px-3 py-2 text-[0.8125rem]">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">Version {v.version}</span>
                   <StatusBadge status={v.state} />

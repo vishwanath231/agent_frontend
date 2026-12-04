@@ -1,7 +1,7 @@
 // WCAG 2.1 AA checks with axe-core on the main screens, signed in as the role that uses each one.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { login, USERS } from "./helpers";
+import { login, settled, USERS } from "./helpers";
 
 // Stage 3: one entry per consolidated screen and per view / tab that now hosts a documented screen id.
 const SCREENS: [string, string, string][] = [
@@ -57,6 +57,7 @@ test("login page has no WCAG A/AA violations", async ({ page }) => {
   await page.goto("/login");
   await page.evaluate(() => sessionStorage.removeItem("mock.session"));
   await page.goto("/login");
+  await settled(page);
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
 });
@@ -67,6 +68,7 @@ for (const [user, path, id] of SCREENS) {
     await page.goto(path);
     await expect(page.locator("[data-slot=skeleton]")).toHaveCount(0, { timeout: 15_000 });
     await page.waitForLoadState("networkidle");
+    await settled(page); // the page fades in (160 ms); measure contrast on the final state
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.help} [${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}]`)).toEqual([]);
   });

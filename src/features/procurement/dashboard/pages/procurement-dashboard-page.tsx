@@ -66,7 +66,7 @@ export function ProcurementDashboardPage() {
   const columns = useMemo<ColumnDef<Attention, unknown>[]>(() => [
     { accessorKey: "kind", header: "Type" },
     { accessorKey: "ref", header: "Reference", cell: ({ getValue }) => <RecordLink id={getValue() as string} /> },
-    { accessorKey: "reason", header: "Why it needs attention", cell: ({ getValue }) => <span className="block max-w-[420px] truncate">{String(getValue())}</span> },
+    { accessorKey: "reason", header: "Why it needs attention", cell: ({ getValue }) => <span className="block max-w-[26.25rem] truncate">{String(getValue())}</span> },
     { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
     { accessorKey: "at", header: "Age", cell: ({ getValue }) => <span className="tabular text-muted-foreground">{formatAge(getValue() as string)}</span>, meta: { align: "right" } },
   ], []);
@@ -86,7 +86,7 @@ export function ProcurementDashboardPage() {
         title="Procurement overview"
         screenId="UI-PR-01"
         description="What must be bought, what is waiting on suppliers and what is late."
-        meta={<><span>{user?.roles.map(roleLabel).join(", ")}</span><span aria-hidden>·</span><span>{WORKSPACE_NAME}</span><span aria-hidden>·</span><AsOfTimestamp at={summary.data?.as_of ?? pending.data?.as_of ?? null} /></>}
+        meta={<><span>{user?.roles.map(roleLabel).join(", ")}</span><span aria-hidden>·</span>{WORKSPACE_NAME && <><span>{WORKSPACE_NAME}</span><span aria-hidden>·</span></>}<AsOfTimestamp at={summary.data?.as_of ?? pending.data?.as_of ?? null} /></>}
         actions={
           <>
             <Button variant="outline" onClick={refetchAll}><RotateCw aria-hidden /> Refresh</Button>
@@ -115,7 +115,7 @@ export function ProcurementDashboardPage() {
           </Panel>
           <Panel title="Expected deliveries · next 14 days" flush>
             {deliveries.isLoading ? <div className="p-4"><ChartSkeleton height={120} /></div> : next14.length ? (
-              <ul className="divide-y text-[13px]">
+              <ul className="divide-y divide-hairline text-[0.8125rem]">
                 {next14.slice(0, 8).map((d) => (
                   <li key={d.po_id} className="flex items-center gap-3 px-4 py-2">
                     <span className="w-20 tabular text-subtle-foreground">{formatDate(d.eta)}</span>
@@ -125,11 +125,11 @@ export function ProcurementDashboardPage() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">No deliveries expected in the next 14 days.</p>}
+            ) : <p className="px-4 py-6 text-center text-[0.8125rem] text-muted-foreground">No deliveries expected in the next 14 days.</p>}
           </Panel>
           {pending.data && pending.data.pos_open.length > 0 && (
             <Panel title="Open PO value" description="Server totals per open PO">
-              <ul className="grid gap-1 text-[13px]">
+              <ul className="grid gap-1 text-[0.8125rem]">
                 {pending.data.pos_open.slice(0, 6).map((p) => <li key={p.po_id} className="flex justify-between gap-2"><RecordLink id={p.po_id} /><span className="tabular">{formatInr(p.grand_total)}</span></li>)}
               </ul>
             </Panel>

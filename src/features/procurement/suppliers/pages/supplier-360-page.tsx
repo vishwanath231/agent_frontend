@@ -34,7 +34,7 @@ export function Supplier360Page() {
       <PageHeader
         title={s.name}
         screenId="UI-PR-05"
-        meta={<><span className="tabular">{s.id}</span>{s.approved ? <Pill tone="success">Approved supplier</Pill> : <Pill tone="danger">Not approved</Pill>}{s.gstin && <span className="font-mono text-[12px]">GSTIN {s.gstin}</span>}<SimulatedBadge mode={s.data_mode} /></>}
+        meta={<><span className="tabular">{s.id}</span>{s.approved ? <Pill tone="success">Approved supplier</Pill> : <Pill tone="danger">Not approved</Pill>}{s.gstin && <span className="font-mono text-[0.75rem]">GSTIN {s.gstin}</span>}<SimulatedBadge mode={s.data_mode} /></>}
       />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="On-time delivery (12 m)" value={p?.otd_pct != null ? `${p.otd_pct}%` : "No history"} context={p ? `${p.on_time} of ${p.due} deliveries on time` : undefined} emphasis={p?.otd_pct != null && Number(p.otd_pct) < 85 ? "warning" : "default"} />
