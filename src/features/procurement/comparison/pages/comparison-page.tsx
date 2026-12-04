@@ -70,6 +70,11 @@ function ComparisonView({ c }: { c: Comparison }) {
                 <div className="flex flex-wrap items-center gap-2"><Award aria-hidden className="size-5 text-primary" /><span className="text-section">{rec.columns.supplier ?? rec.supplier_id}</span><Pill tone="brand">Rank {rec.rank}</Pill>{!rec.eligible && <Pill tone="danger">Not eligible</Pill>}</div>
                 {c.recommendation_reasons.length > 0 ? <ul className="list-disc space-y-1 pl-5 text-[0.8125rem]">{c.recommendation_reasons.map((r, i) => <li key={i}>{r}</li>)}</ul> : <p className="text-[0.8125rem] text-muted-foreground">No reasons recorded.</p>}
               </div>
+            ) : c.recommendation_reasons.length > 0 ? (
+              <div className="grid gap-1.5 text-[0.8125rem]">
+                <p className="font-medium">No recommendation</p>
+                <ul className="list-disc space-y-1 pl-5 text-muted-foreground">{c.recommendation_reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+              </div>
             ) : <p className="text-[0.8125rem] text-muted-foreground">No recommendation: no quotation is eligible yet. Resolve quotations in the review queue, then recompute.</p>}
             {c.selected_supplier_id && <div className="mt-4 rounded-md border border-hairline bg-surface-secondary px-3 py-2.5 text-[0.8125rem]"><span className="font-medium">Selected: {c.selected_supplier_id}</span> ({c.selected_quotation_id}){c.selection_reason && <div className="mt-1 text-muted-foreground">{c.selection_reason}</div>}</div>}
           </Panel>

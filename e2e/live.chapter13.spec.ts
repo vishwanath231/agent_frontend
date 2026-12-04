@@ -5,7 +5,13 @@
 // The supplier PDF/Excel replies, comparison scores and PO chain are covered by agent-backend
 // tests/test_xwf01_scenario.py (fake clock) and by chapter13.mock.spec.ts in the console.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { login, USERS } from "./helpers";
+import { login as formLogin, USERS } from "./helpers";
+
+/** A real backend keeps the session cookie, so /login would redirect past the form: sign out first. */
+async function login(page: Page, email: string) {
+  await page.context().clearCookies();
+  await formLogin(page, email);
+}
 
 test.skip(!process.env.E2E_LIVE || !process.env.E2E_PASSWORD, "live run needs E2E_LIVE=1 and E2E_PASSWORD");
 

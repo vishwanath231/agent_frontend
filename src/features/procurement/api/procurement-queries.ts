@@ -95,6 +95,10 @@ export const useSupplierQuote = (id: string | null | undefined) =>
 export interface SqPatchBody {
   unit_price?: string; qty?: string; freight?: string; other_charges?: string; tax_amount?: string; total?: string;
   lead_time_days?: number; payment_terms?: string; valid_until?: string; spec_match?: string; spec_deviation?: string; note: string;
+  uom?: string;
+  /** SQ-0 (SQ0/2): review-reason fingerprints resolved by `evidence` (the supplier's corrected or clarifying document). */
+  resolve?: string[];
+  evidence?: { filename: string; content_type: string; content_b64: string };
 }
 /** Human review of a parse failure / conflict: values are attributed to the reviewer and re-checked (footing, landed cost). */
 export const useReviewSupplierQuote = (id: string) =>

@@ -19,7 +19,7 @@ import { useApprovals, type ApprovalTab } from "../api/approval-queries";
 import { DelegationPanel } from "../components/delegation-panel";
 import { agentName } from "@/lib/agents";
 
-const ACTIONS = ["AP-QUO-SEND", "AP-DISC", "AP-DEL-COMMIT", "AP-RFQ-SEND", "AP-SUP-SELECT", "AP-PO-ISSUE"];
+const ACTIONS = ["AP-QUO-SEND", "AP-DISC", "AP-DEL-COMMIT", "AP-FUP-SEND", "AP-RFQ-SEND", "AP-SUP-SELECT", "AP-PO-ISSUE", "AP-SUP-FUP-SEND"];
 const SOON_MS = 4 * 3600_000;
 
 /** UI-PL-02 Approval queue (D-APR): what awaits my decision, with SLA clock. Bulk approval is intentionally absent. */
