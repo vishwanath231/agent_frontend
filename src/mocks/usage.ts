@@ -9,15 +9,15 @@ const SKILL: Record<string, string> = {
   "sales.classify_mail": "SKL-SA-03", "sales.extract_enquiry": "SKL-SA-02", quotation_text: "SKL-SA-05", cover_email: "SKL-SA-05",
   "procurement.classify_mail": "SKL-PR-03", "procurement.extract_quote": "SKL-PR-02", rfq_email: "SKL-PR-04", "procurement.extract_eta": "SKL-PR-08",
 };
-const ALIAS: Record<string, string> = { "claude-haiku-5-5": "fast-model", "claude-sonnet-5-5": "standard-model", "claude-opus-5-5": "reasoning-model" };
+const ALIAS: Record<string, string> = { "claude-haiku-5-5": "fast-model", "claude-sonnet-5-5": "standard-model" };
 
 const AGENTS: Record<string, string> = { "AG-02": "Sales & CRM", "AG-04": "Procurement & Supplier" };
 const PLAN: [string, string, string, number][] = [
   ["AG-02", "sales.classify_mail", "claude-haiku-5-5", 0.012],
-  ["AG-02", "sales.extract_enquiry", "claude-opus-5-5", 0.42],
+  ["AG-02", "sales.extract_enquiry", "claude-sonnet-5-5", 0.42],
   ["AG-02", "quotation_text", "claude-sonnet-5-5", 0.11],
   ["AG-04", "procurement.classify_mail", "claude-haiku-5-5", 0.011],
-  ["AG-04", "procurement.extract_quote", "claude-opus-5-5", 0.38],
+  ["AG-04", "procurement.extract_quote", "claude-sonnet-5-5", 0.38],
   ["AG-04", "rfq_email", "claude-sonnet-5-5", 0.09],
   ["AG-04", "procurement.extract_eta", "claude-haiku-5-5", 0.02],
   ["AG-02", "cover_email", "claude-sonnet-5-5", 0.07],
