@@ -10,16 +10,20 @@ import { SimpleTable } from "@/components/shared/simple-table";
 import { DetailSkeleton } from "@/components/feedback/skeletons";
 import { ErrorState } from "@/components/feedback/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useUrlTab } from "@/hooks/use-url-tab";
 import { EntityHistory } from "@/features/platform/audit/components/entity-history";
 import { formatInr, formatUnitPrice } from "@/utils/currency";
 import { formatDate, formatDateTime, formatDateTimeShort } from "@/utils/date";
 import { formatNumber, formatQty } from "@/utils/quantity";
 import { useSupplier } from "../../api/procurement-queries";
 
+const SUPPLIER_TABS = ["items", "documents", "quality", "mail", "profile", "timeline"] as const;
+
 /** UI-PR-05 Supplier 360 and scorecard: approvals, performance (with OTD basis), items, prices, documents, mail. */
 export function Supplier360Page() {
   const { id = "" } = useParams();
   const q = useSupplier(id);
+  const [tab, setTab] = useUrlTab(SUPPLIER_TABS);
   if (q.isLoading) return <Page><DetailSkeleton /></Page>;
   if (q.error || !q.data) return <Page><ErrorState error={q.error} onRetry={() => void q.refetch()} /></Page>;
   const s = q.data;
@@ -38,12 +42,12 @@ export function Supplier360Page() {
         <MetricCard label="Repeated delays" value={p?.delay_repeats ?? 0} />
         <MetricCard label="Open POs" value={openPos.length} context={p?.computed_at ? `Scorecard as of ${formatDateTimeShort(p.computed_at)}` : undefined} />
       </div>
-      <Tabs defaultValue="items">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="items">Items and prices</TabsTrigger>
           <TabsTrigger value="documents">Quotes and POs</TabsTrigger>
           <TabsTrigger value="quality">Quality incidents ({s.quality_incidents.length})</TabsTrigger>
-          <TabsTrigger value="mail">Communication ({s.messages.length})</TabsTrigger>
+          <TabsTrigger value="mail">Emails ({s.messages.length})</TabsTrigger>
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
         </TabsList>
@@ -69,7 +73,7 @@ export function Supplier360Page() {
             <p className="mt-3 text-support text-muted-foreground">Contacts and terms are maintained in the ERP.</p>
           </Panel>
         </TabsContent>
-        <TabsContent value="timeline" className="mt-3"><Panel title="Activity"><EntityHistory entityIds={[s.id]} /></Panel></TabsContent>
+        <TabsContent value="timeline" className="mt-3"><Panel title="Activity"><EntityHistory entityIds={[s.id]} filterable /></Panel></TabsContent>
       </Tabs>
     </Page>
   );

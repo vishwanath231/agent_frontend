@@ -427,7 +427,7 @@ export function DataTable<T>({
           <div className="flex items-center gap-2">
             {!server && (
               <Select value={String(pagination.pageSize)} onValueChange={(v) => setPagination({ pageIndex: 0, pageSize: Number(v) })}>
-                <SelectTrigger size="sm" className="h-8 w-[104px]" aria-label="Rows per page">
+                <SelectTrigger size="sm" className="h-8 w-[116px]" aria-label="Rows per page">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

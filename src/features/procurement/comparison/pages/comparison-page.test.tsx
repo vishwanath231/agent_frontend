@@ -3,9 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/app/providers/auth-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/features/auth";
 import { mockLogin, renderWithProviders } from "@/test/render";
-import { SelectionPage } from "./selection-page";
+import { ComparisonPage } from "./comparison-page";
 
 // Like the app's route guard: render once the session is known.
 function SessionGate({ children }: { children: ReactNode }) {
@@ -13,23 +14,26 @@ function SessionGate({ children }: { children: ReactNode }) {
 }
 
 const ui = (
+  <TooltipProvider>
   <AuthProvider>
     <SessionGate>
-    <Routes>
-      <Route path="/procurement/selection/:id" element={<SelectionPage />} />
-      <Route path="/approvals/:id" element={<p>approval page</p>} />
-    </Routes>
+      <Routes>
+        <Route path="/procurement/comparisons/:id" element={<ComparisonPage />} />
+        <Route path="/platform/approvals/:id" element={<p>approval page</p>} />
+      </Routes>
     </SessionGate>
   </AuthProvider>
+  </TooltipProvider>
 );
-const route = "/procurement/selection/CMP-2026-0061";
+// Stage 3: the former /procurement/selection/:id redirects here.
+const route = "/procurement/comparisons/CMP-2026-0061?select=1";
 
-describe("Supplier selection (UI-PR-09)", () => {
-  it("shows a forbidden state to users without procurement.select (the API also refuses)", async () => {
-    await mockLogin("sales.exec@company.example");
+describe("Supplier selection sheet on the comparison (UI-PR-09)", () => {
+  it("does not open the selection for users without procurement.select (the API also refuses)", async () => {
+    await mockLogin("stores@company.example"); // reads procurement, cannot select
     renderWithProviders(ui, { route });
-    expect(await screen.findByText(/procurement\.select/)).toBeInTheDocument();
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(await screen.findByText(/procurement\.select permission/, undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Quotation" })).toBeNull();
   });
 
   it("requires a reason, and an exception reason for a non-eligible supplier", async () => {

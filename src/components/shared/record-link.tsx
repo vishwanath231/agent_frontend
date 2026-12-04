@@ -22,9 +22,9 @@ export function hrefFor(id: string | null | undefined, type?: string | null): st
   if (p === "MSG" || t === "mail_message") return `/platform/mail/${id}`;
   if (p === "THR" || t === "thread") return `/platform/mail/threads/${id}`;
   if (p === "OPP" || t === "opportunity") return `/sales/opportunities?focus=${id}`;
-  if (p === "SHT" || t === "shortage") return `/procurement/shortages?focus=${id}`;
-  if (p === "FUP" || t === "followup") return `/sales/communications?id=${id}`;
-  if (p === "SFU" || t === "supplier_followup") return `/procurement/communications?tab=followups&fup=${id}`;
+  if (p === "SHT" || t === "shortage") return `/procurement/requisitions?tab=shortages&focus=${id}`;
+  if (p === "FUP" || t === "followup") return `/sales/followups/${id}`;
+  if (p === "SFU" || t === "supplier_followup") return `/procurement/supplier-followups/${id}`;
   return null;
 }
 
@@ -32,9 +32,9 @@ export function RecordLink({ id, type, className, children }: { id: string | nul
   if (!id) return <span className="text-muted-foreground">—</span>;
   const href = hrefFor(id, type);
   const content = children ?? id;
-  if (!href) return <span className={cn("font-medium tabular", className)}>{content}</span>;
+  if (!href) return <span className={cn("font-medium whitespace-nowrap tabular", className)}>{content}</span>;
   return (
-    <Link to={href} className={cn("font-medium text-primary tabular underline-offset-2 hover:underline focus-visible:underline", className)}>
+    <Link to={href} className={cn("font-medium whitespace-nowrap text-primary tabular underline-offset-2 hover:underline focus-visible:underline", className)}>
       {content}
     </Link>
   );

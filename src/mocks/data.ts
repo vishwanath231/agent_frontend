@@ -11,18 +11,19 @@ import type {
   SupplierFollowup, SupplierQuotation, Task, Thread, Workflow,
 } from "@/api/types";
 
+// Mirror of agent-backend app/core/security.py PERMISSIONS (platform_admin reads every module: ADR-022).
 export const ROLE_PERMS: Record<string, string[]> = {
-  "sales.read": ["sales_exec", "sales_head", "management", "finance", "agent_operator", "auditor"],
+  "sales.read": ["sales_exec", "sales_head", "management", "finance", "agent_operator", "auditor", "platform_admin"],
   "sales.write": ["sales_exec", "sales_head"],
-  "sales.all_rows": ["sales_head", "management", "finance", "agent_operator", "auditor"],
+  "sales.all_rows": ["sales_head", "management", "finance", "agent_operator", "auditor", "platform_admin"],
   "sales.cost_view": ["sales_head", "finance", "management"],
   "customer.ar_view": ["sales_head", "finance", "management"],
   "finance.override": ["finance"],
-  "procurement.read": ["purchase_exec", "purchase_manager", "management", "finance", "stores", "quality", "agent_operator", "auditor"],
+  "procurement.read": ["purchase_exec", "purchase_manager", "management", "finance", "stores", "quality", "agent_operator", "auditor", "platform_admin"],
   "procurement.write": ["purchase_exec", "purchase_manager"],
   "procurement.select": ["purchase_exec", "purchase_manager"],
   "procurement.grn": ["stores", "purchase_manager"],
-  "approvals.read": ["sales_exec", "sales_head", "management", "finance", "purchase_exec", "purchase_manager", "agent_operator", "auditor"],
+  "approvals.read": ["sales_exec", "sales_head", "management", "finance", "purchase_exec", "purchase_manager", "agent_operator", "auditor", "platform_admin"],
   "approvals.decide": ["sales_exec", "sales_head", "management", "finance", "purchase_exec", "purchase_manager"],
   "agents.read": ["agent_operator", "platform_admin", "management", "sales_head", "purchase_manager", "auditor"],
   "agents.control": ["agent_operator", "platform_admin"],
@@ -30,6 +31,7 @@ export const ROLE_PERMS: Record<string, string[]> = {
   "policies.read": ["platform_admin", "agent_operator", "sales_head", "purchase_manager", "management", "finance", "auditor"],
   "policies.write": ["platform_admin"],
   "policies.financial_write": ["finance", "management"],
+  "policies.margin_view": ["sales_head", "finance", "management", "auditor"],
   "audit.read": ["auditor", "platform_admin", "management", "finance"],
   "mail.simulate": ["platform_admin", "agent_operator", "sales_exec", "sales_head", "purchase_exec", "purchase_manager"],
 };

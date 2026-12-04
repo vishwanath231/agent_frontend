@@ -105,7 +105,7 @@ export function AvailabilityPanel({
                     <span className="tabular">{formatQty(m.shortage_qty, m.uom)} to buy</span>
                     {m.need_by && <span className="text-muted-foreground">by {formatDate(m.need_by)}</span>}
                     {showSupplyLink && m.shortage_id && (
-                      <Link className="text-primary underline-offset-2 hover:underline" to={`/procurement/shortages?focus=${m.shortage_id}`}>
+                      <Link className="text-primary underline-offset-2 hover:underline" to={`/procurement/requisitions?tab=shortages&focus=${m.shortage_id}`}>
                         {m.shortage_id}
                       </Link>
                     )}

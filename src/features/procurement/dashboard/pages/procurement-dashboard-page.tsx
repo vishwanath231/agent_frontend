@@ -58,7 +58,7 @@ export function ProcurementDashboardPage() {
     for (const a of poApprovals) out.push({ id: `a${a.id}`, kind: "Approval", ref: a.id, reason: `${a.action} for ${a.artifact_id}`, status: a.status, at: a.created_at, to: `/platform/approvals/${a.id}` });
     for (const r of overdueRfq) out.push({ id: `r${r.rfq_id}${r.supplier_id}`, kind: "RFQ", ref: r.rfq_id, reason: `${r.supplier_id} has not replied (due ${formatDate(r.due_date)})`, status: "no_response", at: r.sent_at, to: `/procurement/rfqs/${r.rfq_id}` });
     for (const d of openDelays) out.push({ id: `d${d.id}`, kind: "Delay", ref: d.id, reason: `${d.po_id} ETA slipped ${d.slip_days} day(s)`, status: d.severity, at: d.created_at, to: `/procurement/delays/${d.id}` });
-    for (const s of openShort.filter((s) => !s.pr_id)) out.push({ id: `s${s.id}`, kind: "Shortage", ref: s.id, reason: `${s.item_id} short ${s.shortage_qty} ${s.uom}, no PR yet`, status: s.demand_status, at: s.created_at, to: `/procurement/shortages?focus=${s.id}` });
+    for (const s of openShort.filter((s) => !s.pr_id)) out.push({ id: `s${s.id}`, kind: "Shortage", ref: s.id, reason: `${s.item_id} short ${s.shortage_qty} ${s.uom}, no PR yet`, status: s.demand_status, at: s.created_at, to: `/procurement/requisitions?tab=shortages&focus=${s.id}` });
     return out.sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sqs.data, approvals.data, pending.data, delays.data, shortages.data]);
@@ -90,19 +90,19 @@ export function ProcurementDashboardPage() {
         actions={
           <>
             <Button variant="outline" onClick={refetchAll}><RotateCw aria-hidden /> Refresh</Button>
-            <Button asChild><Link to="/procurement/shortages"><PackageSearch aria-hidden /> Shortages</Link></Button>
+            <Button asChild><Link to="/procurement/requisitions?tab=shortages"><PackageSearch aria-hidden /> Shortages</Link></Button>
           </>
         }
       />
       {err ? <ErrorState error={err} onRetry={refetchAll} compact className="mb-4" /> : null}
       {loading ? <KpiSkeleton count={6} /> : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-          <MetricCard label="Open shortages" value={v("open_shortages")} context={m ? `${m.shortages_without_pr} without a PR` : undefined} to="/procurement/shortages" />
+          <MetricCard label="Open shortages" value={v("open_shortages")} context={m ? `${m.shortages_without_pr} without a PR` : undefined} to="/procurement/requisitions?tab=shortages" />
           <MetricCard label="Open PRs" value={v("open_prs")} to="/procurement/requisitions" />
           <MetricCard label="RFQs awaiting reply" value={v("rfq_replies_outstanding")} emphasis={n("rfq_replies_overdue") ? "warning" : "default"} context={n("rfq_replies_overdue") ? `${m?.rfq_replies_overdue} overdue` : "None overdue"} to="/procurement/rfqs" />
-          <MetricCard label="Quotes to review" value={v("quotes_to_review")} emphasis={n("quotes_to_review") ? "warning" : "default"} context="Conflicts, gaps, parse failures" to="/procurement/quotations" />
+          <MetricCard label="Quotes to review" value={v("quotes_to_review")} emphasis={n("quotes_to_review") ? "warning" : "default"} context="Conflicts, gaps, parse failures" to="/procurement/rfqs?view=quotes_to_review" />
           <MetricCard label="Approvals pending" value={v("approvals_pending")} context={m?.approvals_sla_overdue == null ? "RFQ send, selection, PO issue, reminders" : `${m.approvals_sla_overdue} past SLA`} to="/platform/approvals" />
-          <MetricCard label="POs unconfirmed" value={v("pos_unconfirmed")} emphasis={n("open_delays") ? "danger" : "default"} context={m ? `${m.open_delays} open delay(s) · open PO value ${formatInr(String(m.open_po_value ?? "0"), 0)}` : undefined} to="/procurement/tracking" />
+          <MetricCard label="POs unconfirmed" value={v("pos_unconfirmed")} emphasis={n("open_delays") ? "danger" : "default"} context={m ? `${m.open_delays} open delay(s) · open PO value ${formatInr(String(m.open_po_value ?? "0"), 0)}` : undefined} to="/procurement/purchase-orders?view=open" />
         </div>
       )}
       <div className="mt-4 grid gap-4 xl:grid-cols-3">

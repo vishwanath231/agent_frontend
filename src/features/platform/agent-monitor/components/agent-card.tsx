@@ -31,7 +31,7 @@ export function AgentCard({ a, canControl }: { a: AgentStatus; canControl: boole
         </div>
         {a.capabilities.length > 0 && (
           <details className="group">
-            <summary className="cursor-pointer text-[13px] font-medium text-primary">{a.capabilities.length} capabilities</summary>
+            <summary className="cursor-pointer text-[13px] font-medium text-primary">{a.capabilities.length} {a.capabilities.length === 1 ? "capability" : "capabilities"}</summary>
             <ul className="mt-2 divide-y rounded-md border text-[13px]">
               {a.capabilities.map((c) => (
                 <li key={c.name} className="flex flex-wrap items-center gap-2 px-3 py-2">

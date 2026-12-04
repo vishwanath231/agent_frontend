@@ -12,9 +12,10 @@ const SHOTS: [string, string, string][] = [
   ["rfq-detail", USERS.purchaseExec, "/procurement/rfqs/RFQ-2026-0121"],
   ["quote-review", USERS.purchaseExec, "/procurement/quotations/SQ-2026-0301"],
   ["comparison", USERS.purchaseManager, "/procurement/comparisons/CMP-2026-0061"],
-  ["selection", USERS.purchaseManager, "/procurement/selection/CMP-2026-0061"],
+  ["selection", USERS.purchaseManager, "/procurement/comparisons/CMP-2026-0061?select=1"],
   ["agent-monitor", USERS.operator, "/platform/agents"],
-  ["operations-cost", USERS.operator, "/platform/operations"],
+  ["operations-overview", USERS.operator, "/platform/operations"],
+  ["operations-cost", USERS.operator, "/platform/operations?tab=cost"],
   ["admin", USERS.admin, "/platform/admin"],
   ["mail-simulator", USERS.admin, "/platform/mail-simulator"],
 ];

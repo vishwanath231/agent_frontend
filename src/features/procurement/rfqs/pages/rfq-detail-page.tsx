@@ -18,14 +18,28 @@ import { Field } from "@/components/forms/field";
 import { SupplierCombobox } from "@/components/forms/item-combobox";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/features/auth";
 import { EntityHistory } from "@/features/platform/audit/components/entity-history";
+import { ThreadView } from "@/features/platform/mail/components/thread-view";
+import { EmptyState } from "@/components/feedback/states";
+import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlTab } from "@/hooks/use-url-tab";
+import { cn } from "@/lib/utils";
+import { SupplierFollowupsPanel } from "../../communications/components/supplier-followups";
+import { ComparisonSummary } from "../../comparison/components/comparison-summary";
 import { formatDate, formatDateTimeShort } from "@/utils/date";
 import { formatQty } from "@/utils/quantity";
 import { useAddRfqSupplier, useCloseCollection, useRemoveRfqSupplier, useRetryRfqSend, useRfq, useSubmitRfq, useSupplierLookup } from "../../api/procurement-queries";
 
-/** UI-PR-06 RFQ page: header, supplier rows, draft preview per supplier, send approval and replies. */
+const TABS = ["suppliers", "quotes", "comparison", "reminders", "emails", "activity"] as const;
+const KEYS = ["fup", "thread"] as const;
+
+/**
+ * UI-PR-06 RFQ page: header, supplier rows, draft preview per supplier, send approval and replies. Stage 3 tabs bring the
+ * RFQ's supplier quotes (UI-PR-07), comparison (UI-PR-08), reminders and emails (UI-PR-13) into the record.
+ */
 export function RfqDetailPage() {
   const { id = "" } = useParams();
   const q = useRfq(id);
@@ -45,6 +59,8 @@ function RfqView({ r }: { r: Rfq }) {
   const [preview, setPreview] = useState<RfqSupplier | null>(r.suppliers[0] ?? null);
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<"submit" | "close" | null>(null);
+  const [tab, setTab] = useUrlTab(TABS);
+  const [u, setU] = useUrlState(KEYS);
   const unapproved = r.suppliers.filter((s) => !s.approved);
   const shown = r.suppliers.find((s) => s.id === preview?.id) ?? r.suppliers[0] ?? null;
   return (
@@ -65,6 +81,16 @@ function RfqView({ r }: { r: Rfq }) {
       {unapproved.length > 0 && <InlineWarning tone="danger" className="mb-4">{unapproved.length} supplier(s) on this RFQ are not approved: {unapproved.map((s) => s.supplier_id).join(", ")}. Each needs an exception reason (PR-BR-06) and selecting one later needs a B3 approval.</InlineWarning>}
       {r.status === "pending_approval" && <InlineWarning tone="info" className="mb-4">Waiting for AP-RFQ-SEND. Changing the supplier list now changes the RFQ hash; the pending approval then has to be requested again.</InlineWarning>}
 
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="mb-2 flex-wrap">
+          <TabsTrigger value="suppliers">Suppliers &amp; send</TabsTrigger>
+          <TabsTrigger value="quotes">Supplier quotes ({r.quotations.length})</TabsTrigger>
+          <TabsTrigger value="comparison">Comparison</TabsTrigger>
+          <TabsTrigger value="reminders">Reminders</TabsTrigger>
+          <TabsTrigger value="emails">Emails</TabsTrigger>
+          <TabsTrigger value="activity">Activity</TabsTrigger>
+        </TabsList>
+        <TabsContent value="suppliers">
       <div className="grid gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Request">
@@ -97,11 +123,6 @@ function RfqView({ r }: { r: Rfq }) {
               </table>
             </div>
           </Panel>
-          <Panel title={`Replies received (${r.quotations.length})`} flush>
-            {r.quotations.length ? (
-              <ul className="divide-y text-[13px]">{r.quotations.map((x) => <li key={x.id} className="flex items-center gap-3 px-4 py-2.5"><Link className="font-medium text-primary hover:underline" to={`/procurement/quotations/${x.id}`}>{x.id}</Link><span>{x.supplier_id}</span><StatusBadge status={x.status} /><span className="ml-auto text-muted-foreground">{x.source_type.toUpperCase()}</span></li>)}</ul>
-            ) : <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">No replies yet.</p>}
-          </Panel>
         </div>
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Draft email" description={shown ? `To ${shown.supplier_name}. Sent only after AP-RFQ-SEND approval.` : undefined}>
@@ -112,9 +133,23 @@ function RfqView({ r }: { r: Rfq }) {
               </div>
             ) : <p className="text-[13px] text-muted-foreground">Add a supplier to see the draft.</p>}
           </Panel>
-          <Panel title="Activity"><EntityHistory entityIds={[r.id, r.approval_id]} /></Panel>
         </div>
       </div>
+        </TabsContent>
+        <TabsContent value="quotes">
+          <Panel title={`Replies received (${r.quotations.length})`} description="Open a reply to see the source beside the extracted values and correct it." flush>
+            {r.quotations.length ? (
+              <ul className="divide-y text-[13px]">{r.quotations.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5"><Link className="font-medium text-primary hover:underline" to={`/procurement/quotations/${x.id}`}>{x.id}</Link><span>{x.supplier_name ?? x.supplier_id}</span><StatusBadge status={x.status} /><span className="ml-auto text-muted-foreground">{x.source_type.toUpperCase()}</span></li>)}</ul>
+            ) : <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">No replies yet.</p>}
+          </Panel>
+        </TabsContent>
+        <TabsContent value="comparison"><ComparisonSummary comparisonId={r.comparison_id} /></TabsContent>
+        <TabsContent value="reminders">
+          <SupplierFollowupsPanel scope={{ rfq_id: r.id }} selectedId={u.fup || null} onSelect={(id) => setU({ fup: id })} emptyDescription="A reminder is drafted for each supplier that has not replied when the reply is due (PR-BR-07)." />
+        </TabsContent>
+        <TabsContent value="emails"><RfqEmails r={r} selected={u.thread || null} onSelect={(id) => setU({ thread: id })} /></TabsContent>
+        <TabsContent value="activity"><Panel title="Activity"><EntityHistory entityIds={[r.id, r.approval_id]} filterable /></Panel></TabsContent>
+      </Tabs>
 
       <AddSupplierDialog rfq={r} open={adding} onOpenChange={setAdding} />
       <ConfirmDialog
@@ -136,6 +171,31 @@ function RfqView({ r }: { r: Rfq }) {
         onConfirm={() => close.mutateAsync()}
       />
     </Page>
+  );
+}
+
+/** UI-PR-13 for this RFQ: one mail thread per invited supplier (the RFQ, reminders and the reply). Read-only. */
+function RfqEmails({ r, selected, onSelect }: { r: Rfq; selected: string | null; onSelect: (id: string) => void }) {
+  const withThread = r.suppliers.filter((s) => s.thread_id);
+  const current = withThread.find((s) => s.thread_id === selected) ?? withThread[0];
+  if (!withThread.length) return <Panel><EmptyState title="No emails yet" description="Each supplier's thread starts when the approved RFQ is sent." /></Panel>;
+  return (
+    <div className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <Panel flush title="Supplier threads">
+        <ul className="divide-y">
+          {withThread.map((s) => (
+            <li key={s.id}>
+              <button type="button" aria-current={current?.id === s.id ? "true" : undefined} onClick={() => onSelect(s.thread_id!)}
+                className={cn("grid w-full gap-0.5 px-4 py-3 text-left text-[13px] hover:bg-surface-hover", current?.id === s.id && "bg-primary-subtle/60 shadow-[inset_3px_0_0_var(--brand)]")}>
+                <span className="font-medium">{s.supplier_name}</span>
+                <span className="flex items-center gap-2 text-subtle-foreground"><span className="tabular">{s.supplier_id}</span><StatusBadge status={s.status} className="ml-auto" /></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      <div className="min-w-0">{current?.thread_id && <ThreadView id={current.thread_id} />}</div>
+    </div>
   );
 }
 

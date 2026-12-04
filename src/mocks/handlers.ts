@@ -7,7 +7,7 @@
 import { http, HttpResponse, delay, type HttpResponseResolver } from "msw";
 import type { ApprovalDetail, MailMessage, SessionUser } from "@/api/types";
 import * as db from "./data";
-import { usageRuns, usageSummary } from "./usage";
+import { llmGateway, llmStats, usageOperations, usageRuns, usageSummary } from "./usage";
 import { dailySummaries } from "./daily-summaries";
 import { policyHandlers } from "./policies";
 import { commActionable, commDecided, commHandlers, commOnInbound, commView } from "./communications";
@@ -370,6 +370,10 @@ export const handlers = [
   })),
   http.get(`${API}/usage/summary`, guard("agents.read", ({ request }) => usageSummary(Math.min(90, Math.max(1, Number(new URL(request.url).searchParams.get("days") ?? 7)))))),
   http.get(`${API}/usage/runs`, guard("agents.read", ({ request }) => usageRuns(new URL(request.url)))),
+  http.get(`${API}/usage/operations`, guard("agents.read", ({ request }) => usageOperations(Math.min(90, Math.max(1, Number(new URL(request.url).searchParams.get("days") ?? 7))),
+    { running: db.tasks.filter((t) => ["assigned", "in_progress", "waiting_peer"].includes(t.status)).length, pending: db.tasks.filter((t) => ["created", "retry_wait"].includes(t.status)).length }))),
+  http.get(`${API}/llm/gateway`, guard("agents.read", () => llmGateway())),
+  http.get(`${API}/llm/stats`, guard("agents.read", ({ request }) => llmStats(Math.min(129_600, Math.max(5, Number(new URL(request.url).searchParams.get("minutes") ?? 60)))))),
   http.get(`${API}/audit/verify`, guard("audit.read", () => HttpResponse.json({ intact: true, first_bad_id: null }))),
   http.get(`${API}/audit/:id/history`, guard(null, ({ params }) => list(db.audit.filter((e) => e.entity_id === params.id)))),
   http.get(`${API}/notifications`, guard(null, () => {

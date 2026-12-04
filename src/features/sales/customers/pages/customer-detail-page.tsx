@@ -14,18 +14,22 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { useAuth } from "@/features/auth";
+import { useUrlTab } from "@/hooks/use-url-tab";
 import { EntityHistory } from "@/features/platform/audit/components/entity-history";
 import { formatInr } from "@/utils/currency";
 import { formatDate } from "@/utils/date";
 import { useCustomer } from "../../api/sales-queries";
 import { CreditOverrideDialog } from "../components/credit-override-dialog";
 
-/** UI-SA-04 Customer details: profile, credit, enquiries, quotations, orders, communication and contacts. */
+const CUSTOMER_TABS = ["overview", "enquiries", "quotations", "orders", "activity", "contacts"] as const;
+
+/** UI-SA-04 Customer details: profile, credit, enquiries, quotations, orders, communication and contacts (UI-SA-09 activity). */
 export function CustomerDetailPage() {
   const { id = "" } = useParams();
   const { can } = useAuth();
   const q = useCustomer(id);
   const [override, setOverride] = useState(false);
+  const [tab, setTab] = useUrlTab(CUSTOMER_TABS);
   if (q.isLoading) return <Page><DetailSkeleton /></Page>;
   if (q.error || !q.data) return <Page><ErrorState error={q.error} onRetry={() => void q.refetch()} /></Page>;
   const c = q.data;
@@ -56,7 +60,7 @@ export function CustomerDetailPage() {
           <MetricCard label="Payment terms" value={<span className="text-[18px]">{c.payment_terms}</span>} />
         )}
       </div>
-      <Tabs defaultValue="overview">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="enquiries">Enquiries ({c.enquiries.length})</TabsTrigger>
@@ -94,7 +98,7 @@ export function CustomerDetailPage() {
           <SimpleTable empty="No opportunities yet" head={["Opportunity", "Enquiry", "Stage", "Value", "Customer PO", "Sales order", "Lost reason"]} align={[0, 0, 0, 1, 0, 0, 0]} rows={c.orders.map((o) => [o.id, <RecordLink key="e" id={o.enquiry_id} />, <StatusBadge key="s" status={o.stage} />, formatInr(o.value), o.customer_po_ref ?? "—", o.sales_order_ref ?? "—", o.lost_reason ?? "—"])} />
         </TabsContent>
         <TabsContent value="activity" className="mt-3">
-          <Panel title="Activity" description="Recorded changes and decisions for this customer"><EntityHistory entityIds={[c.id]} /></Panel>
+          <Panel title="Activity" description="Recorded changes and decisions for this customer"><EntityHistory entityIds={[c.id]} filterable /></Panel>
         </TabsContent>
         <TabsContent value="contacts" className="mt-3">
           <SimpleTable empty="No contacts recorded" head={["Name", "Email", "Phone", "Primary"]} rows={c.contacts.map((p) => [p.name, p.email, p.phone ?? "—", p.is_primary ? <Pill key="p" tone="brand">Primary</Pill> : ""])} />

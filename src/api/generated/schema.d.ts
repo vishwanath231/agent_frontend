@@ -1888,8 +1888,31 @@ export interface paths {
         /**
          * Runs
          * @description One row per task (all its LLM calls added up); a call without a task is its own row. Newest first.
+         *     `date_from`/`date_to` (IST calendar days, inclusive, at most 90 days) replace `days` when given.
          */
         get: operations["runs_api_v1_usage_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usage/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Operations
+         * @description Aggregate operations for the Operations & Cost screen: execution outcomes, SLA breaches, per-agent comparison
+         *     (AG-02, AG-04), cost basis and component health. Every figure is computed here; the console only formats it.
+         *     Individual tasks, traces and retries stay on the Agent monitor.
+         */
+        get: operations["operations_api_v1_usage_operations_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5663,8 +5686,42 @@ export interface operations {
                 q?: string | null;
                 agent?: string | null;
                 status?: string | null;
+                model?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
                 page_no?: number;
                 page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    operations_api_v1_usage_operations_get: {
+        parameters: {
+            query?: {
+                days?: number;
             };
             header?: never;
             path?: never;

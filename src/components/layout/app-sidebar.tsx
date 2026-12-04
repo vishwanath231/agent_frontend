@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ChevronsUpDown, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   Sidebar,
@@ -20,7 +20,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { NAV, canAccess, type ScreenDef } from "@/constants/screens";
+import { NAV, matchScreen, showInNav, type ScreenDef } from "@/constants/screens";
+import { useSystemInfo } from "@/hooks/use-system-info";
 import { roleLabel } from "@/constants/roles";
 import { APP_NAME, WORKSPACE_NAME } from "@/app/config/env";
 import { useAuth, useSignOut } from "@/features/auth";
@@ -28,14 +29,9 @@ import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
 import { initials } from "./user-avatar";
 
-/** Longest-prefix match so /sales/enquiries/ENQ-1 highlights "Customer enquiries", not "Overview". */
-export function activeScreenPath(pathname: string, screens: Pick<ScreenDef, "path">[]): string | null {
-  let best: string | null = null;
-  for (const s of screens) {
-    const match = pathname === s.path || pathname.startsWith(`${s.path}/`);
-    if (match && (!best || s.path.length > best.length)) best = s.path;
-  }
-  return best;
+/** Longest-prefix match so /sales/enquiries/ENQ-1 highlights "Enquiries", not "Overview", and /procurement/comparisons/CMP-1 "RFQs". */
+export function activeScreenPath(pathname: string, screens: Pick<ScreenDef, "path" | "also">[]): string | null {
+  return matchScreen(pathname, screens)?.screen.path ?? null;
 }
 
 export function AppSidebar() {
@@ -43,9 +39,11 @@ export function AppSidebar() {
   const signOut = useSignOut();
   const { pathname } = useLocation();
   const { state, toggleSidebar } = useSidebar();
+  const sys = useSystemInfo();
   const collapsed = state === "collapsed";
   if (!user) return null;
-  const sections = NAV.map((s) => ({ ...s, screens: s.screens.filter((sc) => canAccess(sc, user.permissions, user.roles)) })).filter((s) => s.screens.length);
+  // Role-based: an item shows only if the user can open it (and, for dev-only items, only in development builds).
+  const sections = NAV.map((s) => ({ ...s, screens: s.screens.filter((sc) => showInNav(sc, user.permissions, user.roles, sys.data?.env)) })).filter((s) => s.screens.length);
   const active = activeScreenPath(pathname, sections.flatMap((s) => s.screens));
 
   return (
@@ -60,8 +58,8 @@ export function AppSidebar() {
 
       <SidebarContent className="scrollbar-sidebar py-2 group-data-[collapsible=icon]:[scrollbar-width:none] group-data-[collapsible=icon]:[&::-webkit-scrollbar]:hidden">
         {sections.map((section) => (
-          <SidebarGroup key={section.id} className="px-2.5 py-1.5">
-            <SidebarGroupLabel className="h-7 px-2.5 text-[11px] font-semibold tracking-[0.06em] text-sidebar-muted uppercase">{section.label}</SidebarGroupLabel>
+          <SidebarGroup key={section.id} className="px-2.5 py-1.5" aria-label={section.label ?? "Work queue"}>
+            {section.label && <SidebarGroupLabel className="h-7 px-2.5 text-[11px] font-semibold tracking-[0.06em] text-sidebar-muted uppercase">{section.label}</SidebarGroupLabel>}
             {collapsed && <div aria-hidden className="mx-auto mb-1 h-px w-6 bg-sidebar-border first:hidden" />}
             <SidebarMenu className="gap-0.5">
               {section.screens.map((screen) => {
@@ -79,11 +77,11 @@ export function AppSidebar() {
                         "focus-visible:ring-sidebar-ring",
                       )}
                     >
-                      <NavLink to={screen.path} end aria-current={isActive ? "page" : undefined} aria-label={collapsed ? screen.label : undefined}>
+                      <Link to={screen.path} aria-current={isActive ? "page" : undefined} aria-label={collapsed ? screen.label : undefined}>
                         {isActive && <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-sidebar-primary group-data-[collapsible=icon]:top-2.5 group-data-[collapsible=icon]:bottom-2.5" />}
                         <Icon aria-hidden className={cn(isActive ? "text-sidebar-primary" : "text-sidebar-muted")} />
                         <span className="group-data-[collapsible=icon]:hidden">{screen.label}</span>
-                      </NavLink>
+                      </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );

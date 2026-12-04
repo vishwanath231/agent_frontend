@@ -253,7 +253,7 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
           <WorkflowSteps workflow={e.workflow} />
         </Panel>
         <Panel title="Activity" description="Agent tasks and human decisions (audit log)">
-          <EntityHistory entityIds={[e.id, e.quotation?.id, e.opportunity?.id]} />
+          <EntityHistory entityIds={[e.id, e.quotation?.id, e.opportunity?.id]} filterable />
         </Panel>
       </div>
 

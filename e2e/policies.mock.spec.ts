@@ -11,6 +11,11 @@ test.describe("S-5 policies workspace", () => {
     await expect(page.getByText(/Approval and financial policies are changed by Finance or Management/).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Save approval_bands" })).toHaveCount(0);
     await expect(page.getByLabel("B1 upper limit (INR, incl. GST)")).toBeDisabled();
+    // ADR-022: seeing every module does not include the margin floor or financial-policy writes.
+    await page.getByRole("tab", { name: "Margin and validity" }).click();
+    await expect(page.getByLabel("Minimum margin (%)")).toHaveAttribute("placeholder", "Hidden");
+    const denied = await api(page, "PUT", "/api/v1/policies/approval_bands", { value: { B1_max: "1", B2_max: "2" }, reason: "x", sign_off_ref: "y" }, { "If-Match": "1" });
+    expect(denied.status).toBe(403);
 
     await page.getByRole("tab", { name: "Operational" }).click();
     const sw = page.getByLabel("send_window policy JSON");

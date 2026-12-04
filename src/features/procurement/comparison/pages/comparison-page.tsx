@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Award, CheckCircle2, RefreshCw } from "lucide-react";
 import type { Comparison } from "@/api/types";
 import { Page } from "@/components/layout/page";
@@ -15,15 +15,21 @@ import { ErrorState } from "@/components/feedback/states";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth";
+import { useUrlState } from "@/hooks/use-url-state";
 import { EntityHistory } from "@/features/platform/audit/components/entity-history";
 import { formatDate } from "@/utils/date";
 import { formatQty } from "@/utils/quantity";
 import { useComparison, useRecompute } from "../../api/procurement-queries";
 import { ComparisonGrid, WeightsList } from "../components/comparison-grid";
+import { SelectSupplierSheet } from "../components/select-supplier-sheet";
 
 const FROZEN = new Set(["pending_selection", "selected"]);
+const KEYS = ["select"] as const;
 
-/** UI-PR-08 Quotation comparison: grid, weights, recommendation and the suppliers that did not reply. */
+/**
+ * UI-PR-08 Quotation comparison: grid, weights, recommendation and the suppliers that did not reply. UI-PR-09 supplier
+ * selection is a side sheet here (`?select=1`; formerly /procurement/selection/:id).
+ */
 export function ComparisonPage() {
   const { id = "" } = useParams();
   const q = useComparison(id);
@@ -36,6 +42,7 @@ function ComparisonView({ c }: { c: Comparison }) {
   const { can } = useAuth();
   const recompute = useRecompute(c.id);
   const [confirm, setConfirm] = useState(false);
+  const [u, setU] = useUrlState(KEYS);
   const rec = c.rows.find((r) => r.recommended);
   const frozen = FROZEN.has(c.status);
   const canSelect = can("procurement.select") && !frozen && c.rows.length > 0;
@@ -48,7 +55,7 @@ function ComparisonView({ c }: { c: Comparison }) {
         actions={
           <>
             {can("procurement.write") && <Button variant="outline" disabled={frozen || recompute.isPending} title={frozen ? "Selection is in progress; the comparison is frozen" : undefined} onClick={() => setConfirm(true)}><RefreshCw aria-hidden /> Recompute</Button>}
-            {canSelect && <Button asChild><Link to={`/procurement/selection/${c.id}`}><CheckCircle2 aria-hidden /> Select supplier</Link></Button>}
+            {canSelect && <Button onClick={() => setU({ select: "1" })}><CheckCircle2 aria-hidden /> Select supplier</Button>}
           </>
         }
       />
@@ -79,6 +86,8 @@ function ComparisonView({ c }: { c: Comparison }) {
           <Panel title="Activity"><EntityHistory entityIds={[c.id, c.selection_approval_id]} /></Panel>
         </div>
       </div>
+      {u.select === "1" && !can("procurement.select") && <InlineWarning tone="info" className="mt-4">Selecting a supplier needs the procurement.select permission. You can review the comparison.</InlineWarning>}
+      <SelectSupplierSheet c={c} open={u.select === "1" && can("procurement.select")} onOpenChange={(o) => setU({ select: o ? "1" : null })} />
       <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Recompute this comparison?" description="The server rebuilds rows and scores from the quotations accepted so far, using the current policy weights." confirmLabel="Recompute" pending={recompute.isPending} onConfirm={() => recompute.mutateAsync()} />
     </Page>
   );

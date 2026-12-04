@@ -31,15 +31,21 @@ const REQUESTABLE = ["drafted", "changes_requested", "rejected"];
  * requests AP-SUP-FUP-SEND, a different purchase user approves (separation of duties), and the execution service
  * sends the exact approved message once in the RFQ / PO thread. The recipient is fixed to the supplier master address.
  */
-export function SupplierFollowupsPanel({ selectedId, onSelect }: { selectedId: string | null; onSelect: (id: string) => void }) {
-  const q = useSupplierFollowups();
+export function SupplierFollowupsPanel({ selectedId, onSelect, scope, emptyDescription }: {
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  /** Stage 3: shown inside an RFQ, PO or delay, the panel lists only that record's follow-ups (server-side filter). */
+  scope?: { rfq_id?: string; po_id?: string; delay_id?: string };
+  emptyDescription?: string;
+}) {
+  const q = useSupplierFollowups(scope);
   const items = q.data?.items ?? [];
   const selected = items.find((f) => f.id === selectedId) ?? items.find((f) => SFU_OPEN.includes(f.status)) ?? items[0];
   return (
     <div className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
       <Panel flush title="Supplier follow-ups" description="Reminders and delay follow-ups drafted by the procurement agent">
         {q.isLoading ? <div className="p-3"><FeedSkeleton rows={4} /></div> : q.error ? <ErrorState compact error={q.error} onRetry={() => void q.refetch()} /> : items.length === 0 ? (
-          <EmptyState title="No supplier follow-ups" description="Reminders are drafted when an RFQ reply is due; delay follow-ups when a PO is late." />
+          <EmptyState title="No supplier follow-ups" description={emptyDescription ?? "Reminders are drafted when an RFQ reply is due; delay follow-ups when a PO is late."} />
         ) : (
           <ul className="max-h-[calc(100vh-300px)] divide-y overflow-y-auto scrollbar-thin" role="listbox" aria-label="Supplier follow-ups">
             {items.map((f) => (

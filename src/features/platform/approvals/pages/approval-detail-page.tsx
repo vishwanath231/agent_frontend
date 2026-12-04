@@ -40,8 +40,8 @@ function artifactHref(a: ApprovalDetail) {
     case "rfq": return `/procurement/rfqs/${a.artifact_id}`;
     case "comparison": return `/procurement/comparisons/${a.artifact_id}`;
     case "purchase_order": return `/procurement/purchase-orders/${a.artifact_id}`;
-    case "followup": return `/sales/communications?id=${a.artifact_id}`;
-    case "supplier_followup": return `/procurement/communications?tab=followups&fup=${a.artifact_id}`;
+    case "followup": return `/sales/followups/${a.artifact_id}`;
+    case "supplier_followup": return `/procurement/supplier-followups/${a.artifact_id}`;
     default: return null;
   }
 }

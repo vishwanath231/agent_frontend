@@ -9,17 +9,25 @@ import { StatusBadge, Pill, humanize } from "@/components/shared/status-badge";
 import { RecordLink } from "@/components/shared/record-link";
 import { DataTable, SortableHeader } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth";
+import { useUrlTab } from "@/hooks/use-url-tab";
 import { formatDate, formatDateTimeShort } from "@/utils/date";
 import { formatQty } from "@/utils/quantity";
 import { useRequisitions } from "../../api/procurement-queries";
 import { CreatePrDialog } from "../components/create-pr-dialog";
+import { ShortagesPanel } from "../components/shortages-panel";
 
+const TABS = ["requisitions", "shortages"] as const;
 const STATUSES = ["validated", "needs_info", "rfq_open", "quotes_in", "recommended", "selected", "ordered", "closed", "cancelled", "expired"];
 
-/** UI-PR-03 Purchase requisitions: list, status, demand type and the visible sizing formula on the detail page. */
+/**
+ * UI-PR-03 Purchase requisitions: list, status, demand type and the visible sizing formula on the detail page.
+ * Stage 3: material shortages (UI-PR-02) are the Shortages tab, where a PR can be raised from a shortage.
+ */
 export function RequisitionsPage() {
   const { can } = useAuth();
+  const [tab, setTab] = useUrlTab(TABS);
   const nav = useNavigate();
   const q = useRequisitions();
   const [create, setCreate] = useState(false);
@@ -39,11 +47,18 @@ export function RequisitionsPage() {
   return (
     <Page>
       <PageHeader
-        title="Purchase requisitions"
+        title="Requisitions"
         screenId="UI-PR-03"
-        description="Requisitions from shortages and manual requests, checked and sized by the procurement assistant."
+        description="Material shortages from the inventory system, and the requisitions raised from them or by hand, checked and sized by the procurement assistant."
         actions={can("procurement.write") ? <Button onClick={() => setCreate(true)}><Plus aria-hidden /> New requisition</Button> : undefined}
       />
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="mb-2">
+          <TabsTrigger value="requisitions">Requisitions</TabsTrigger>
+          <TabsTrigger value="shortages">Shortages</TabsTrigger>
+        </TabsList>
+        <TabsContent value="shortages"><ShortagesPanel /></TabsContent>
+        <TabsContent value="requisitions">
       <DataTable
         columns={columns}
         data={q.data?.items}
@@ -64,6 +79,8 @@ export function RequisitionsPage() {
         emptyAction={can("procurement.write") ? <Button size="sm" onClick={() => setCreate(true)}><Plus aria-hidden /> New requisition</Button> : undefined}
         caption="Purchase requisitions"
       />
+        </TabsContent>
+      </Tabs>
       <CreatePrDialog open={create} onOpenChange={setCreate} />
     </Page>
   );

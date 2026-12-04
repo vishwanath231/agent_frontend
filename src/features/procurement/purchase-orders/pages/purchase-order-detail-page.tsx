@@ -18,13 +18,21 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth";
 import { EntityHistory } from "@/features/platform/audit/components/entity-history";
+import { ThreadView } from "@/features/platform/mail/components/thread-view";
+import { EmptyState } from "@/components/feedback/states";
+import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlTab } from "@/hooks/use-url-tab";
+import { SupplierFollowupsPanel } from "../../communications/components/supplier-followups";
 import { formatDate, formatDateTime } from "@/utils/date";
 import { useRetryPoSend, usePurchaseOrder } from "../../api/procurement-queries";
 import { PoLinesTable } from "../components/po-lines";
 import { CONFIRMABLE, ConfirmationDialog, GrnDialog } from "../components/po-actions";
 
+const TABS = ["order", "emails", "followups"] as const;
+const KEYS = ["fup"] as const;
+
 /**
- * UI-PR-10 PO detail. The PO is read-only here: the API has no edit endpoint, so changes go through a new
+ * UI-PR-10 PO detail. Stage 3: the supplier thread (UI-PR-13) and delay follow-ups are tabs of the order. The PO is read-only here: the API has no edit endpoint, so changes go through a new
  * selection/approval. Actions are limited to what the API offers: retry send, record confirmation, simulated GRN.
  */
 export function PurchaseOrderDetailPage() {
@@ -39,6 +47,8 @@ function PoView({ po }: { po: PurchaseOrder }) {
   const { can } = useAuth();
   const retry = useRetryPoSend(po.id);
   const [dlg, setDlg] = useState<"confirm" | "grn" | null>(null);
+  const [tab, setTab] = useUrlTab(TABS);
+  const [u, setU] = useUrlState(KEYS);
   const late = !!po.eta && !!po.committed_date && po.eta > po.committed_date;
   return (
     <Page>
@@ -59,6 +69,19 @@ function PoView({ po }: { po: PurchaseOrder }) {
       {po.status === "approved" && !po.sent_at && <InlineWarning className="mb-4">Approved but not sent yet. If sending failed, retry it; the send is idempotent.</InlineWarning>}
       {late && <InlineWarning tone="danger" className="mb-4">The ETA {formatDate(po.eta)} is after the committed date {formatDate(po.committed_date)}.</InlineWarning>}
 
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="mb-2">
+          <TabsTrigger value="order">Order</TabsTrigger>
+          <TabsTrigger value="emails">Emails</TabsTrigger>
+          <TabsTrigger value="followups">Follow-ups</TabsTrigger>
+        </TabsList>
+        <TabsContent value="emails">
+          {po.thread_id ? <ThreadView id={po.thread_id} /> : <Panel><EmptyState title="No emails yet" description="The supplier thread starts when the approved PO is sent." /></Panel>}
+        </TabsContent>
+        <TabsContent value="followups">
+          <SupplierFollowupsPanel scope={{ po_id: po.id }} selectedId={u.fup || null} onSelect={(id) => setU({ fup: id })} emptyDescription="A delay follow-up is drafted when this order's ETA slips past the committed date (WF-04)." />
+        </TabsContent>
+        <TabsContent value="order">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Order">
@@ -104,10 +127,12 @@ function PoView({ po }: { po: PurchaseOrder }) {
                 {po.pdf_artifact_id ? <PdfPreview title={`${po.id} PDF`} url={`/api/v1/procurement/purchase-orders/${po.id}/pdf`} version={po.row_version} className="rounded-lg" /> : <p className="px-4 py-8 text-center text-[13px] text-muted-foreground">No PDF rendered yet.</p>}
               </Panel>
             </TabsContent>
-            <TabsContent value="history"><Panel><EntityHistory entityIds={[po.id, po.approval_id, ...(po.delays ?? []).map((d) => d.id)].slice(0, 4)} /></Panel></TabsContent>
+            <TabsContent value="history"><Panel><EntityHistory entityIds={[po.id, po.approval_id, ...(po.delays ?? []).map((d) => d.id)].slice(0, 4)} filterable /></Panel></TabsContent>
           </Tabs>
         </div>
       </div>
+        </TabsContent>
+      </Tabs>
       <ConfirmationDialog po={po} open={dlg === "confirm"} onOpenChange={(o) => setDlg(o ? "confirm" : null)} />
       <GrnDialog po={po} open={dlg === "grn"} onOpenChange={(o) => setDlg(o ? "grn" : null)} />
     </Page>

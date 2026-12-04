@@ -82,7 +82,7 @@ export function SalesDashboardPage() {
       if (["blocked", "failed", "changes_requested"].includes(q.status) || q.gaps.length)
         rows.push({ id: `q-${q.id}`, kind: "Quotation", ref: `${q.id}`, customer: q.customer_name ?? q.customer_id ?? "—", reason: q.gaps.length ? `${q.gaps.length} gap(s) in draft` : `Quotation ${q.status.replace(/_/g, " ")}`, status: q.status, at: q.updated_at ?? q.created_at, to: `/sales/quotations/${q.id}` });
     }
-    for (const f of fupDue) rows.push({ id: `f-${f.id}`, kind: "Follow-up", ref: f.quotation_id, customer: "—", reason: `Follow-up due ${formatDate(f.due_date)}`, status: f.status, at: f.due_date, to: "/sales/communications" });
+    for (const f of fupDue) rows.push({ id: `f-${f.id}`, kind: "Follow-up", ref: f.quotation_id, customer: "—", reason: `Follow-up due ${formatDate(f.due_date)}`, status: f.status, at: f.due_date, to: `/sales/quotations/${f.quotation_id}?tab=followups&fup=${f.id}` });
     return rows.sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enquiries.data, quotations.data, followups.data]);
@@ -153,7 +153,7 @@ export function SalesDashboardPage() {
           <MetricCard label="Needs info" value={v("needs_info")} emphasis={n("needs_info") ? "warning" : "default"} context="Enquiries with gaps to resolve" to="/sales/enquiries?enq_f=%5B%7B%22id%22%3A%22status%22%2C%22value%22%3A%22needs_info%22%7D%5D" />
           <MetricCard label="Awaiting approval" value={v("awaiting_approval")} context="Quotations in the approval queue" to="/platform/approvals" />
           <MetricCard label="Awaiting customer" value={v("awaiting_customer")} context="Sent, no reply yet" to="/sales/reports?report=pending_quotes" />
-          <MetricCard label="Follow-ups due" value={v("followups_due")} emphasis={n("followups_due") ? "warning" : "default"} context="Due today or overdue" to="/sales/communications" />
+          <MetricCard label="Follow-ups due" value={v("followups_due")} emphasis={n("followups_due") ? "warning" : "default"} context="Due today or overdue" to="/sales/quotations?view=followups" />
           <MetricCard label="SLA overdue" value={m ? slaOverdue : "—"} emphasis={slaOverdue ? "danger" : "default"} context={m ? `${v("enquiries_sla_overdue")} enquiries · ${v("approvals_sla_overdue")} approvals` : undefined} to="/platform/approvals" />
         </div>
       )}

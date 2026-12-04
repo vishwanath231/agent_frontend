@@ -42,7 +42,7 @@ for (const [k, e] of Object.entries(db.policies)) {
 const save = () => store?.setItem(KEY, JSON.stringify({ values: Object.fromEntries(Object.entries(db.policies).map(([k, e]) => [k, e.value])), meta, versions }));
 
 const can = (u: SessionUser | null, p: string) => !!u?.permissions.includes(p);
-const seesMargin = (u: SessionUser | null) => can(u, "sales.cost_view") || can(u, "audit.read");
+const seesMargin = (u: SessionUser | null) => can(u, "policies.margin_view"); // ADR-022: not platform_admin
 const mask = (k: string, v: Record<string, unknown> | null, u: SessionUser | null) => (v && k === "quotation" && !seesMargin(u) ? { ...v, min_margin_pct: null } : v);
 
 function stateOf(k: string, v: PolicyVersionEntry, now: string): PolicyVersionEntry["state"] {
