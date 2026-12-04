@@ -4,7 +4,8 @@ import { expect, test } from "@playwright/test";
 import { login, settled, USERS } from "./helpers";
 
 // Stage 3: one entry per consolidated screen and per view / tab that now hosts a documented screen id.
-const SCREENS: [string, string, string][] = [
+// An optional 4th element names a dialog / sheet the route opens; axe runs once it is open and fully on screen.
+const SCREENS: [string, string, string, { dialog: string }?][] = [
   [USERS.salesExec, "/sales", "UI-SA-01"],
   [USERS.salesExec, "/sales/enquiries", "UI-SA-02"],
   [USERS.salesExec, "/sales/enquiries?view=open_rfqs", "UI-SA-02 Open RFQs view (UI-SA-03 list)"],
@@ -30,7 +31,7 @@ const SCREENS: [string, string, string][] = [
   [USERS.purchaseExec, "/procurement/rfqs/RFQ-2026-0121?tab=emails", "UI-PR-06 emails tab (UI-PR-13)"],
   [USERS.purchaseExec, "/procurement/quotations/SQ-2026-0301", "UI-PR-07"],
   [USERS.purchaseManager, "/procurement/comparisons/CMP-2026-0061", "UI-PR-08"],
-  [USERS.purchaseManager, "/procurement/comparisons/CMP-2026-0061?select=1", "UI-PR-09 selection sheet"],
+  [USERS.purchaseManager, "/procurement/comparisons/CMP-2026-0061?select=1", "UI-PR-09 selection sheet", { dialog: "Select supplier · CMP-2026-0061" }],
   [USERS.purchaseManager, "/procurement/purchase-orders", "UI-PR-10 / UI-PR-12 open orders"],
   [USERS.purchaseManager, "/procurement/purchase-orders?view=delays", "UI-PR-12 delays view"],
   [USERS.purchaseManager, "/procurement/reports", "UI-PR-01 reports"],
@@ -57,18 +58,27 @@ test("login page has no WCAG A/AA violations", async ({ page }) => {
   await page.goto("/login");
   await page.evaluate(() => sessionStorage.removeItem("mock.session"));
   await page.goto("/login");
+  // past the session check ("Checking your session…" loader): the form itself is on screen
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await settled(page);
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
 });
 
-for (const [user, path, id] of SCREENS) {
+for (const [user, path, id, ready] of SCREENS) {
   test(`${id} ${path} has no WCAG A/AA violations`, async ({ page }) => {
     await login(page, user);
     await page.goto(path);
-    await expect(page.locator("[data-slot=skeleton]")).toHaveCount(0, { timeout: 15_000 });
+    // Scan the screen, not the boot: wait for the route's own title. Neither "load" nor "networkidle" proves the app has
+    // rendered (under load networkidle fired before React had mounted anything, and axe then scanned the session loader).
+    await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });
+    if (ready?.dialog) {
+      const dialog = page.getByRole("dialog", { name: ready.dialog });
+      await expect(dialog).toHaveAttribute("data-state", "open");
+      await expect(dialog).toBeInViewport({ ratio: 1 }); // slide-in finished: the whole sheet is on screen
+    }
     await page.waitForLoadState("networkidle");
-    await settled(page); // the page fades in (160 ms); measure contrast on the final state
+    await settled(page); // no skeleton left, no animation running, DOM unchanged for 300 ms: measure the final state
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.help} [${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}]`)).toEqual([]);
   });

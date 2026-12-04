@@ -1,7 +1,10 @@
 import { BrandMark } from "@/components/layout/brand-mark";
 import { APP_NAME } from "@/app/config/env";
 
-/** Shown only while the session/bootstrap request is genuinely in flight. No artificial delay. */
+/**
+ * Shown only while the session/bootstrap request is genuinely in flight. No artificial delay. The orbit carries the
+ * motion; the status text stays still at full contrast (pulsing its opacity dropped it to about 1.7:1, under WCAG 1.4.3).
+ */
 export function AppLoader({ message = "Checking your session" }: { message?: string }) {
   return (
     <div className="grid min-h-svh place-items-center bg-background animate-fade-in" aria-busy="true">
@@ -15,7 +18,7 @@ export function AppLoader({ message = "Checking your session" }: { message?: str
         </div>
         <div className="text-center">
           <div className="text-[0.875rem] font-semibold text-foreground">{APP_NAME}</div>
-          <div role="status" className="mt-1 text-support text-muted-foreground loader-pulse">
+          <div role="status" className="mt-1 text-support text-muted-foreground">
             {message}…
           </div>
         </div>

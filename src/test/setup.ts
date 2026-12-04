@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { server } from "@/mocks/server";
+
+// findBy* / waitFor budget. Mock handlers add 120-250 ms per request and a screen often chains two (session, then data):
+// about 0.5 s on an idle machine, so the 1 s default failed under load (mail-connection-panel). Same 5 s that several
+// tests already passed explicitly; it only bounds waiting, every assertion is unchanged.
+configure({ asyncUtilTimeout: 5000 });
 
 // MSW (Node) serves the same Chapter 13 handlers as the browser mock mode. Unhandled requests fail the test.
 const nativeFetch = globalThis.fetch;
