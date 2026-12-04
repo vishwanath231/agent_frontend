@@ -27,7 +27,7 @@ export function DelegationPanel() {
   return (
     <Panel title="Approval delegation" description="While delegated, your pending approvals can be decided by the delegate. The server checks the delegate's eligibility.">
       <div className="grid max-w-xl gap-4">
-        <p className="text-[13px]">
+        <p className="text-[0.8125rem]">
           {user.delegate_to ? <>Currently delegated to <strong>{user.delegate_to}</strong>{user.delegate_until ? ` until ${formatDateTime(user.delegate_until)}` : ""}.</> : "No delegation is active."}
         </p>
         <Field label="Delegate to" required error={touched && !to ? "Choose a delegate" : null}>

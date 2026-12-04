@@ -27,7 +27,7 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { formatInr } from "@/utils/currency";
 import { formatAge, formatDateTimeShort, formatDuration } from "@/utils/date";
 import { useAgents, useEvents, useMetrics, useRunJob, useTasks, useWorkflows } from "../api/agent-queries";
-import { AgentCard } from "../components/agent-card";
+import { AgentsPanel } from "../components/agents-panel";
 import { DailySummaries } from "../components/daily-summaries";
 import { agentName } from "@/lib/agents";
 
@@ -76,7 +76,7 @@ export function AgentMonitorPage() {
   const taskCols = useMemo<ColumnDef<Task, unknown>[]>(() => [
     { accessorKey: "id", header: "Task", cell: ({ getValue }) => <span className="font-medium tabular">{getValue() as string}</span>, meta: { label: "Task" } },
     { accessorKey: "agent_id", header: "Agent", filterFn: "equalsString", meta: { label: "Agent" } },
-    { accessorKey: "capability", header: "Capability", cell: ({ getValue }) => <code className="text-[12px]">{getValue() as string}</code>, filterFn: "equalsString", meta: { label: "Capability" } },
+    { accessorKey: "capability", header: "Capability", cell: ({ getValue }) => <code className="text-[0.75rem]">{getValue() as string}</code>, filterFn: "equalsString", meta: { label: "Capability" } },
     { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge status={getValue() as string} />, filterFn: "equalsString", meta: { label: "Status" } },
     { accessorKey: "priority", header: ({ column }) => <SortableHeader column={column} title="Priority" />, cell: ({ getValue }) => <span className="tabular">{getValue() as number}</span>, meta: { align: "right", label: "Priority" } },
     { accessorKey: "attempts", header: "Attempts", cell: ({ row }) => <span className="tabular">{row.original.attempts}/{row.original.max_attempts}</span>, meta: { align: "right", label: "Attempts" } },
@@ -97,7 +97,7 @@ export function AgentMonitorPage() {
     { accessorKey: "updated_at", header: ({ column }) => <SortableHeader column={column} title="Updated" />, cell: ({ getValue }) => <span className="tabular text-muted-foreground">{formatAge(getValue() as string)}</span>, meta: { label: "Updated" } },
   ], []);
   const evCols = useMemo<ColumnDef<EventRecord, unknown>[]>(() => [
-    { accessorKey: "event_type", header: "Event", cell: ({ getValue }) => <code className="text-[12px]">{getValue() as string}</code>, meta: { label: "Event" } },
+    { accessorKey: "event_type", header: "Event", cell: ({ getValue }) => <code className="text-[0.75rem]">{getValue() as string}</code>, meta: { label: "Event" } },
     { accessorKey: "producer", header: "Producer", filterFn: "equalsString", meta: { label: "Producer" } },
     { accessorKey: "severity", header: "Severity", cell: ({ getValue }) => <StatusBadge status={getValue() as string} />, meta: { label: "Severity" } },
     { accessorKey: "entity_id", header: "Record", cell: ({ getValue }) => <RecordLink id={getValue() as string | null} />, meta: { label: "Record" } },
@@ -126,15 +126,15 @@ export function AgentMonitorPage() {
           <MetricCard label="Workflows running" value={(m.workflows_by_status.running ?? 0) + (m.workflows_by_status.waiting ?? 0)} context={`${m.workflows_by_status.failed ?? 0} failed`} />
         </div>
       )}
-      {agents.data?.emergency_stop && <p className="mt-4 rounded-md border border-danger/30 bg-danger-subtle px-3 py-2 text-[13px] text-danger">Emergency stop is active. No task is claimed and nothing is sent. Release it in Admin.</p>}
+      {agents.data?.emergency_stop && <p className="mt-4 rounded-md border border-danger/30 bg-danger-subtle px-3 py-2 text-[0.8125rem] text-danger">Emergency stop is active. No task is claimed and nothing is sent. Release it in Admin.</p>}
 
-      <h2 className="mb-3 mt-6 text-section">Agents</h2>
+      <h2 className="mt-6 mb-3 text-section">Agents</h2>
       {agents.isLoading ? <KpiSkeleton count={3} /> : agents.error ? <ErrorState compact error={agents.error} onRetry={() => void agents.refetch()} /> : (
-        <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">{agents.data?.agents.map((a) => <AgentCard key={a.agent_id} a={a} canControl={canControl} />)}</div>
+        <AgentsPanel agents={agents.data?.agents ?? []} canControl={canControl} preferred={agent} />
       )}
 
       <Tabs className="mt-6" value={tab} onValueChange={(v) => setU({ tab: v === "tasks" ? null : v })}>
-        <TabsList className="flex-wrap"><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="workflows">Workflows</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="jobs">Scheduled jobs</TabsTrigger><TabsTrigger value="summaries">Daily summaries</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="workflows">Workflows</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="jobs">Scheduled jobs</TabsTrigger><TabsTrigger value="summaries">Daily summaries</TabsTrigger></TabsList>
         <TabsContent value="tasks">
           <DataTable key={`tk-${agent ?? "all"}`} columns={taskCols} data={tasks.data?.items} isLoading={tasks.isLoading} error={tasks.error} onRetry={() => void tasks.refetch()} onRowClick={(t) => nav(`/platform/agents/tasks/${t.id}`)}
             urlKey="tk" searchPlaceholder="Search task, capability or workflow…" initialSorting={[{ id: "created_at", desc: true }]}
@@ -163,10 +163,10 @@ export function AgentMonitorPage() {
           <Panel flush title="Scheduled jobs" description={isDev ? "Run now is available in development and demo only." : undefined}>
             <SimpleTable head={["Job", "Last run", "Last status", "Detail", "Lock", ""]}
               rows={(agents.data?.jobs ?? []).map((j) => [
-                <code className="text-[12px]">{j.job_id}</code>,
+                <code className="text-[0.75rem]">{j.job_id}</code>,
                 j.last_run_at ? formatDateTimeShort(j.last_run_at) : "Never",
                 j.last_status ? <StatusBadge status={j.last_status} /> : "—",
-                <span className="line-clamp-2 max-w-[420px] text-muted-foreground" title={j.last_detail ?? undefined}>{j.last_detail ?? "—"}</span>,
+                <span className="line-clamp-2 max-w-[26.25rem] text-muted-foreground" title={j.last_detail ?? undefined}>{j.last_detail ?? "—"}</span>,
                 j.locked_by ? <span className="text-support">{j.locked_by} until {formatDateTimeShort(j.locked_until)}</span> : "—",
                 canControl && isDev ? <Button size="xs" variant="outline" onClick={() => setJob(j.job_id)}><Play aria-hidden /> Run now</Button> : null,
               ])}
@@ -179,10 +179,10 @@ export function AgentMonitorPage() {
       </Tabs>
 
       <Sheet open={!!selectedEvent} onOpenChange={(o) => !o && setU({ event: null })}>
-        <SheetContent className="w-[560px] sm:max-w-[560px]">
+        <SheetContent className="w-[35rem] sm:max-w-[35rem]">
           <SheetHeader><SheetTitle>{selectedEvent?.event_type}</SheetTitle><SheetDescription>{selectedEvent?.id} · {agentName(selectedEvent?.producer)} · {formatDateTimeShort(selectedEvent?.occurred_at)}</SheetDescription></SheetHeader>
           {selectedEvent && (
-            <div className="grid gap-3 overflow-y-auto px-4 pb-6 text-[13px]">
+            <div className="grid gap-3 overflow-y-auto px-4 pb-6 text-[0.8125rem]">
               <div className="flex flex-wrap gap-2">{selectedEvent.data_mode === "simulated" && <Pill tone="simulated">Simulated</Pill>}{selectedEvent.dead_letter && <Pill tone="danger">Dead letter</Pill>}<RecordLink id={selectedEvent.entity_id} /><RecordLink id={selectedEvent.workflow_id} />{selectedEvent.trace_id && <Button size="xs" variant="ghost" onClick={() => nav(`/platform/agents/traces/${selectedEvent.trace_id}`)}>Open trace</Button>}</div>
               {selectedEvent.last_error && <p className="text-danger">{selectedEvent.last_error}</p>}
               <JsonView value={selectedEvent.data} maxHeight="60vh" />

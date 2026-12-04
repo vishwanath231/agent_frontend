@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Download } from "lucide-react";
+import { Clock, Download, Gauge, TrendingUp, Truck } from "lucide-react";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/shared/page-header";
 import { Panel } from "@/components/shared/section";
@@ -8,6 +8,7 @@ import { MetricCard } from "@/components/shared/metric-card";
 import { StatusBadge, Pill } from "@/components/shared/status-badge";
 import { RecordLink } from "@/components/shared/record-link";
 import { SimpleTable } from "@/components/shared/simple-table";
+import { SideMenu } from "@/components/shared/side-menu";
 import { AsOfTimestamp } from "@/components/shared/as-of-timestamp";
 import { StageBarChart } from "@/components/charts/bar-charts";
 import { ChartSkeleton, TableSkeleton } from "@/components/feedback/skeletons";
@@ -16,14 +17,13 @@ import { Button } from "@/components/ui/button";
 import { formatInr, formatPercent, formatUnitPrice } from "@/utils/currency";
 import { formatDate, formatDateTimeShort } from "@/utils/date";
 import { exportCsv } from "@/utils/export";
-import { cn } from "@/lib/utils";
 import { useProcurementReport } from "../../api/procurement-queries";
 
 const REPORTS = [
-  { id: "pending", label: "Pending RFQs and POs", ref: "OUT-PR-09/10" },
-  { id: "supplier_performance", label: "Supplier performance", ref: "OUT-PR-11" },
-  { id: "price_variation", label: "Price variation", ref: "OUT-PR-12" },
-  { id: "expected_deliveries", label: "Expected deliveries", ref: "OUT-PR-13" },
+  { id: "pending", label: "Pending RFQs and POs", ref: "OUT-PR-09/10", icon: Clock },
+  { id: "supplier_performance", label: "Supplier performance", ref: "OUT-PR-11", icon: Gauge },
+  { id: "price_variation", label: "Price variation", ref: "OUT-PR-12", icon: TrendingUp },
+  { id: "expected_deliveries", label: "Expected deliveries", ref: "OUT-PR-13", icon: Truck },
 ] as const;
 type ReportId = (typeof REPORTS)[number]["id"];
 
@@ -34,16 +34,13 @@ export function ProcurementReportsPage() {
   return (
     <Page>
       <PageHeader title="Procurement reports" screenId="UI-PR-01" description="Pending supplier responses and open orders, supplier performance, price movement and expected deliveries." />
-      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="Reports" className="grid content-start gap-0.5">
-          {REPORTS.map((r) => (
-            <button key={r.id} type="button" onClick={() => setSp({ report: r.id }, { replace: true })} aria-current={current === r.id ? "page" : undefined}
-              className={cn("flex flex-col rounded-md px-3 py-2 text-left text-[13px] hover:bg-surface-hover", current === r.id && "bg-primary-subtle text-primary")}>
-              <span className="font-medium">{r.label}</span>
-              <span className="text-support text-muted-foreground">{r.ref}</span>
-            </button>
-          ))}
-        </nav>
+      <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+        <SideMenu
+          label="Reports"
+          items={REPORTS.map((r) => ({ value: r.id, label: r.label, description: r.ref, icon: r.icon }))}
+          value={current}
+          onChange={(id) => setSp({ report: id }, { replace: true })}
+        />
         <div className="min-w-0">
           {current === "pending" && <PendingView />}
           {current === "supplier_performance" && <PerformanceView />}

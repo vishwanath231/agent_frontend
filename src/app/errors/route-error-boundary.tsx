@@ -10,7 +10,7 @@ function Fallback({ title, message, onRetry }: { title: string; message: string;
         <AlertTriangle aria-hidden className="size-5" />
       </span>
       <h1 className="text-section">{title}</h1>
-      <p className="mt-2 text-[13px] text-muted-foreground">{message}</p>
+      <p className="mt-2 text-[0.8125rem] text-muted-foreground">{message}</p>
       <div className="mt-6 flex gap-2">
         {onRetry && (
           <Button onClick={onRetry}>

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Download } from "lucide-react";
+import { Activity, BarChart3, Download, FileClock, Repeat, TrendingDown } from "lucide-react";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/shared/page-header";
+import { SideMenu } from "@/components/shared/side-menu";
 import { Panel } from "@/components/shared/section";
 import { MetricCard } from "@/components/shared/metric-card";
 import { StatusBadge, humanize, Pill } from "@/components/shared/status-badge";
@@ -16,15 +17,14 @@ import { Button } from "@/components/ui/button";
 import { formatInr } from "@/utils/currency";
 import { formatDate, formatDateTimeShort } from "@/utils/date";
 import { exportCsv } from "@/utils/export";
-import { cn } from "@/lib/utils";
 import { useSalesReport } from "../../api/sales-queries";
 
 const REPORTS = [
-  { id: "pipeline", label: "Pipeline by stage", ref: "OUT-SA-07" },
-  { id: "pending_quotes", label: "Pending quotations", ref: "OUT-SA-08" },
-  { id: "lost_analysis", label: "Lost analysis", ref: "OUT-SA-10" },
-  { id: "repeat_customers", label: "Customer orders", ref: "OUT-SA-09" },
-  { id: "activity", label: "Daily activity", ref: "OUT-SA-11" },
+  { id: "pipeline", label: "Pipeline by stage", ref: "OUT-SA-07", icon: BarChart3 },
+  { id: "pending_quotes", label: "Pending quotations", ref: "OUT-SA-08", icon: FileClock },
+  { id: "lost_analysis", label: "Lost analysis", ref: "OUT-SA-10", icon: TrendingDown },
+  { id: "repeat_customers", label: "Customer orders", ref: "OUT-SA-09", icon: Repeat },
+  { id: "activity", label: "Daily activity", ref: "OUT-SA-11", icon: Activity },
 ] as const;
 type ReportId = (typeof REPORTS)[number]["id"];
 
@@ -35,16 +35,13 @@ export function SalesReportsPage() {
   return (
     <Page>
       <PageHeader title="Sales reports" screenId="UI-SA-10" description="Pipeline, pending quotations, customer orders, lost analysis and daily activity." />
-      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="Reports" className="grid content-start gap-0.5">
-          {REPORTS.map((r) => (
-            <button key={r.id} type="button" onClick={() => setSp({ report: r.id }, { replace: true })} aria-current={current === r.id ? "page" : undefined}
-              className={cn("flex flex-col rounded-md px-3 py-2 text-left text-[13px] hover:bg-surface-hover", current === r.id && "bg-primary-subtle text-primary")}>
-              <span className="font-medium">{r.label}</span>
-              <span className="text-support text-muted-foreground">{r.ref}</span>
-            </button>
-          ))}
-        </nav>
+      <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+        <SideMenu
+          label="Reports"
+          items={REPORTS.map((r) => ({ value: r.id, label: r.label, description: r.ref, icon: r.icon }))}
+          value={current}
+          onChange={(id) => setSp({ report: id }, { replace: true })}
+        />
         <div className="min-w-0">
           {current === "pipeline" && <PipelineReportView />}
           {current === "pending_quotes" && <PendingView />}
@@ -76,7 +73,7 @@ function PipelineReportView() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               <MetricCard label="Open opportunities" value={d.totals.open_count} />
               <MetricCard label="Conversion" value={d.totals.conversion_pct != null ? `${d.totals.conversion_pct}%` : "—"} context="Won ÷ closed" />
-              <MetricCard label="As of" value={<span className="text-[16px]"><AsOfTimestamp at={d.as_of} /></span>} />
+              <MetricCard label="As of" value={<span className="text-[1rem]"><AsOfTimestamp at={d.as_of} /></span>} />
             </div>
             <Panel title="Opportunities by stage" actions={<ExportBtn onClick={() => exportCsv("pipeline-by-stage", ["Stage", "Count", "Value INR"], stages.map(([s, v]) => [s, v.count, v.value]))} />}>
               <StageBarChart data={stages.map(([s, v]) => ({ key: s, label: humanize(s), value: v.count, note: formatInr(v.value, 0) }))} ariaLabel="Opportunities by stage" valueLabel="Opportunities" />
@@ -152,7 +149,7 @@ function ActivityView() {
             <MetricCard label={`Quotations sent ${formatDate(d.date)}`} value={d.quotations_sent} />
           </div>
           <Panel title="Records">
-            <div className="grid gap-3 text-[13px] md:grid-cols-2">
+            <div className="grid gap-3 text-[0.8125rem] md:grid-cols-2">
               <div><div className="mb-1 text-label text-subtle-foreground">Enquiries</div><div className="flex flex-wrap gap-2">{d.enquiry_ids.length ? d.enquiry_ids.map((id) => <RecordLink key={id} id={id} />) : "None"}</div></div>
               <div><div className="mb-1 text-label text-subtle-foreground">Quotations</div><div className="flex flex-wrap gap-2">{d.quotation_ids.length ? d.quotation_ids.map((id) => <RecordLink key={id} id={id} />) : "None"}</div></div>
             </div>

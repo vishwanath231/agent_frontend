@@ -108,23 +108,23 @@ function PoView({ po }: { po: PurchaseOrder }) {
             <TabsContent value="tracking" className="grid gap-4">
               <Panel title={`Confirmations (${po.confirmations?.length ?? 0})`}>
                 {po.confirmations?.length ? (
-                  <ul className="grid gap-3 text-[13px]">
+                  <ul className="grid gap-3 text-[0.8125rem]">
                     {po.confirmations.map((c) => (
-                      <li key={c.id} className="rounded-md border px-3 py-2.5">
+                      <li key={c.id} className="rounded-md border border-hairline px-3 py-2.5">
                         <div className="flex flex-wrap items-center gap-2"><StatusBadge status={c.kind} /><span>ETA <span className="font-medium">{formatDate(c.eta)}</span></span><span className="ml-auto text-muted-foreground">{formatDateTime(c.created_at)} · {c.recorded_by ?? "from email"}</span></div>
                         {c.source_text && <UntrustedText className="mt-2" text={c.source_text} label={c.source_message_id ? "From supplier email · shown as text" : "Note"} maxHeight="8rem" />}
                       </li>
                     ))}
                   </ul>
-                ) : <p className="text-[13px] text-muted-foreground">No confirmation yet.</p>}
+                ) : <p className="text-[0.8125rem] text-muted-foreground">No confirmation yet.</p>}
               </Panel>
               <Panel title={`Delays (${po.delays?.length ?? 0})`}>
-                {po.delays?.length ? <ul className="grid gap-2 text-[13px]">{po.delays.map((d) => <li key={d.id} className="flex flex-wrap items-center gap-2"><RecordLink id={d.id} /><StatusBadge status={d.severity} /><span>{d.slip_days} days late, new ETA {formatDate(d.new_eta)}</span><StatusBadge status={d.status} className="ml-auto" /></li>)}</ul> : <p className="text-[13px] text-muted-foreground">No delays recorded.</p>}
+                {po.delays?.length ? <ul className="grid gap-2 text-[0.8125rem]">{po.delays.map((d) => <li key={d.id} className="flex flex-wrap items-center gap-2"><RecordLink id={d.id} /><StatusBadge status={d.severity} /><span>{d.slip_days} days late, new ETA {formatDate(d.new_eta)}</span><StatusBadge status={d.status} className="ml-auto" /></li>)}</ul> : <p className="text-[0.8125rem] text-muted-foreground">No delays recorded.</p>}
               </Panel>
             </TabsContent>
             <TabsContent value="pdf">
               <Panel flush>
-                {po.pdf_artifact_id ? <PdfPreview title={`${po.id} PDF`} url={`/api/v1/procurement/purchase-orders/${po.id}/pdf`} version={po.row_version} className="rounded-lg" /> : <p className="px-4 py-8 text-center text-[13px] text-muted-foreground">No PDF rendered yet.</p>}
+                {po.pdf_artifact_id ? <PdfPreview title={`${po.id} PDF`} url={`/api/v1/procurement/purchase-orders/${po.id}/pdf`} version={po.row_version} className="rounded-lg" /> : <p className="px-4 py-8 text-center text-[0.8125rem] text-muted-foreground">No PDF rendered yet.</p>}
               </Panel>
             </TabsContent>
             <TabsContent value="history"><Panel><EntityHistory entityIds={[po.id, po.approval_id, ...(po.delays ?? []).map((d) => d.id)].slice(0, 4)} filterable /></Panel></TabsContent>

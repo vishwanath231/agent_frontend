@@ -91,7 +91,7 @@ export function SalesDashboardPage() {
     () => [
       { accessorKey: "kind", header: "Type", meta: { label: "Type" } },
       { accessorKey: "ref", header: "Reference", cell: ({ row }) => <RecordLink id={row.original.ref} /> },
-      { accessorKey: "customer", header: "Customer", cell: ({ getValue }) => <span className="block max-w-[220px] truncate">{String(getValue())}</span> },
+      { accessorKey: "customer", header: "Customer", cell: ({ getValue }) => <span className="block max-w-[13.75rem] truncate">{String(getValue())}</span> },
       { accessorKey: "reason", header: "Why it needs attention" },
       { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge status={String(getValue())} /> },
       { accessorKey: "at", header: "Age", cell: ({ getValue }) => <span className="tabular text-muted-foreground">{formatAge(getValue() as string)}</span>, meta: { align: "right" } },
@@ -126,8 +126,12 @@ export function SalesDashboardPage() {
           <>
             <span>{user?.roles.map(roleLabel).join(", ")}</span>
             <span aria-hidden>·</span>
-            <span>{WORKSPACE_NAME}</span>
-            <span aria-hidden>·</span>
+            {WORKSPACE_NAME && (
+              <>
+                <span>{WORKSPACE_NAME}</span>
+                <span aria-hidden>·</span>
+              </>
+            )}
             <AsOfTimestamp at={summary.data?.as_of ?? pipeline.data?.as_of ?? null} />
           </>
         }
@@ -186,12 +190,12 @@ export function SalesDashboardPage() {
               {approvals.isLoading ? (
                 <div className="p-4"><KpiSkeleton count={2} /></div>
               ) : approvals.data?.items.length ? (
-                <ul className="divide-y">
+                <ul className="divide-y divide-hairline">
                   {approvals.data.items.slice(0, 5).map((a) => (
                     <li key={a.id}>
-                      <Link to={`/platform/approvals/${a.id}`} className="flex items-center gap-3 px-4 py-2.5 text-[13px] hover:bg-surface-hover">
+                      <Link to={`/platform/approvals/${a.id}`} className="flex items-center gap-3 px-4 py-2.5 text-[0.8125rem] hover:bg-surface-hover">
                         <span className="font-medium tabular">{a.id}</span>
-                        <span className="rounded bg-surface-secondary px-1.5 font-mono text-[11px] text-subtle-foreground">{a.action}</span>
+                        <span className="rounded bg-surface-secondary px-1.5 font-mono text-[0.6875rem] text-subtle-foreground">{a.action}</span>
                         <span className="text-subtle-foreground">{a.artifact_id} v{a.artifact_version}</span>
                         <span className="ml-auto tabular">{a.amount ? formatInr(a.amount) : "—"}</span>
                         <span className="w-20 text-right text-muted-foreground tabular">{formatAge(a.created_at)}</span>
@@ -200,7 +204,7 @@ export function SalesDashboardPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">No approvals are waiting for you.</p>
+                <p className="px-4 py-6 text-center text-[0.8125rem] text-muted-foreground">No approvals are waiting for you.</p>
               )}
             </Panel>
           )}
@@ -214,7 +218,7 @@ export function SalesDashboardPage() {
             {pipeline.isLoading ? <ChartSkeleton height={220} /> : pipeline.error ? <ErrorState error={pipeline.error} onRetry={() => void pipeline.refetch()} compact /> : (
               <>
                 <StageBarChart data={stageData} ariaLabel="Opportunities by stage" valueLabel="Opportunities" />
-                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[12px]">
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[0.75rem]">
                   {stageData.filter((s) => s.note).map((s) => (
                     <div key={s.key} className="flex justify-between gap-2">
                       <dt className="text-muted-foreground">{s.label}</dt>

@@ -19,14 +19,15 @@ import { cn } from "@/lib/utils";
 
 export type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "brand" | "simulated";
 
+// Design system tones: a tint and a readable ink per status (StatusBadge, 16px tall, 4.8px radius, no border).
 export const TONE_CLASSES: Record<Tone, string> = {
-  success: "bg-success-subtle text-success border-success/20",
-  warning: "bg-warning-subtle text-warning border-warning/25",
-  danger: "bg-danger-subtle text-danger border-danger/20",
-  info: "bg-info-subtle text-info border-info/20",
-  neutral: "bg-neutral-subtle text-subtle-foreground border-border",
-  brand: "bg-primary-subtle text-primary border-primary/15",
-  simulated: "bg-simulated-subtle text-simulated border-simulated/20",
+  success: "bg-tone-positive text-tone-positive-foreground",
+  warning: "bg-tone-caution text-tone-caution-foreground",
+  danger: "bg-tone-negative text-tone-negative-foreground",
+  info: "bg-tone-info text-tone-info-foreground",
+  neutral: "bg-muted text-muted-foreground",
+  brand: "bg-primary/10 text-primary",
+  simulated: "bg-simulated-subtle text-simulated",
 };
 
 const STATUS: Record<string, [Tone, LucideIcon]> = {
@@ -128,12 +129,12 @@ export function StatusBadge({ status, label, tone, className, icon = true }: Sta
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center gap-1 rounded-[5px] border px-1.5 text-[12px] font-medium whitespace-nowrap",
+        "inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap",
         TONE_CLASSES[finalTone],
         className,
       )}
     >
-      {icon && <Icon aria-hidden className={cn("size-3.5", animated && "animate-spin [animation-duration:1.6s]")} />}
+      {icon && <Icon aria-hidden strokeWidth={2.25} className={cn("size-3", animated && "animate-spin [animation-duration:1.6s]")} />}
       {label ?? humanize(status)}
     </span>
   );
@@ -143,7 +144,7 @@ export function Pill({ tone = "neutral", children, className, title }: { tone?: 
   return (
     <span
       title={title}
-      className={cn("inline-flex h-[22px] items-center gap-1 rounded-[5px] border px-1.5 text-[12px] font-medium whitespace-nowrap", TONE_CLASSES[tone], className)}
+      className={cn("inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap [&>svg]:size-3", TONE_CLASSES[tone], className)}
     >
       {children}
     </span>

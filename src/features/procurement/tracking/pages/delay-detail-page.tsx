@@ -44,7 +44,7 @@ function DelayView({ d }: { d: DelayRecord }) {
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Slip">
             <KeyValueList columns={3} items={[["Committed date", formatDate(d.committed_date)], ["New ETA", <span className="font-medium text-danger">{formatDate(d.new_eta)}</span>], ["Slip", `${d.slip_days} day${d.slip_days === 1 ? "" : "s"}`]]} />
-            {a.business_impact && <div className="mt-4"><div className="text-label text-muted-foreground">Business impact</div><p className="mt-1 text-[13px]">{String(a.business_impact)}</p></div>}
+            {a.business_impact && <div className="mt-4"><div className="text-label text-muted-foreground">Business impact</div><p className="mt-1 text-[0.8125rem]">{String(a.business_impact)}</p></div>}
           </Panel>
           <Panel flush title={`Customer orders affected (${orders.length})`}>
             <SimpleTable
@@ -60,7 +60,7 @@ function DelayView({ d }: { d: DelayRecord }) {
         </div>
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Supplier follow-up draft" description="Prepared from the SKL-PR-08 template.">
-            {d.followup_draft ? <UntrustedText text={d.followup_draft} label="Draft · shown as text" /> : <p className="text-[13px] text-muted-foreground">No draft yet.</p>}
+            {d.followup_draft ? <UntrustedText text={d.followup_draft} label="Draft · shown as text" /> : <p className="text-[0.8125rem] text-muted-foreground">No draft yet.</p>}
             <p className="mt-2 text-support text-muted-foreground">
               The follow-up to the supplier is edited, approved (AP-SUP-FUP-SEND) and sent from the order's{" "}
               <Link className="text-primary underline underline-offset-2" to={`/procurement/purchase-orders/${d.po_id}?tab=followups`}>Follow-ups tab</Link>. Sales owners were notified automatically.

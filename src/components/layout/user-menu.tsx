@@ -1,65 +1,64 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, LogOut, Palette, UserCog } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Bell, LogOut, Moon, Sun, UserCog } from "lucide-react";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SIDEBAR_THEMES, getSidebarArt, getSidebarTheme, setSidebarArt, setSidebarTheme, type SidebarTheme } from "@/app/config/sidebar-theme";
+import { useAnimatedThemeSwitch, useTheme } from "@/app/providers/theme-provider";
 import { useAuth, useSignOut } from "@/features/auth";
 import { roleLabel } from "@/constants/roles";
 import { formatDate } from "@/utils/date";
 import { UserAvatar } from "./user-avatar";
 
+/**
+ * Account menu: orange initials avatar trigger; a `w-72` menu with a brand-blue identity header (name, email, role pills)
+ * over the sidebar's halftone dot art, the console's links, the light/dark switch, and sign out under a separator.
+ */
 export function UserMenu() {
   const { user } = useAuth();
   const signOut = useSignOut();
-  const [theme, setTheme] = useState<SidebarTheme>(getSidebarTheme);
-  const [art, setArt] = useState(getSidebarArt);
+  const { resolvedTheme } = useTheme();
+  const switchTheme = useAnimatedThemeSwitch();
   if (!user) return null;
+  const dark = resolvedTheme === "dark";
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-10 gap-2.5 px-1.5 pr-2">
-          <UserAvatar name={user.name} />
-          <span className="hidden text-left leading-tight lg:grid">
-            <span className="text-[13px] font-medium text-foreground">{user.name}</span>
-            <span className="text-support text-muted-foreground">{user.roles.map(roleLabel).join(", ")}</span>
-          </span>
-          {/* The accessible name keeps the visible text (WCAG 2.5.3) and adds the purpose. */}
-          <span className="sr-only">{user.name}, account menu</span>
-        </Button>
+      <DropdownMenuTrigger
+        aria-label={`${user.name}, account menu`}
+        className="grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+      >
+        <UserAvatar name={user.name} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel className="font-normal">
-          <div className="text-[13px] font-medium">{user.name}</div>
-          <div className="text-support text-muted-foreground">{user.email}</div>
-          <div className="mt-2 flex flex-wrap gap-1">
-            {user.roles.map((r) => (
-              <span key={r} className="rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-subtle-foreground">{roleLabel(r)}</span>
-            ))}
-          </div>
-          {user.delegate_to && (
-            <div className="mt-2 text-support text-muted-foreground">
-              Approvals delegated to {user.delegate_to}
-              {user.delegate_until ? ` until ${formatDate(user.delegate_until)}` : ""}
+      <DropdownMenuContent align="end" sideOffset={8} className="w-72 p-0">
+        <div className="relative isolate flex items-center gap-3 overflow-hidden bg-sidebar px-4 py-4 text-sidebar-foreground">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-44 bg-[url('/dot-abstract.png')] bg-size-[11rem_11rem] bg-right bg-no-repeat opacity-70 mask-[linear-gradient(to_left,black_35%,transparent)]"
+          />
+          <UserAvatar name={user.name} className="size-10 text-sm ring-2 ring-white/25" />
+          <div className="min-w-0 leading-snug">
+            <p className="truncate text-sm font-semibold text-white">{user.name}</p>
+            <p className="truncate text-xs text-white/75">{user.email}</p>
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {user.roles.map((r) => (
+                <span key={r} className="inline-block rounded-full bg-white/15 px-2 py-px text-[0.6875rem] font-medium text-white ring-1 ring-white/20">
+                  {roleLabel(r)}
+                </span>
+              ))}
             </div>
-          )}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
+            {user.delegate_to && (
+              <p className="mt-1 text-xs text-white/75">
+                Approvals delegated to {user.delegate_to}
+                {user.delegate_until ? ` until ${formatDate(user.delegate_until)}` : ""}
+              </p>
+            )}
+          </div>
+        </div>
+        <DropdownMenuGroup className="p-1.5">
           <DropdownMenuItem asChild>
             <Link to="/platform/notifications"><Bell aria-hidden /> Notifications</Link>
           </DropdownMenuItem>
@@ -68,28 +67,17 @@ export function UserMenu() {
               <Link to="/platform/approvals?tab=delegation"><UserCog aria-hidden /> Approval delegation</Link>
             </DropdownMenuItem>
           )}
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger><Palette aria-hidden /> Sidebar colour</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-44">
-              <DropdownMenuRadioGroup value={theme} onValueChange={(v) => { setSidebarTheme(v as SidebarTheme); setTheme(v as SidebarTheme); }}>
-                {SIDEBAR_THEMES.map((t) => (
-                  <DropdownMenuRadioItem key={t.id} value={t.id} onSelect={(e) => e.preventDefault()}>
-                    <span aria-hidden className="size-3.5 rounded-full border border-border" style={{ background: t.swatch }} />
-                    {t.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked={art} onSelect={(e) => e.preventDefault()} onCheckedChange={(v) => { setSidebarArt(v); setArt(v); }}>
-                Abstract background
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          <DropdownMenuItem onSelect={() => switchTheme()}>
+            {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
+            {dark ? "Switch to light theme" : "Switch to dark theme"}
+          </DropdownMenuItem>
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut()}>
-          <LogOut aria-hidden /> Sign out
-        </DropdownMenuItem>
+        <DropdownMenuSeparator className="my-0" />
+        <DropdownMenuGroup className="p-1.5">
+          <DropdownMenuItem onSelect={() => void signOut()}>
+            <LogOut aria-hidden /> Sign out
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

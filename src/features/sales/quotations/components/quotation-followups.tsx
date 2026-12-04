@@ -33,9 +33,9 @@ export function QuotationFollowups({ quotationId }: { quotationId: string }) {
     );
   }
   return (
-    <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
       <Panel flush title="Follow-ups" description="Due date order">
-        <ul className="divide-y" role="listbox" aria-label="Follow-up drafts">
+        <ul className="divide-y divide-hairline" role="listbox" aria-label="Follow-up drafts">
           {items.map((f) => {
             const on = selected?.id === f.id;
             const due = FUP_OPEN.includes(f.status) && (isPastDate(f.due_date) || f.due_date === todayIst());
@@ -46,7 +46,7 @@ export function QuotationFollowups({ quotationId }: { quotationId: string }) {
                   role="option"
                   aria-selected={on}
                   onClick={() => setU({ fup: f.id })}
-                  className={cn("grid w-full gap-0.5 px-4 py-3 text-left text-[13px] hover:bg-surface-hover", on && "bg-primary-subtle/60 shadow-[inset_3px_0_0_var(--brand)]")}
+                  className={cn("grid w-full gap-0.5 px-4 py-3 text-left text-[0.8125rem] hover:bg-surface-hover", on && "bg-accent font-medium shadow-[inset_2px_0_0_0_var(--primary)]")}
                 >
                   <span className="flex items-center gap-2"><span className="font-medium">{humanize(f.kind)}</span><StatusBadge status={f.status} className="ml-auto" /></span>
                   <span className="text-subtle-foreground tabular">{f.id} · v{f.quotation_version}</span>

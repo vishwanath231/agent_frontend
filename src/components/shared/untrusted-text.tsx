@@ -24,12 +24,12 @@ export function UntrustedText({
   return (
     <div className={cn("overflow-hidden rounded-md border border-border bg-surface-secondary/60", className)}>
       {label && (
-        <div className="flex items-center gap-1.5 border-b border-border bg-card px-3 py-1.5 text-support text-muted-foreground">
+        <div className="flex items-center gap-1.5 border-b border-hairline bg-card px-3 py-1.5 text-support text-muted-foreground">
           <ShieldAlert aria-hidden className="size-3.5" />
           {label}
         </div>
       )}
-      <pre tabIndex={0} role="region" aria-label={label ?? "External content"} className="overflow-auto whitespace-pre-wrap break-words px-3 py-2.5 font-sans text-[13px] leading-relaxed text-foreground scrollbar-thin focus-visible:outline-2 focus-visible:outline-ring" style={{ maxHeight }}>
+      <pre tabIndex={0} role="region" aria-label={label ?? "External content"} className="overflow-auto whitespace-pre-wrap break-words px-3 py-2.5 font-sans text-[0.8125rem] leading-relaxed text-foreground scrollbar-thin focus-visible:outline-2 focus-visible:outline-ring" style={{ maxHeight }}>
         {parts.length ? parts.map((p, i) => (p.hit ? <mark key={i} className="rounded-[3px] bg-brand-accent/45 px-0.5 text-foreground">{p.text}</mark> : <span key={i}>{p.text}</span>)) : <span className="text-muted-foreground">(empty)</span>}
       </pre>
     </div>

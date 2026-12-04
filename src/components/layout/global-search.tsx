@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, FileText, Search } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
-import { Button } from "@/components/ui/button";
 import { SEARCH_SCREENS, canAccess } from "@/constants/screens";
 import { useAuth } from "@/features/auth";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -47,19 +46,19 @@ export function GlobalSearch() {
 
   return (
     <>
-      <Button
-        variant="outline"
+      <button
+        type="button"
         onClick={() => setOpen(true)}
-        className="h-9 w-[min(360px,20vw)] 2xl:w-[360px] justify-start gap-2 px-3 text-[13px] font-normal text-muted-foreground"
         aria-keyshortcuts="Control+K Meta+K"
+        className="flex size-8 shrink-0 items-center justify-center gap-2 rounded-md border-border text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:h-8 lg:w-[22rem] lg:justify-start lg:justify-self-center lg:rounded-lg lg:border lg:bg-surface-sunken lg:px-3 lg:hover:bg-muted xl:w-[30rem]"
       >
-        <Search aria-hidden className="size-4" />
-        <span className="truncate">Search screens, enquiries, customers…</span>
-        <kbd className="ml-auto hidden rounded border border-border bg-surface-secondary px-1.5 font-mono text-[11px] text-subtle-foreground lg:inline">Ctrl K</kbd>
-      </Button>
+        <Search aria-hidden className="size-4 shrink-0" />
+        <span className="sr-only flex-1 text-left lg:not-sr-only">Search…</span>
+        <kbd aria-hidden className="hidden rounded bg-surface px-1 font-sans text-[0.625rem] leading-4 font-medium text-subtle-foreground shadow-panel lg:inline">Ctrl K</kbd>
+      </button>
       <CommandDialog open={open} onOpenChange={setOpen} title="Search" description="Search screens and records you can access" shouldFilter={!searchSales}>
         <CommandInput placeholder="Type a screen, ID (e.g. QUO-2026-0142), customer or enquiry…" value={q} onValueChange={setQ} />
-        <CommandList className="max-h-[320px]">
+        <CommandList className="max-h-[20rem]">
           <CommandEmpty>{loading ? <span className="inline-flex items-center gap-2"><Spinner className="size-4" /> Searching…</span> : "No results."}</CommandEmpty>
           {idHref && (
             <CommandGroup heading="Open record">

@@ -7,7 +7,7 @@ export function JsonView({ value, className, maxHeight = "22rem", label = "Struc
       tabIndex={0}
       role="region"
       aria-label={label}
-      className={cn("overflow-auto rounded-md border border-border bg-surface-secondary/60 px-3 py-2.5 font-mono text-[12px] leading-relaxed text-subtle-foreground scrollbar-thin", className)}
+      className={cn("overflow-auto rounded-md border border-border bg-surface-secondary/60 px-3 py-2.5 font-mono text-[0.75rem] leading-relaxed text-subtle-foreground scrollbar-thin", className)}
       style={{ maxHeight }}
     >
       {JSON.stringify(value, null, 2) ?? "null"}

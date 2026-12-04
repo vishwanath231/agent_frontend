@@ -49,7 +49,7 @@ export function OperationsPage() {
         actions={
           <>
             <Select value={String(days)} onValueChange={(v) => setU({ days: v === "7" ? null : v, page: null })}>
-              <SelectTrigger className="w-[140px]" aria-label="Time window"><CalendarDays aria-hidden className="size-4 text-muted-foreground" /><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-[8.75rem]" aria-label="Time window"><CalendarDays aria-hidden className="size-4 text-muted-foreground" /><SelectValue /></SelectTrigger>
               <SelectContent>{WINDOWS.map((w) => <SelectItem key={w.value} value={w.value}>{w.label}</SelectItem>)}</SelectContent>
             </Select>
             <Button variant="outline" onClick={refresh} disabled={fetching}><RefreshCw aria-hidden className={fetching ? "animate-spin" : undefined} /> Refresh</Button>

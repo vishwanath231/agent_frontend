@@ -36,7 +36,7 @@ import type { FacetFilter } from "./types";
 import "./types";
 
 const VIRTUALIZE_AFTER = 120;
-const ROW_HEIGHT = 46;
+const ROW_HEIGHT = 34;
 
 export interface DataTableProps<T> {
   columns: ColumnDef<T, unknown>[];
@@ -246,10 +246,10 @@ export function DataTable<T>({
           if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(row.original);
         } : undefined}
         className={cn(
-          "h-[46px] border-b border-border transition-colors duration-[120ms] last:border-0",
-          onRowClick && "cursor-pointer hover:bg-surface-hover focus-visible:bg-primary-subtle focus-visible:outline-none",
-          active && "bg-primary-subtle/70",
-          row.getIsSelected() && "bg-primary-subtle",
+          "group border-b border-hairline transition-colors duration-150 outline-none last:border-b-0 hover:bg-surface-sunken/70",
+          onRowClick && "cursor-pointer focus-visible:bg-accent focus-visible:shadow-[inset_0_0_0_2px_var(--ring)] focus-visible:outline-none",
+          active && "bg-accent shadow-[inset_2px_0_0_0_var(--primary)] hover:bg-accent",
+          row.getIsSelected() && "bg-accent hover:bg-accent",
           rowClassName?.(row.original),
         )}
       >
@@ -259,7 +259,7 @@ export function DataTable<T>({
             <td
               key={cell.id}
               className={cn(
-                "px-3 py-2 align-middle text-[13px] first:pl-4 last:pr-4",
+                "px-4 py-2.5 align-middle text-[0.8125rem] whitespace-nowrap",
                 meta?.align === "right" && "text-right tabular",
                 meta?.align === "center" && "text-center",
                 meta?.sticky && "sticky left-0 z-[1] bg-card",
@@ -280,17 +280,17 @@ export function DataTable<T>({
   const pageIndex = server ? server.page - 1 : pagination.pageIndex;
 
   return (
-    <div className={cn("overflow-hidden rounded-lg border border-border bg-card", className)}>
+    <div className={cn("min-w-0 overflow-hidden rounded-lg border bg-card", !minimal && "shadow-panel", className)}>
       {showToolbar && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5">
-          <div className="relative w-full max-w-xs">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
+          <div className="relative w-full sm:w-64">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle-foreground" />
             <Input
               value={globalFilter}
               onChange={(e) => setGlobalFilter(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder.replace("…", "")}
-              className="h-9 pl-8"
+              className="h-8 rounded-md bg-card pl-8 text-[0.8125rem] shadow-xs placeholder:text-subtle-foreground focus-visible:ring-ring/15 md:text-[0.8125rem]"
             />
           </div>
           {filters.map((f) => {
@@ -299,7 +299,7 @@ export function DataTable<T>({
             const v = (col.getFilterValue() as string) ?? "";
             return (
               <Select key={f.columnId} value={v || "__all"} onValueChange={(nv) => col.setFilterValue(nv === "__all" ? undefined : nv)}>
-                <SelectTrigger size="sm" className="h-9 min-w-36" aria-label={`Filter by ${f.label}`}>
+                <SelectTrigger className="min-w-36" aria-label={`Filter by ${f.label}`}>
                   <span className="text-muted-foreground">{f.label}:</span>
                   <SelectValue />
                 </SelectTrigger>
@@ -315,7 +315,7 @@ export function DataTable<T>({
             );
           })}
           {hasFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9">
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
               <X aria-hidden />
               Clear
             </Button>
@@ -325,7 +325,7 @@ export function DataTable<T>({
             {hideable.length > 3 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-9" aria-label="Choose columns">
+                  <Button variant="outline" size="sm" aria-label="Choose columns">
                     <Columns3 aria-hidden />
                     Columns
                   </Button>
@@ -360,11 +360,11 @@ export function DataTable<T>({
           style={{ maxHeight: maxHeight ?? (virtual ? 640 : undefined) }}
           aria-busy={isLoading || undefined}
         >
-          <table className="w-full caption-bottom border-collapse text-left">
+          <table className="w-full caption-bottom border-collapse text-left text-[0.8125rem]">
             {caption && <caption className="sr-only">{caption}</caption>}
-            <thead className="sticky top-0 z-[2] bg-surface-secondary">
+            <thead className="sticky top-0 z-[2] bg-surface-sunken">
               {table.getHeaderGroups().map((hg) => (
-                <tr key={hg.id} className="border-b border-border">
+                <tr key={hg.id} className="border-b">
                   {hg.headers.map((h) => {
                     const meta = h.column.columnDef.meta;
                     const sorted = h.column.getIsSorted();
@@ -374,10 +374,10 @@ export function DataTable<T>({
                         scope="col"
                         aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined}
                         className={cn(
-                          "h-10 px-3 text-[12.5px] font-medium whitespace-nowrap text-subtle-foreground first:pl-4 last:pr-4",
+                          "h-9 px-4 text-xs font-medium whitespace-nowrap text-subtle-foreground",
                           meta?.align === "right" && "text-right",
                           meta?.align === "center" && "text-center",
-                          meta?.sticky && "sticky left-0 z-[3] bg-surface-secondary",
+                          meta?.sticky && "sticky left-0 z-[3] bg-surface-sunken",
                           meta?.headerClassName,
                         )}
                       >
@@ -419,7 +419,7 @@ export function DataTable<T>({
       )}
 
       {(data?.length ?? 0) > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[12.5px] text-subtle-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-xs text-muted-foreground">
           <span className="tabular" aria-live="polite">
             {enableSelection && Object.keys(rowSelection).length > 0 ? `${Object.keys(rowSelection).length} selected · ` : ""}
             {totalRows.toLocaleString("en-IN")} {totalRows === 1 ? "record" : "records"}
@@ -427,7 +427,7 @@ export function DataTable<T>({
           <div className="flex items-center gap-2">
             {!server && (
               <Select value={String(pagination.pageSize)} onValueChange={(v) => setPagination({ pageIndex: 0, pageSize: Number(v) })}>
-                <SelectTrigger size="sm" className="h-8 w-[116px]" aria-label="Rows per page">
+                <SelectTrigger size="sm" className="w-[7.25rem]" aria-label="Rows per page">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -443,7 +443,7 @@ export function DataTable<T>({
               Page {pageIndex + 1} of {pageCount}
             </span>
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon-sm"
               aria-label="Previous page"
               disabled={pageIndex <= 0}
@@ -452,7 +452,7 @@ export function DataTable<T>({
               <ChevronLeft aria-hidden />
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon-sm"
               aria-label="Next page"
               disabled={pageIndex + 1 >= pageCount}

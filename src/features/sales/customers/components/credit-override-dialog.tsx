@@ -18,7 +18,7 @@ export function CreditOverrideDialog({ customerId, open, onOpenChange }: { custo
   const errReason = reason.trim().length < 5 ? "Explain the override (at least 5 characters)" : null;
   return (
     <Dialog open={open} onOpenChange={(o) => !m.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[30rem]">
         <DialogHeader>
           <DialogTitle>Override credit hold</DialogTitle>
           <DialogDescription>Quotations for this customer that are blocked by the credit check will resume. The override is audited.</DialogDescription>

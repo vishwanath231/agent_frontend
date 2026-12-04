@@ -49,7 +49,7 @@ export function ShortagesPanel() {
 
   return (
     <div data-screen-id="UI-PR-02">
-      <p className="mb-3 text-[13px] text-subtle-foreground">Shortages reported by the inventory system, with the calculation, demand source and procurement status. Open a row for the arithmetic.</p>
+      <p className="mb-3 text-[0.8125rem] text-subtle-foreground">Shortages reported by the inventory system, with the calculation, demand source and procurement status. Open a row for the arithmetic.</p>
       <DataTable
         columns={columns}
         data={items}
@@ -71,7 +71,7 @@ export function ShortagesPanel() {
         caption="Material shortages"
       />
       <Sheet open={!!selected} onOpenChange={(o) => !o && setFocus(null)}>
-        <SheetContent className="w-[540px] gap-0 p-0 sm:max-w-[540px]">
+        <SheetContent className="w-[33.75rem] gap-0 p-0 sm:max-w-[33.75rem]">
           {selected && (
             <>
               <SheetHeader className="border-b px-5 py-4">
@@ -85,7 +85,7 @@ export function ShortagesPanel() {
                   <SimulatedBadge mode={selected.data_mode} />
                   {can("procurement.write") && !selected.pr_id && <Button size="sm" className="ml-auto" onClick={() => setPrFor(selected)}><FilePlus2 aria-hidden /> Create PR</Button>}
                 </div>
-                <table className="w-full text-[13px]" aria-label="Shortage calculation">
+                <table className="w-full text-[0.8125rem]" aria-label="Shortage calculation">
                   <tbody>
                     <tr><th scope="row" className="py-1 text-left font-normal text-subtle-foreground">Required</th><td className="py-1 text-right tabular">{formatQty(selected.required_qty, selected.uom)}</td></tr>
                     <tr><th scope="row" className="py-1 text-left font-normal text-subtle-foreground">Available</th><td className="py-1 text-right tabular">−{formatNumber(selected.available_qty)}</td></tr>

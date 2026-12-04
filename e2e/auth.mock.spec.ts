@@ -29,14 +29,14 @@ test.describe("Session and route protection", () => {
     expect(landed.pathname).toMatch(/^\/sales(\/|$)/);
   });
 
-  for (const where of ["user menu", "sidebar"] as const) {
+  // The account menu in the top bar is the only sign-out entry point (the sidebar carries navigation only).
+  for (const where of ["user menu"] as const) {
     test(`sign out from the ${where} goes to the login page and private pages stay closed`, async ({ page }) => {
       await login(page, USERS.salesExec);
       await page.goto("/sales/enquiries");
       await expect(page.getByRole("main")).toBeVisible();
 
-      if (where === "user menu") await page.getByRole("banner").getByRole("button", { name: /account menu/ }).click();
-      else await page.locator('[data-slot="sidebar-footer"]').getByRole("button", { name: /Sales Executive \(demo\)/ }).click();
+      await page.getByRole("banner").getByRole("button", { name: /account menu/ }).click();
       await page.getByRole("menuitem", { name: "Sign out" }).click();
 
       // Plain /login: the next person to sign in lands on their own start page, not the previous user's.

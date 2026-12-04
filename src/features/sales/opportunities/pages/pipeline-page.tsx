@@ -26,6 +26,16 @@ import { agentName } from "@/lib/agents";
 
 const STAGES = ["new", "qualified", "quoted", "negotiation", "won", "lost"];
 
+/** Column accent per stage, matching the stage badge's tone (decorative: the badge carries the label). */
+const STAGE_ACCENT: Record<string, string> = {
+  new: "bg-subtle-foreground/50",
+  qualified: "bg-tone-info-solid",
+  quoted: "bg-primary",
+  negotiation: "bg-primary/70",
+  won: "bg-tone-positive-solid",
+  lost: "bg-tone-negative-solid",
+};
+
 /** UI-SA-05 Opportunities and pipeline: Kanban or table; stage moves validated by the API (lost needs a reason). */
 export function PipelinePage() {
   const { can } = useAuth();
@@ -89,11 +99,12 @@ export function PipelinePage() {
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !items.length ? (
-        <div className="rounded-lg border bg-card"><EmptyState title="No open opportunities" description="Opportunities are created when an enquiry is captured." /></div>
+        <div className="rounded-lg border bg-card shadow-panel"><EmptyState title="No open opportunities" description="Opportunities are created when an enquiry is captured." /></div>
       ) : (
-        <div className="scrollbar-thin grid auto-cols-[minmax(232px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
+        <div className="scrollbar-thin grid auto-cols-[minmax(12.5rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
           {STAGES.map((stage) => {
             const cards = items.filter((o) => o.stage === stage);
+            const over = dragOver === stage;
             return (
               <section
                 key={stage}
@@ -101,39 +112,66 @@ export function PipelinePage() {
                 onDragOver={(e) => { e.preventDefault(); setDragOver(stage); }}
                 onDragLeave={() => setDragOver(null)}
                 onDrop={onDrop(stage)}
-                className={cn("flex min-h-[420px] flex-col rounded-lg border bg-surface-secondary/60", dragOver === stage && "border-primary bg-primary-subtle/50")}
+                className={cn(
+                  "flex min-h-[26.25rem] flex-col overflow-hidden rounded-lg bg-card shadow-panel transition-shadow duration-150",
+                  over && "ring-2 ring-primary/40",
+                )}
               >
-                <header className="flex items-center gap-2 border-b px-3 py-2.5">
+                <span aria-hidden className={cn("h-0.5 shrink-0", STAGE_ACCENT[stage] ?? "bg-muted")} />
+                <header className="flex items-center gap-2 px-3 pt-3 pb-2.5">
                   <StatusBadge status={stage} />
-                  <span className="ml-auto text-support text-muted-foreground tabular">{cards.length}</span>
+                  <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular">
+                    {cards.length}
+                  </span>
                 </header>
-                <ul className="grid content-start gap-2 p-2">
-                  {cards.map((o) => (
-                    <li key={o.id}>
-                      <article
-                        draggable={write && !!STAGE_TRANSITIONS[o.stage]?.length}
-                        onDragStart={(e) => e.dataTransfer.setData("text/plain", o.id)}
-                        className={cn("rounded-md border bg-card p-3 text-[13px] transition-colors hover:border-border-strong", focus === o.id && "border-primary")}
-                      >
-                        <button type="button" className="block w-full text-left" onClick={() => setFocus(o.id)}>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium tabular">{o.id}</span>
-                            <span className="text-support text-muted-foreground">{formatAge(o.created_at)}</span>
-                          </div>
-                          <div className="mt-1 truncate text-subtle-foreground">{o.customer_name ?? o.customer_id ?? "Customer not matched"}</div>
-                          <div className="mt-2 flex items-center justify-between">
-                            <span className="font-medium tabular">{formatInr(o.value, 0)}</span>
-                            {o.lost_reason && <span className="text-support text-danger">{humanize(o.lost_reason)}</span>}
-                          </div>
-                        </button>
-                        {write && !!STAGE_TRANSITIONS[o.stage]?.length && (
-                          <Button variant="ghost" size="xs" className="mt-2 -ml-1.5" onClick={() => setMove({ o })}>
-                            <MoveRight aria-hidden /> Move
-                          </Button>
-                        )}
-                      </article>
+                <ul
+                  className={cn(
+                    "mx-2 mb-2 grid flex-1 content-start gap-2 rounded-md bg-surface-sunken p-2 transition-colors duration-150",
+                    over && "bg-primary-soft",
+                  )}
+                >
+                  {cards.length === 0 && (
+                    <li className="grid min-h-24 place-items-center rounded-md border border-dashed border-input/70 px-3 text-center text-xs text-subtle-foreground">
+                      {over ? "Drop to move here" : "No opportunities"}
                     </li>
-                  ))}
+                  )}
+                  {cards.map((o) => {
+                    const movable = write && !!STAGE_TRANSITIONS[o.stage]?.length;
+                    return (
+                      <li key={o.id}>
+                        <article
+                          draggable={movable}
+                          onDragStart={(e) => e.dataTransfer.setData("text/plain", o.id)}
+                          className={cn(
+                            "rounded-md bg-card text-[0.8125rem] shadow-xs ring-1 ring-hairline transition-[box-shadow] duration-150 hover:shadow-float hover:ring-input",
+                            movable && "cursor-grab active:cursor-grabbing",
+                            focus === o.id && "ring-2 ring-primary hover:ring-primary",
+                          )}
+                        >
+                          <button type="button" className="block w-full rounded-md p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setFocus(o.id)}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-foreground tabular">{o.id}</span>
+                              <span className="rounded bg-muted px-1.5 py-px text-[0.6875rem] text-muted-foreground tabular">{formatAge(o.created_at)}</span>
+                            </div>
+                            <div className="mt-1.5 truncate text-muted-foreground">{o.customer_name ?? o.customer_id ?? "Customer not matched"}</div>
+                            <div className="mt-3 flex items-end justify-between gap-2">
+                              <span className="text-sm font-semibold text-foreground tabular">{formatInr(o.value, 0)}</span>
+                              {o.lost_reason && (
+                                <span className="truncate rounded-md bg-tone-negative px-1.5 text-xs text-tone-negative-foreground">{humanize(o.lost_reason)}</span>
+                              )}
+                            </div>
+                          </button>
+                          {movable && (
+                            <div className="flex justify-end border-t border-hairline px-2 py-1.5">
+                              <Button variant="ghost" size="xs" onClick={() => setMove({ o })}>
+                                <MoveRight aria-hidden /> Move
+                              </Button>
+                            </div>
+                          )}
+                        </article>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             );
@@ -142,7 +180,7 @@ export function PipelinePage() {
       )}
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setFocus(null)}>
-        <SheetContent className="w-[480px] gap-0 p-0 sm:max-w-[480px]">
+        <SheetContent className="w-[30rem] gap-0 p-0 sm:max-w-[30rem]">
           {selected && (
             <>
               <SheetHeader className="border-b px-5 py-4">
@@ -168,7 +206,7 @@ export function PipelinePage() {
                 <div>
                   <h3 className="mb-2 text-panel">Stage history</h3>
                   {selected.stage_history.length ? (
-                    <ol className="grid gap-1.5 text-[13px]">
+                    <ol className="grid gap-1.5 text-[0.8125rem]">
                       {selected.stage_history.map((h, i) => (
                         <li key={i} className="flex flex-wrap gap-x-2">
                           <span className="text-muted-foreground tabular">{formatDateTimeShort(h.at)}</span>
@@ -178,7 +216,7 @@ export function PipelinePage() {
                         </li>
                       ))}
                     </ol>
-                  ) : <p className="text-[13px] text-muted-foreground">No stage changes yet.</p>}
+                  ) : <p className="text-[0.8125rem] text-muted-foreground">No stage changes yet.</p>}
                 </div>
                 <div>
                   <h3 className="mb-2 text-panel">Activity</h3>

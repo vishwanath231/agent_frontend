@@ -4,7 +4,7 @@ import { formatCost } from "./labels";
 
 /** Ranked spend list: name, calls, cost and its share (all from the API), with a share bar. */
 export function ShareList({ items, label = (s) => s.label, limit = 6, empty = "No calls in this period." }: { items: UsageShare[]; label?: (s: UsageShare) => ReactNode; limit?: number; empty?: string }) {
-  if (!items.length) return <p className="text-[13px] text-muted-foreground">{empty}</p>;
+  if (!items.length) return <p className="text-[0.8125rem] text-muted-foreground">{empty}</p>;
   const shown = items.slice(0, limit);
   const rest = items.length - shown.length;
   return (
@@ -12,7 +12,7 @@ export function ShareList({ items, label = (s) => s.label, limit = 6, empty = "N
       <ul className="grid gap-3.5">
         {shown.map((s) => (
           <li key={s.key} className="grid gap-1.5">
-            <div className="flex items-baseline justify-between gap-3 text-[13px]">
+            <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
               <span className="min-w-0 truncate">
                 <span className="font-medium text-foreground">{label(s)}</span>
                 <span className="ml-2 text-support text-muted-foreground tabular">{s.calls.toLocaleString("en-IN")} calls</span>

@@ -10,7 +10,7 @@ const kb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB
 
 /** Original email (untrusted, rendered as text) and its attachments (download only, never rendered inline). */
 export function SourcePane({ message, highlights }: { message: MailMessage | null | undefined; highlights?: string[] }) {
-  if (!message) return <p className="text-[13px] text-muted-foreground">No source message is linked to this record.</p>;
+  if (!message) return <p className="text-[0.8125rem] text-muted-foreground">No source message is linked to this record.</p>;
   const atts = message.attachments ?? [];
   return (
     <Tabs defaultValue="email" className="gap-3">
@@ -31,9 +31,9 @@ export function SourcePane({ message, highlights }: { message: MailMessage | nul
       </TabsContent>
       <TabsContent value="files">
         {atts.length ? (
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y divide-hairline rounded-md border border-hairline">
             {atts.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 px-3 py-2.5 text-[13px]">
+              <li key={a.id} className="flex items-center gap-3 px-3 py-2.5 text-[0.8125rem]">
                 <Paperclip aria-hidden className="size-4 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{a.filename}</span>
@@ -46,7 +46,7 @@ export function SourcePane({ message, highlights }: { message: MailMessage | nul
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-muted-foreground">No attachments.</p>
+          <p className="text-[0.8125rem] text-muted-foreground">No attachments.</p>
         )}
       </TabsContent>
     </Tabs>

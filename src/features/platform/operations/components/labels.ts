@@ -47,7 +47,8 @@ export function formatCost(v: string | number | null | undefined): string {
 /** Axis ticks: short and readable. */
 export function formatCostTick(n: number): string {
   if (n === 0) return "₹0";
-  if (Math.abs(n) < 10) return `₹${n.toFixed(2)}`;
+  // Enough decimals that neighbouring ticks never print the same label (0.005 / 0.01 / 0.015 …), trailing zeros dropped.
+  if (Math.abs(n) < 10) return `₹${Number(n.toFixed(Math.abs(n) < 0.01 ? 4 : Math.abs(n) < 1 ? 3 : 2))}`;
   if (Math.abs(n) < 1000) return `₹${Math.round(n)}`;
   return `₹${(n / 1000).toFixed(1)} K`;
 }

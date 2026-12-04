@@ -5,13 +5,18 @@ import { describeError } from "@/api/error-mapper";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/utils/date";
 
+/** Centred icon tile (sunken), title, helpful sentence and an optional action. */
 export function EmptyState({ title, description, action, icon, className }: { title: string; description?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
-      <div className="mb-3 grid size-10 place-items-center rounded-full bg-surface-secondary text-muted-foreground">{icon ?? <Inbox aria-hidden className="size-5" />}</div>
-      <div className="text-[14px] font-semibold">{title}</div>
-      {description && <div className="mt-1 max-w-md text-[13px] text-subtle-foreground">{description}</div>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className={cn("flex flex-col items-center justify-center gap-3 px-6 py-12 text-center", className)}>
+      <div className="grid size-10 place-items-center rounded-lg border bg-surface-sunken text-subtle-foreground [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.75]">
+        {icon ?? <Inbox aria-hidden />}
+      </div>
+      <div className="max-w-sm space-y-1">
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        {description && <div className="text-sm text-muted-foreground">{description}</div>}
+      </div>
+      {action}
     </div>
   );
 }
@@ -23,12 +28,19 @@ export function EmptyState({ title, description, action, icon, className }: { ti
 export function ErrorState({ error, onRetry, staleAt, className, compact }: { error: unknown; onRetry?: () => void; staleAt?: number | null; className?: string; compact?: boolean }) {
   const d = describeError(error);
   return (
-    <div role="alert" className={cn("flex items-start gap-3 rounded-md border border-danger/20 bg-danger-subtle px-3.5 py-3 text-[13px]", compact && "py-2", className)}>
-      <AlertOctagon aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+    <div
+      role="alert"
+      className={cn(
+        "flex items-start gap-2.5 rounded-md border border-tone-negative-solid/25 bg-tone-negative px-3 py-2.5 text-[0.8125rem] text-tone-negative-foreground",
+        compact && "py-2",
+        className,
+      )}
+    >
+      <AlertOctagon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="font-medium text-danger">{d.title}</div>
+        <div className="font-medium">{d.title}</div>
         <div className="mt-0.5 text-foreground">{d.message}</div>
-        <div className="mt-1 flex flex-wrap gap-x-3 text-support text-subtle-foreground">
+        <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
           {d.code && <span className="font-mono">{d.code}</span>}
           {d.traceId && <span className="font-mono">trace {d.traceId.slice(0, 12)}</span>}
           {staleAt ? <span>Showing data as of {formatDateTime(new Date(staleAt).toISOString())}</span> : null}

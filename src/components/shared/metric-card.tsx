@@ -12,24 +12,39 @@ interface MetricCardProps {
   badge?: ReactNode;
 }
 
-/** Compact KPI tile. Same surface for every KPI; colour only marks a real exception. Drill-down via link. */
+const TONE = {
+  default: { chip: "bg-primary/10 text-primary", wash: "from-primary/[0.04]" },
+  warning: { chip: "bg-tone-caution-solid/12 text-tone-caution-solid", wash: "from-tone-caution-solid/[0.05]" },
+  danger: { chip: "bg-tone-negative-solid/10 text-tone-negative-solid", wash: "from-tone-negative-solid/[0.04]" },
+} as const;
+
+/**
+ * Headline metric card (design system KPI card): label, tabular value and a footnote on a white card with a faint
+ * diagonal tone wash. Colour only marks a real exception (warning / danger). Drill-down tiles show an arrow chip.
+ */
 export function MetricCard({ label, value, context, to, emphasis = "default", badge }: MetricCardProps) {
+  const tone = TONE[emphasis];
   const body = (
     <div
       className={cn(
-        "group relative flex h-full min-h-[104px] flex-col justify-between rounded-lg border border-border bg-card px-4 py-3.5 transition-colors duration-[120ms]",
-        to && "hover:border-border-strong hover:bg-surface-hover",
+        "group relative flex h-full min-w-0 flex-col rounded-lg border bg-linear-to-br to-card to-60% px-4 py-3.5 shadow-panel transition-shadow duration-150",
+        tone.wash,
+        to && "hover:shadow-float",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[13px] font-medium text-subtle-foreground">{label}</span>
-        {to && <ArrowUpRight aria-hidden className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />}
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <span className="truncate text-[0.8125rem] font-medium text-muted-foreground">{label}</span>
+        {to && (
+          <span aria-hidden className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", tone.chip)}>
+            <ArrowUpRight className="size-4" strokeWidth={1.75} />
+          </span>
+        )}
       </div>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className={cn("text-kpi", emphasis === "warning" && "text-warning", emphasis === "danger" && "text-danger")}>{value}</span>
+      <div className="mt-1.5 flex items-baseline gap-2">
+        <span className={cn("text-2xl leading-8 font-semibold tracking-tight text-foreground font-tabular", emphasis === "warning" && "text-warning", emphasis === "danger" && "text-danger")}>{value}</span>
         {badge}
       </div>
-      {context && <div className="mt-1 text-support text-muted-foreground tabular">{context}</div>}
+      {context && <div className="mt-0.5 text-xs text-subtle-foreground font-tabular">{context}</div>}
     </div>
   );
   return to ? (

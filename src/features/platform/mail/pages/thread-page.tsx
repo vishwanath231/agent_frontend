@@ -5,5 +5,5 @@ import { ThreadView } from "../components/thread-view";
 /** A mail thread, oldest message first. */
 export function ThreadPage() {
   const { id = "" } = useParams();
-  return <Page><div className="mx-auto max-w-[960px]"><ThreadView id={id} /></div></Page>;
+  return <Page><div className="mx-auto max-w-[60rem]"><ThreadView id={id} /></div></Page>;
 }

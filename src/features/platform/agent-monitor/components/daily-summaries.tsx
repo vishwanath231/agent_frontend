@@ -25,9 +25,9 @@ const KPI_LABEL: Record<string, string> = {
 
 function Kpi({ k, v }: { k: string; v: DailySummaryKpi }) {
   return (
-    <div className="rounded-md border px-3 py-2">
+    <div className="rounded-md border border-hairline px-3 py-2">
       <div className="text-support text-muted-foreground">{KPI_LABEL[k] ?? humanize(k)}</div>
-      <div className="tabular text-[15px] font-medium">
+      <div className="tabular text-[0.9375rem] font-medium">
         {v.value === null ? <span title={v.unavailable ?? "No data for the day"}>{v.unavailable ? "Unavailable" : "No data"}</span> : v.value}
       </div>
       <div className="text-support text-muted-foreground">
@@ -44,7 +44,7 @@ function SummaryBody({ s }: { s: DailySummary }) {
   const p = s.pending_tasks;
   const c = s.critical_alerts;
   return (
-    <div className="grid gap-4 overflow-y-auto px-4 pb-6 text-[13px]">
+    <div className="grid gap-4 overflow-y-auto px-4 pb-6 text-[0.8125rem]">
       <section aria-label="Completed tasks">
         <h3 className="mb-1 font-medium">Completed tasks: {s.completed_tasks.count}</h3>
         <div className="flex flex-wrap gap-1">{s.completed_tasks.key_ids.length ? s.completed_tasks.key_ids.map((id) => <RecordLink key={id} id={id} />) : <span className="text-muted-foreground">No records</span>}</div>
@@ -59,7 +59,7 @@ function SummaryBody({ s }: { s: DailySummary }) {
       </section>
       <section aria-label="Failed tasks">
         <h3 className="mb-1 font-medium">Failed tasks: {s.failed_tasks.count}</h3>
-        <SimpleTable head={["Reason", "Count", "Tasks"]} rows={s.failed_tasks.reasons.map((r) => [<code className="text-[12px]">{r.code}</code>, r.count, r.task_ids.join(", ")])} empty="No failed tasks." />
+        <SimpleTable head={["Reason", "Count", "Tasks"]} rows={s.failed_tasks.reasons.map((r) => [<code className="text-[0.75rem]">{r.code}</code>, r.count, r.task_ids.join(", ")])} empty="No failed tasks." />
       </section>
       <section aria-label="Critical alerts">
         <h3 className="mb-1 font-medium">Critical alerts</h3>
@@ -80,8 +80,8 @@ function SummaryBody({ s }: { s: DailySummary }) {
           ])} empty="No open SLA breaches." />
         <h4 className="mt-2 mb-1 text-support font-medium text-muted-foreground">High-severity events</h4>
         <SimpleTable head={["Event", "Record", "When"]} rows={c.high_severity_events.items.map((e) => [
-            <span className="flex items-center gap-1.5"><Pill tone={e.severity === "critical" ? "danger" : "warning"}>{humanize(e.severity)}</Pill><code className="text-[12px]">{e.kind}</code></span>,
-            e.entity ? <code className="text-[12px]">{e.entity}</code> : <RecordLink id={e.id} />,
+            <span className="flex items-center gap-1.5"><Pill tone={e.severity === "critical" ? "danger" : "warning"}>{humanize(e.severity)}</Pill><code className="text-[0.75rem]">{e.kind}</code></span>,
+            e.entity ? <code className="text-[0.75rem]">{e.entity}</code> : <RecordLink id={e.id} />,
             formatDateTimeShort(e.at),
           ])} empty="No high-severity events." />
       </section>
@@ -95,7 +95,7 @@ function SummaryBody({ s }: { s: DailySummary }) {
         <h3 className="mb-1 font-medium">Performance</h3>
         <div className="grid gap-2 sm:grid-cols-2">{Object.entries(s.performance).map(([k, v]) => <Kpi key={k} k={k} v={v} />)}</div>
       </section>
-      <p className="text-support text-muted-foreground">As of {formatDateTimeShort(s.as_of)} IST · SHA-256 <code className="break-all text-[11px]">{s.sha256}</code></p>
+      <p className="text-support text-muted-foreground">As of {formatDateTimeShort(s.as_of)} IST · SHA-256 <code className="break-all text-[0.6875rem]">{s.sha256}</code></p>
     </div>
   );
 }
@@ -120,7 +120,7 @@ export function DailySummaries({ enabled, selected, onSelect }: { enabled: boole
         )}
       </Panel>
       <Sheet open={!!selected} onOpenChange={(o) => !o && onSelect(null)}>
-        <SheetContent className="w-[640px] sm:max-w-[640px]">
+        <SheetContent className="w-[40rem] sm:max-w-[40rem]">
           <SheetHeader>
             <SheetTitle>{s ? `${agentName(s.agent_id)} daily activity summary` : "Daily activity summary"}</SheetTitle>
             <SheetDescription>{s ? `${s.date} · ${s.timezone}` : selected}</SheetDescription>

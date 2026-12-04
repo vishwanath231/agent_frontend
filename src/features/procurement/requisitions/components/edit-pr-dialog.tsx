@@ -39,7 +39,7 @@ export function EditPrDialog({ pr, open, onOpenChange }: { pr: PurchaseRequisiti
   });
   return (
     <Dialog open={open} onOpenChange={(o) => !m.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent className="sm:max-w-[32.5rem]">
         <DialogHeader>
           <DialogTitle>Edit {pr.id}</DialogTitle>
           <DialogDescription>The procurement assistant checks the requisition again after you save. Editing is possible until RFQs are opened.</DialogDescription>
@@ -49,7 +49,7 @@ export function EditPrDialog({ pr, open, onOpenChange }: { pr: PurchaseRequisiti
             <FormField control={form.control} name="item_id" render={({ field, fieldState }) => (
               <FormItem><FormLabel>Item</FormLabel><ItemCombobox value={field.value || null} onChange={(v) => field.onChange(v ?? "")} aria-invalid={!!fieldState.error} /><FormMessage /></FormItem>
             )} />
-            <div className="grid grid-cols-[1fr_120px] gap-4">
+            <div className="grid grid-cols-[1fr_7.5rem] gap-4">
               <FormField control={form.control} name="qty" render={({ field }) => (<FormItem><FormLabel>Quantity</FormLabel><FormControl><Input inputMode="decimal" className="text-right tabular" {...field} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="uom" render={({ field }) => (<FormItem><FormLabel>Unit</FormLabel><FormControl><Input readOnly className="bg-surface-secondary" {...field} /></FormControl><FormMessage /></FormItem>)} />
             </div>

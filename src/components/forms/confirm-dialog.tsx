@@ -37,12 +37,12 @@ export function ConfirmDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
-      <AlertDialogContent className="sm:max-w-[480px]">
+      <AlertDialogContent className="sm:max-w-[30rem]">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description && (
             <AlertDialogDescription asChild>
-              <div className="text-[13px]">{description}</div>
+              <div className="text-[0.8125rem]">{description}</div>
             </AlertDialogDescription>
           )}
         </AlertDialogHeader>

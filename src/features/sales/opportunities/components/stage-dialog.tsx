@@ -61,7 +61,7 @@ export function StageDialog({ opportunity, target, onClose }: { opportunity: Opp
   });
   return (
     <Dialog open onOpenChange={(o) => !o && !m.isPending && onClose()}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[31.25rem]">
         <DialogHeader>
           <DialogTitle>Move {opportunity.id}</DialogTitle>
           <DialogDescription>
@@ -69,7 +69,7 @@ export function StageDialog({ opportunity, target, onClose }: { opportunity: Opp
           </DialogDescription>
         </DialogHeader>
         {allowed.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">This opportunity is closed. No further stage changes are possible.</p>
+          <p className="text-[0.8125rem] text-muted-foreground">This opportunity is closed. No further stage changes are possible.</p>
         ) : (
           <Form {...form}>
             <form onSubmit={submit} className="grid gap-4" noValidate>

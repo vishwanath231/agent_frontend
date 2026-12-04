@@ -33,11 +33,11 @@ export function PdfPreview({ url, title, version, className }: { url: string; ti
   const current = state.key === key ? state : { src: null, error: null };
   if (current.error)
     return (
-      <div className={cn("grid place-items-center gap-2 p-8 text-center text-[13px] text-muted-foreground", className)} role="status">
+      <div className={cn("grid place-items-center gap-2 p-8 text-center text-[0.8125rem] text-muted-foreground", className)} role="status">
         <FileWarning aria-hidden className="size-5" />
         {current.error}
       </div>
     );
-  if (!current.src) return <Bone className={cn("h-[640px] w-full", className)} />;
-  return <iframe title={title} src={current.src} className={cn("h-[720px] w-full border-0 bg-surface-secondary", className)} />;
+  if (!current.src) return <Bone className={cn("h-[40rem] w-full", className)} />;
+  return <iframe title={title} src={current.src} className={cn("h-[45rem] w-full border-0 bg-surface-secondary", className)} />;
 }

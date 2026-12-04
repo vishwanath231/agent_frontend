@@ -37,17 +37,17 @@ export function UsageHistory({ days, u, setU }: { days: number; u: HistoryState;
 
   const columns = useMemo<ColumnDef<UsageRun, unknown>[]>(() => [
     { accessorKey: "started_at", header: "Time (IST)", cell: ({ getValue }) => <span className="whitespace-nowrap tabular">{formatDateTimeShort(getValue() as string)}</span>, meta: { label: "Time" } },
-    { accessorKey: "agent_label", header: "Agent", cell: ({ row }) => <span className="block min-w-[96px]">{row.original.agent_label ?? "—"}</span>, meta: { label: "Agent" } },
+    { accessorKey: "agent_label", header: "Agent", cell: ({ row }) => <span className="block min-w-[6rem]">{row.original.agent_label ?? "—"}</span>, meta: { label: "Agent" } },
     {
       id: "skill", header: "Skill / feature", meta: { label: "Skill / feature" },
       cell: ({ row }) => (
-        <span className="flex min-w-[120px] flex-col items-start gap-0.5">
-          {row.original.skills.map((k) => <code key={k} className="whitespace-nowrap text-[12px]">{k}</code>)}
+        <span className="flex min-w-[7.5rem] flex-col items-start gap-0.5">
+          {row.original.skills.map((k) => <code key={k} className="whitespace-nowrap text-[0.75rem]">{k}</code>)}
           {row.original.features.map((f) => <span key={f} className="text-support text-muted-foreground">{featureLabel(f)}</span>)}
         </span>
       ),
     },
-    { accessorKey: "models", header: "Model", cell: ({ row }) => <code className="whitespace-nowrap text-[12px]">{row.original.models.join(", ")}</code>, meta: { label: "Model" } },
+    { accessorKey: "models", header: "Model", cell: ({ row }) => <code className="whitespace-nowrap text-[0.75rem]">{row.original.models.join(", ")}</code>, meta: { label: "Model" } },
     {
       accessorKey: "tokens", header: () => <span className="block text-right">Tokens</span>, meta: { label: "Tokens" },
       cell: ({ row }) => (
@@ -68,7 +68,7 @@ export function UsageHistory({ days, u, setU }: { days: number; u: HistoryState;
       cell: ({ row }) => (
         <span className="flex flex-col items-start gap-0.5 whitespace-nowrap">
           {row.original.task_id ? <RecordLink id={row.original.task_id} /> : <span className="text-muted-foreground">No task</span>}
-          {row.original.trace_id && <code className="text-[12px] text-subtle-foreground">{row.original.trace_id.slice(0, 12)}</code>}
+          {row.original.trace_id && <code className="text-[0.75rem] text-subtle-foreground">{row.original.trace_id.slice(0, 12)}</code>}
         </span>
       ),
     },
@@ -77,23 +77,23 @@ export function UsageHistory({ days, u, setU }: { days: number; u: HistoryState;
   return (
     <Panel flush title="Usage history" description="Every agent execution with its model calls added up by the server. Select a row to open its trace on the Agent monitor.">
       <div className="flex flex-wrap items-end gap-2 border-b px-4 py-3">
-        <Input className="h-9 w-[240px]" placeholder="Search task, trace, model or feature" aria-label="Search usage" value={u.q} onChange={(e) => setU({ q: e.target.value || null, page: null })} />
+        <Input className="h-9 w-[15rem]" placeholder="Search task, trace, model or feature" aria-label="Search usage" value={u.q} onChange={(e) => setU({ q: e.target.value || null, page: null })} />
         <Select value={u.agent || ALL} onValueChange={(v) => setU({ agent: v === ALL ? null : v, page: null })}>
-          <SelectTrigger className="h-9 w-[190px]" aria-label="Agent"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-[11.875rem]" aria-label="Agent"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All agents</SelectItem>
             {(summary.data?.by_agent ?? []).map((a) => <SelectItem key={a.key} value={a.key}>{a.label}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={u.model || ALL} onValueChange={(v) => setU({ model: v === ALL ? null : v, page: null })}>
-          <SelectTrigger className="h-9 w-[190px]" aria-label="Model"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-[11.875rem]" aria-label="Model"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All models</SelectItem>
             {(summary.data?.by_model ?? []).map((m) => <SelectItem key={m.key} value={m.key}>{m.key}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={u.status || ALL} onValueChange={(v) => setU({ status: v === ALL ? null : v, page: null })}>
-          <SelectTrigger className="h-9 w-[150px]" aria-label="Status"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-[9.375rem]" aria-label="Status"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All outcomes</SelectItem>
             <SelectItem value="ok">Succeeded</SelectItem>
@@ -102,9 +102,9 @@ export function UsageHistory({ days, u, setU }: { days: number; u: HistoryState;
         </Select>
         <div className="flex items-center gap-1.5">
           <Label htmlFor="usage-from" className="text-support text-muted-foreground">From</Label>
-          <Input id="usage-from" type="date" className="h-9 w-[150px]" value={u.from} max={u.to || undefined} onChange={(e) => setU({ from: e.target.value || null, page: null })} />
+          <Input id="usage-from" type="date" className="h-9 w-[9.375rem]" value={u.from} max={u.to || undefined} onChange={(e) => setU({ from: e.target.value || null, page: null })} />
           <Label htmlFor="usage-to" className="text-support text-muted-foreground">To</Label>
-          <Input id="usage-to" type="date" className="h-9 w-[150px]" value={u.to} min={u.from || undefined} onChange={(e) => setU({ to: e.target.value || null, page: null })} />
+          <Input id="usage-to" type="date" className="h-9 w-[9.375rem]" value={u.to} min={u.from || undefined} onChange={(e) => setU({ to: e.target.value || null, page: null })} />
         </div>
         {filtered && <Button variant="ghost" onClick={() => setU({ q: null, agent: null, model: null, status: null, from: null, to: null, page: null })}>Clear</Button>}
       </div>

@@ -30,7 +30,7 @@ export function PolicyEditor({ name, entry, canWrite }: { name: string; entry: P
     <div className="grid gap-3">
       <label htmlFor={id} className="sr-only">{name} policy JSON</label>
       <Textarea id={id} value={text} onChange={(e) => setText(e.target.value)} readOnly={!canWrite} spellCheck={false} rows={Math.min(24, Math.max(6, text.split("\n").length + 1))}
-        className="font-mono text-[12px] leading-relaxed" aria-invalid={!parsed.ok} aria-describedby={!parsed.ok ? `${id}-err` : undefined} />
+        className="font-mono text-[0.75rem] leading-relaxed" aria-invalid={!parsed.ok} aria-describedby={!parsed.ok ? `${id}-err` : undefined} />
       {!parsed.ok && <p id={`${id}-err`} className="text-support text-danger">{parsed.error}</p>}
       {canWrite && (
         <div className="flex flex-wrap items-center gap-2">

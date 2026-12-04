@@ -39,9 +39,9 @@ export function AuditLogPage() {
     { accessorKey: "id", header: ({ column }) => <SortableHeader column={column} title="#" />, cell: ({ getValue }) => <span className="tabular text-muted-foreground">{getValue() as number}</span>, meta: { label: "#" } },
     { accessorKey: "ts", header: ({ column }) => <SortableHeader column={column} title="Time (IST)" />, cell: ({ getValue }) => <span className="tabular">{formatDateTimeShort(getValue() as string)}</span>, meta: { label: "Time" } },
     { accessorKey: "actor", header: "Actor", cell: ({ row }) => <span className="inline-flex items-center gap-1.5">{agentName(row.original.actor)}<Pill tone={actorKind(row.original) === "agent" ? "brand" : "neutral"}>{row.original.actor_type}</Pill></span>, meta: { label: "Actor" } },
-    { accessorKey: "action", header: "Action", cell: ({ getValue }) => <code className="text-[12px]">{getValue() as string}</code>, meta: { label: "Action" } },
+    { accessorKey: "action", header: "Action", cell: ({ getValue }) => <code className="text-[0.75rem]">{getValue() as string}</code>, meta: { label: "Action" } },
     { accessorKey: "entity_id", header: "Record", cell: ({ row }) => (row.original.entity_id ? <span className="inline-flex items-center gap-1.5"><span className="text-muted-foreground">{row.original.entity_type}</span><RecordLink id={row.original.entity_id} /></span> : "—"), meta: { label: "Record" } },
-    { accessorKey: "hash", header: "Hash", cell: ({ getValue }) => <code className="text-[11px] text-muted-foreground">{(getValue() as string).slice(0, 12)}</code>, enableSorting: false, meta: { label: "Hash" } },
+    { accessorKey: "hash", header: "Hash", cell: ({ getValue }) => <code className="text-[0.6875rem] text-muted-foreground">{(getValue() as string).slice(0, 12)}</code>, enableSorting: false, meta: { label: "Hash" } },
   ], []);
   const exportRows = () => exportCsv("audit-log", ["id", "ts", "actor", "actor_type", "action", "entity_type", "entity_id", "trace_id", "hash", "prev_hash", "details"],
     (q.data?.items ?? []).map((e) => [e.id, e.ts, e.actor, e.actor_type, e.action, e.entity_type, e.entity_id, e.trace_id, e.hash, e.prev_hash, JSON.stringify(e.details)]));
@@ -51,8 +51,8 @@ export function AuditLogPage() {
         actions={<><Button variant="outline" onClick={exportRows} disabled={!q.data?.items.length}><Download aria-hidden /> Export CSV</Button><SubmitButton variant="outline" pending={verify.isFetching} onClick={() => (verifyOn ? void verify.refetch() : setVerifyOn(true))}><ShieldCheck aria-hidden /> Verify chain</SubmitButton></>} />
       {verify.data && (
         verify.data.intact
-          ? <div role="status" className="mb-4 flex items-center gap-2 rounded-md border border-success/30 bg-success-subtle px-3 py-2.5 text-[13px] text-success"><ShieldCheck aria-hidden className="size-4" />Chain verified by the server: every entry matches its predecessor.</div>
-          : <div role="alert" className="mb-4 flex items-center gap-2 rounded-md border border-danger/30 bg-danger-subtle px-3 py-2.5 text-[13px] text-danger"><ShieldAlert aria-hidden className="size-4" />Chain broken at entry #{verify.data.first_bad_id}. History from that entry may have been altered. Report this to the platform owner.</div>
+          ? <div role="status" className="mb-4 flex items-center gap-2 rounded-md border border-success/30 bg-success-subtle px-3 py-2.5 text-[0.8125rem] text-success"><ShieldCheck aria-hidden className="size-4" />Chain verified by the server: every entry matches its predecessor.</div>
+          : <div role="alert" className="mb-4 flex items-center gap-2 rounded-md border border-danger/30 bg-danger-subtle px-3 py-2.5 text-[0.8125rem] text-danger"><ShieldAlert aria-hidden className="size-4" />Chain broken at entry #{verify.data.first_bad_id}. History from that entry may have been altered. Report this to the platform owner.</div>
       )}
       <Panel className="mb-4" bodyClassName="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
         <Field label="Record id" htmlFor="au-entity" hint="Exact id, e.g. QUO-…, PO-…, APR-…"><Input id="au-entity" value={u.entity} onChange={(e) => setU({ entity: e.target.value })} /></Field>
@@ -63,11 +63,11 @@ export function AuditLogPage() {
         urlKey="au" searchPlaceholder="Filter loaded entries…" initialSorting={[{ id: "id", desc: true }]} emptyTitle="No audit entries match" caption="Audit entries" />
       <p className="mt-2 text-support text-muted-foreground">Shows the latest 1,000 entries for the filters above.</p>
       <Sheet open={!!selected} onOpenChange={(o) => !o && setU({ row: null })}>
-        <SheetContent className="w-[580px] sm:max-w-[580px]">
-          <SheetHeader><SheetTitle>Audit entry #{selected?.id}</SheetTitle><SheetDescription><code className="text-[12px]">{selected?.action}</code> · {formatDateTime(selected?.ts)}</SheetDescription></SheetHeader>
+        <SheetContent className="w-[36.25rem] sm:max-w-[36.25rem]">
+          <SheetHeader><SheetTitle>Audit entry #{selected?.id}</SheetTitle><SheetDescription><code className="text-[0.75rem]">{selected?.action}</code> · {formatDateTime(selected?.ts)}</SheetDescription></SheetHeader>
           {selected && (
-            <div className="grid gap-3 overflow-y-auto px-4 pb-6 text-[13px]">
-              <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-2">
+            <div className="grid gap-3 overflow-y-auto px-4 pb-6 text-[0.8125rem]">
+              <dl className="grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-2">
                 <dt className="text-muted-foreground">Actor</dt><dd>{agentName(selected.actor)} ({selected.actor_type})</dd>
                 <dt className="text-muted-foreground">Record</dt><dd>{selected.entity_type ?? "—"} <RecordLink id={selected.entity_id} /></dd>
                 <dt className="text-muted-foreground">Trace</dt><dd>{selected.trace_id ? <Link className="break-all text-primary hover:underline" to={`/platform/agents/traces/${selected.trace_id}`}>{selected.trace_id}</Link> : "—"}</dd>

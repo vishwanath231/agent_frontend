@@ -3,7 +3,7 @@ export const IS_DEV = import.meta.env.DEV;
 export const MOCK_MODE = import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === "true";
 /** Demo-user picker on the login page: development builds, or an explicit demo deployment. */
 export const DEMO_LOGIN = import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === "true";
-export const APP_NAME = "Agent Console";
-export const APP_SUBTITLE = "Sales · Procurement";
-/** Placeholder workspace label until the customer's plant/company name is configured (not defined in the specification). */
-export const WORKSPACE_NAME = import.meta.env.VITE_WORKSPACE_NAME || "Plant P1 · Hosur";
+export const APP_NAME = "OrderPilot";
+export const APP_SUBTITLE = "Sales & procurement agents";
+/** Optional deployment label (e.g. the company or site). Empty by default: then nothing site-specific is shown. */
+export const WORKSPACE_NAME = import.meta.env.VITE_WORKSPACE_NAME?.trim() || "";

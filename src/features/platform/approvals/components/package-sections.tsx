@@ -30,7 +30,7 @@ function PolicyChecks({ value }: { value: unknown }) {
       {checks.map((c, i) => {
         const ok = c.code === "OK" || c.ok === true;
         return (
-          <li key={i} className="flex items-start gap-2 text-[13px]">
+          <li key={i} className="flex items-start gap-2 text-[0.8125rem]">
             {ok ? <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />}
             <span><span className="font-medium">{ok ? "Pass" : c.code}</span>{c.detail ? ` — ${c.detail}` : ""}</span>
           </li>
@@ -45,7 +45,7 @@ function Gaps({ value }: { value: unknown }) {
   const { gaps = [], partial, conflicts = [], ...rest } = v;
   return (
     <div className="grid gap-3">
-      {gaps.length || conflicts.length ? <DataGaps missing={gaps} conflicts={conflicts as string[]} /> : <p className="text-[13px] text-success">No missing fields or conflicts reported.</p>}
+      {gaps.length || conflicts.length ? <DataGaps missing={gaps} conflicts={conflicts as string[]} /> : <p className="text-[0.8125rem] text-success">No missing fields or conflicts reported.</p>}
       {partial && <Pill tone="warning">Partial: not every line is quoted</Pill>}
       {Object.keys(rest).length > 0 && <ValueView value={rest} />}
     </div>
@@ -62,7 +62,7 @@ function Amounts({ value, currency }: { value: unknown; currency: string }) {
       {keys.map((k) => (
         <div key={k} className={k === "grand_total" ? "rounded-md bg-primary-subtle px-3 py-2" : "rounded-md bg-surface-secondary px-3 py-2"}>
           <dt className="text-support text-muted-foreground">{k.replace(/_/g, " ")}{k === "cost_total" || k.includes("margin") ? " (internal)" : ""}</dt>
-          <dd className="text-[15px] font-semibold tabular">{/pct/.test(k) ? `${String(v[k])}%` : /^-?\d+(\.\d+)?$/.test(String(v[k])) ? formatInr(String(v[k])) : <ValueView value={v[k]} name={k} />}</dd>
+          <dd className="text-[0.9375rem] font-semibold tabular">{/pct/.test(k) ? `${String(v[k])}%` : /^-?\d+(\.\d+)?$/.test(String(v[k])) ? formatInr(String(v[k])) : <ValueView value={v[k]} name={k} />}</dd>
         </div>
       ))}
     </dl>
@@ -76,6 +76,6 @@ export function SectionBody({ k, value, approval }: { k: string; value: unknown;
   if (k === "4_policy_checks") return <PolicyChecks value={value} />;
   if (k === "6_gaps_and_risks") return <Gaps value={value} />;
   if (k === "3_amounts") return <Amounts value={value} currency={approval.currency} />;
-  if (k === "9_effect_of_approval" && typeof value === "string") return <p className="text-[13px]">{value}</p>;
+  if (k === "9_effect_of_approval" && typeof value === "string") return <p className="text-[0.8125rem]">{value}</p>;
   return <ValueView value={value} />;
 }

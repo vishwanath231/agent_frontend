@@ -43,18 +43,18 @@ export function NotificationsPage() {
           {kinds.map((k) => <Button key={k} size="xs" variant={u.kind === k ? "secondary" : "ghost"} onClick={() => setU({ kind: k })}>{humanize(k)}</Button>)}
         </div>
       </div>
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg border bg-card shadow-panel">
         {q.isLoading ? <div className="p-4"><FeedSkeleton rows={8} /></div> : q.error ? <ErrorState compact error={q.error} onRetry={() => void q.refetch()} /> : items.length === 0 ? (
           <EmptyState icon={<Bell aria-hidden />} title={show === "unread" ? "You're all caught up" : "No notifications"} />
         ) : (
-          <ul className="divide-y">
+          <ul className="divide-y divide-hairline">
             {items.map((n) => (
               <li key={n.id}>
                 <button type="button" onClick={() => open(n)} className={cn("flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface-hover", !n.read && "bg-primary-subtle/40")}>
                   <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-primary")} />
                   <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2"><span className={cn("text-[13px]", !n.read && "font-semibold")}>{n.title}</span><Pill tone="neutral">{humanize(n.kind)}</Pill>{n.role && <span className="text-support text-muted-foreground">for {humanize(n.role)}</span>}</span>
-                    {n.body && <span className="mt-0.5 block text-[13px] text-muted-foreground">{n.body}</span>}
+                    <span className="flex flex-wrap items-center gap-2"><span className={cn("text-[0.8125rem]", !n.read && "font-semibold")}>{n.title}</span><Pill tone="neutral">{humanize(n.kind)}</Pill>{n.role && <span className="text-support text-muted-foreground">for {humanize(n.role)}</span>}</span>
+                    {n.body && <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">{n.body}</span>}
                   </span>
                   <time className="shrink-0 text-support text-muted-foreground" dateTime={n.created_at} title={formatDateTime(n.created_at)}>{formatAge(n.created_at)}</time>
                   <span className="sr-only">{n.read ? "Read" : "Unread"}</span>

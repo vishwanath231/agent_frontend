@@ -49,7 +49,7 @@ export function RequisitionDetailPage() {
         meta={<><StatusBadge status={pr.status} /><Pill tone={pr.demand_status === "confirmed" ? "success" : "warning"}>Demand {pr.demand_status}</Pill><span>Source: {humanize(pr.source)}</span>{pr.shortage_id && <span>Shortage <RecordLink id={pr.shortage_id} type="shortage" /></span>}{pr.demand_ref && <span>Demand <RecordLink id={pr.demand_ref} /></span>}<span>Plant {pr.plant}</span></>}
         actions={editable ? <Button variant="outline" onClick={() => setEdit(true)}><Pencil aria-hidden /> Edit</Button> : undefined}
       />
-      {pr.demand_status === "provisional" && <p className="mb-4 rounded-md border border-warning/25 bg-warning-subtle px-4 py-2.5 text-[13px] text-warning">Demand is provisional: RFQs may go out, but supplier selection and the PO wait until the customer order is confirmed (OQ-12).</p>}
+      {pr.demand_status === "provisional" && <p className="mb-4 rounded-md border border-warning/25 bg-warning-subtle px-4 py-2.5 text-[0.8125rem] text-warning">Demand is provisional: RFQs may go out, but supplier selection and the PO wait until the customer order is confirmed (OQ-12).</p>}
       <DataGaps className="mb-4" missing={pr.missing_fields} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
@@ -63,13 +63,13 @@ export function RequisitionDetailPage() {
                   {([["Shortage", sizing.shortage], ["MOQ", sizing.moq], ["Lot size", sizing.lot_size], ["PR quantity", sizing.pr_qty]] as const).map(([k, v]) => (
                     <div key={k} className={k === "PR quantity" ? "rounded-md bg-primary-subtle px-3 py-2" : "rounded-md bg-surface-secondary px-3 py-2"}>
                       <dt className="text-support text-muted-foreground">{k}</dt>
-                      <dd className="text-[16px] font-semibold tabular">{formatQty(v, pr.lines[0]?.uom)}</dd>
+                      <dd className="text-[1rem] font-semibold tabular">{formatQty(v, pr.lines[0]?.uom)}</dd>
                     </div>
                   ))}
                 </dl>
-                {sizing.formula && <code className="rounded-md bg-surface-secondary px-3 py-2 text-[12.5px] text-subtle-foreground">{sizing.formula}</code>}
+                {sizing.formula && <code className="rounded-md bg-surface-secondary px-3 py-2 text-[0.75rem] text-subtle-foreground">{sizing.formula}</code>}
               </div>
-            ) : pr.calculation.manual ? <p className="text-[13px] text-muted-foreground">Manual requisition: quantity entered by the requester.</p> : <ValueView value={pr.calculation} />}
+            ) : pr.calculation.manual ? <p className="text-[0.8125rem] text-muted-foreground">Manual requisition: quantity entered by the requester.</p> : <ValueView value={pr.calculation} />}
           </Panel>
           <Panel title="Suggested suppliers" description={lookup.data?.list_flags.length ? `Flags: ${lookup.data.list_flags.map(humanize).join(", ")}` : "Approved list for this item"} flush>
             {lookup.isLoading ? <div className="p-4"><DetailSkeleton /></div> : (
@@ -80,7 +80,7 @@ export function RequisitionDetailPage() {
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Validation" description={pr.validation.at ? `Checked ${formatDateTime(pr.validation.at)}` : undefined}>
             {checks.length ? (
-              <ul className="grid gap-1.5 text-[13px]">
+              <ul className="grid gap-1.5 text-[0.8125rem]">
                 {checks.map((c) => (
                   <li key={c.check} className="flex items-center gap-2">
                     {c.ok ? <CheckCircle2 aria-hidden className="size-4 text-success" /> : <XCircle aria-hidden className="size-4 text-danger" />}
@@ -89,12 +89,12 @@ export function RequisitionDetailPage() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-[13px] text-muted-foreground">Not validated yet.</p>}
+            ) : <p className="text-[0.8125rem] text-muted-foreground">Not validated yet.</p>}
           </Panel>
           <Panel title="RFQs">
             {pr.rfqs.length ? (
-              <ul className="grid gap-1.5 text-[13px]">{pr.rfqs.map((r) => <li key={r.id} className="flex items-center gap-2"><Link className="font-medium text-primary hover:underline" to={`/procurement/rfqs/${r.id}`}>{r.id}</Link><span className="text-muted-foreground">v{r.version}</span><StatusBadge status={r.status} /></li>)}</ul>
-            ) : <p className="text-[13px] text-muted-foreground">No RFQ yet. The procurement assistant drafts one once the requisition is checked.</p>}
+              <ul className="grid gap-1.5 text-[0.8125rem]">{pr.rfqs.map((r) => <li key={r.id} className="flex items-center gap-2"><Link className="font-medium text-primary hover:underline" to={`/procurement/rfqs/${r.id}`}>{r.id}</Link><span className="text-muted-foreground">v{r.version}</span><StatusBadge status={r.status} /></li>)}</ul>
+            ) : <p className="text-[0.8125rem] text-muted-foreground">No RFQ yet. The procurement assistant drafts one once the requisition is checked.</p>}
           </Panel>
           <Panel title="Details">
             <KeyValueList items={[["Requested by", agentName(pr.requested_by)], ["Requirement", pr.requirement_id ?? "—"], ["Created", formatDateTime(pr.created_at)], ["Trace", pr.trace_id && can("agents.read") ? <Link key="t" className="text-primary hover:underline" to={`/platform/agents/traces/${pr.trace_id}`}>{pr.trace_id.slice(0, 12)}…</Link> : "—"]]} />

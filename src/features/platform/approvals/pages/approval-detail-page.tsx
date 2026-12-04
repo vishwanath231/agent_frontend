@@ -64,7 +64,7 @@ function ApprovalView({ a, fetching, refetch }: { a: ApprovalDetail; fetching: b
         meta={
           <>
             <StatusBadge status={a.status} />
-            <span className="rounded bg-surface-secondary px-1.5 font-mono text-[11px] text-subtle-foreground">{a.action}</span>
+            <span className="rounded bg-surface-secondary px-1.5 font-mono text-[0.6875rem] text-subtle-foreground">{a.action}</span>
             {a.band && <Pill tone="brand">Band {a.band}</Pill>}
             {a.amount && <span className="font-medium tabular text-foreground">{formatInr(a.amount)}</span>}
             <span>Requested {formatAge(a.created_at)} by {agentName(a.requested_by)}{a.requested_for_user ? ` for ${a.requested_for_user}` : ""}</span>
@@ -98,15 +98,15 @@ function ApprovalView({ a, fetching, refetch }: { a: ApprovalDetail; fetching: b
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel flush title="Approval package" description="Ten sections in P-04 order. All figures from the backend.">
-            <Accordion type="multiple" defaultValue={keys} className="divide-y">
+            <Accordion type="multiple" defaultValue={keys} className="divide-y divide-hairline">
               {keys.map((k) => {
                 const title = SECTIONS.find(([s]) => s === k)?.[1] ?? humanize(k);
                 const n = k.split("_")[0];
                 return (
                   <AccordionItem key={k} value={k} className="border-0 px-4">
-                    <AccordionTrigger className="py-3 text-[13.5px] hover:no-underline">
+                    <AccordionTrigger className="py-3 text-[0.8125rem] hover:no-underline">
                       <span className="flex items-center gap-2.5">
-                        <span className="grid size-5 place-items-center rounded bg-surface-secondary text-[11px] font-semibold text-subtle-foreground tabular">{/^\d+$/.test(n) ? n : "•"}</span>
+                        <span className="grid size-5 place-items-center rounded bg-surface-secondary text-[0.6875rem] font-semibold text-subtle-foreground tabular">{/^\d+$/.test(n) ? n : "•"}</span>
                         {title}
                       </span>
                     </AccordionTrigger>
@@ -147,7 +147,7 @@ function ApprovalView({ a, fetching, refetch }: { a: ApprovalDetail; fetching: b
           </Panel>
           {a.decisions.length > 0 && (
             <Panel title="Decisions">
-              <ol className="grid gap-2 text-[13px]">
+              <ol className="grid gap-2 text-[0.8125rem]">
                 {a.decisions.map((d, i) => (
                   <li key={i} className="grid gap-0.5">
                     <span className="flex items-center gap-2"><StatusBadge status={d.decision} /><span className="font-medium">{agentName(d.by)}</span>{d.on_behalf_of && <span className="text-muted-foreground">for {d.on_behalf_of}</span>}<span className="ml-auto text-support text-muted-foreground">{formatDateTime(d.at)}</span></span>
@@ -158,8 +158,8 @@ function ApprovalView({ a, fetching, refetch }: { a: ApprovalDetail; fetching: b
             </Panel>
           )}
           <Panel title="Immutable snapshot" description={snapshot.data ? `Stored ${formatDateTime(snapshot.data.created_at)}${snapshot.data.masked ? " · internal cost basis hidden for your role" : ""}` : "Content the approval was requested for"}>
-            {a.snapshot_id == null ? <p className="text-[13px] text-muted-foreground">No snapshot recorded.</p> : snapshot.isLoading ? <DetailSkeleton /> : snapshot.error ? <ErrorState error={snapshot.error} compact /> : (
-              <div className="scrollbar-thin max-h-[420px] overflow-y-auto"><ValueView value={snapshot.data?.payload} /></div>
+            {a.snapshot_id == null ? <p className="text-[0.8125rem] text-muted-foreground">No snapshot recorded.</p> : snapshot.isLoading ? <DetailSkeleton /> : snapshot.error ? <ErrorState error={snapshot.error} compact /> : (
+              <div className="scrollbar-thin max-h-[26.25rem] overflow-y-auto"><ValueView value={snapshot.data?.payload} /></div>
             )}
           </Panel>
           <Panel title="Activity"><EntityHistory entityIds={[a.id, a.artifact_id]} /></Panel>

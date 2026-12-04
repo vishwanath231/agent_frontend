@@ -70,11 +70,11 @@ export function GatewayPanel({ days, windowLabel }: { days: number; windowLabel:
               head={["Skill", "Agents", "Preferred", "Allowed", "Fallback", "Escalation"]}
               empty="No instruction skills are registered."
               rows={info.routing.map((r) => [
-                <span key="s" className="flex flex-col"><code className="whitespace-nowrap text-[12px]">{r.skill_id}</code> <span className="text-support text-muted-foreground">{r.skill_name}</span></span>,
+                <span key="s" className="flex flex-col"><code className="whitespace-nowrap text-[0.75rem]">{r.skill_id}</code> <span className="text-support text-muted-foreground">{r.skill_name}</span></span>,
                 r.agents.join(", "),
-                <code key="p" className="text-[12px]">{r.preferred}</code>,
-                <code key="a" className="text-[12px]">{r.allowed.join(", ")}</code>,
-                r.fallbacks.length ? <code key="f" className="text-[12px]">{r.fallbacks.join(", ")}</code> : "—",
+                <code key="p" className="text-[0.75rem]">{r.preferred}</code>,
+                <code key="a" className="text-[0.75rem]">{r.allowed.join(", ")}</code>,
+                r.fallbacks.length ? <code key="f" className="text-[0.75rem]">{r.fallbacks.join(", ")}</code> : "—",
                 r.escalation ? `${r.escalation.to}${r.escalation.below_confidence != null ? ` below ${r.escalation.below_confidence}` : ""}` : "—",
               ])}
             />
@@ -88,7 +88,7 @@ export function GatewayPanel({ days, windowLabel }: { days: number; windowLabel:
           </Panel>
           <Panel title="Agent keys" description="Whether each gateway key is configured. Key values never leave the server.">
             {info ? (
-              <ul className="grid gap-2 text-[13px]">
+              <ul className="grid gap-2 text-[0.8125rem]">
                 {Object.entries(info.identities).map(([k, on]) => (
                   <li key={k} className="flex items-center justify-between gap-3">
                     <span>{k}{info.agents[k] && info.agents[k].paused && <Pill tone="warning" className="ml-2">Paused</Pill>}</span>
@@ -122,7 +122,7 @@ function GroupTable({ rows, first }: { rows: GatewayGroup[]; first: string }) {
       align={[0, 1, 1, 1, 1, 1, 1]}
       empty="No requests in this period."
       rows={rows.map((r) => [
-        <code key="k" className="text-[12px]">{r.key}</code>,
+        <code key="k" className="text-[0.75rem]">{r.key}</code>,
         n(r.calls),
         <span key="f" className={r.calls - r.ok ? "text-danger" : undefined}>{n(r.calls - r.ok)}</span>,
         n(r.input_tokens),

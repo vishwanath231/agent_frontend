@@ -42,16 +42,16 @@ export function SupplierFollowupsPanel({ selectedId, onSelect, scope, emptyDescr
   const items = q.data?.items ?? [];
   const selected = items.find((f) => f.id === selectedId) ?? items.find((f) => SFU_OPEN.includes(f.status)) ?? items[0];
   return (
-    <div className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
+    <div className="grid gap-4 xl:grid-cols-[25rem_minmax(0,1fr)]">
       <Panel flush title="Supplier follow-ups" description="Reminders and delay follow-ups drafted by the procurement agent">
         {q.isLoading ? <div className="p-3"><FeedSkeleton rows={4} /></div> : q.error ? <ErrorState compact error={q.error} onRetry={() => void q.refetch()} /> : items.length === 0 ? (
           <EmptyState title="No supplier follow-ups" description={emptyDescription ?? "Reminders are drafted when an RFQ reply is due; delay follow-ups when a PO is late."} />
         ) : (
-          <ul className="max-h-[calc(100vh-300px)] divide-y overflow-y-auto scrollbar-thin" role="listbox" aria-label="Supplier follow-ups">
+          <ul className="max-h-[calc(100vh-18.75rem)] divide-y divide-hairline overflow-y-auto scrollbar-thin" role="listbox" aria-label="Supplier follow-ups">
             {items.map((f) => (
               <li key={f.id} role="none">
                 <button type="button" role="option" aria-selected={selected?.id === f.id} onClick={() => onSelect(f.id)}
-                  className={cn("grid w-full gap-0.5 px-4 py-3 text-left text-[13px] hover:bg-surface-hover", selected?.id === f.id && "bg-primary-subtle/60")}>
+                  className={cn("grid w-full gap-0.5 px-4 py-3 text-left text-[0.8125rem] hover:bg-surface-hover", selected?.id === f.id && "bg-primary-subtle/60")}>
                   <span className="flex items-center gap-2"><span className="font-medium">{humanize(f.kind)} #{f.sequence}</span><StatusBadge status={f.status} className="ml-auto" /></span>
                   <span className="text-subtle-foreground tabular">{f.id} · {f.supplier_id} · {f.rfq_id ?? f.po_id}</span>
                 </button>

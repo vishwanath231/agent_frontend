@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { ToggleGroupLite } from "@/components/shared/toggle-group-lite";
@@ -17,6 +17,7 @@ const shortDay = (iso: string) => formatDate(iso).slice(0, 6).replace("-", " ");
  */
 export function SpendChart({ series }: { series: UsageSummary["series"] }) {
   const [view, setView] = useState<View>("chart");
+  const gradientId = useId().replace(/:/g, "");
   const features = series.features;
   const colors = useMemo(() => assignSeriesColors(features), [features]);
   const config = useMemo<ChartConfig>(() => Object.fromEntries(features.map((f) => [f, { label: featureLabel(f), color: colors[f] }])), [features, colors]);
@@ -29,10 +30,10 @@ export function SpendChart({ series }: { series: UsageSummary["series"] }) {
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-subtle-foreground" aria-label="Legend">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Legend">
           {features.map((f) => (
-            <li key={f} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="size-2.5 rounded-full" style={{ background: colors[f] }} />
+            <li key={f} className="flex items-center gap-1.5">
+              <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: colors[f] }} />
               {featureLabel(f)}
             </li>
           ))}
@@ -41,34 +42,73 @@ export function SpendChart({ series }: { series: UsageSummary["series"] }) {
       </div>
 
       {empty ? (
-        <p className="py-10 text-center text-[13px] text-muted-foreground">No AI calls in this period.</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">No AI calls in this period.</p>
       ) : view === "chart" ? (
         <figure aria-label="AI spend per day by feature" className="m-0">
-          <ChartContainer config={config} className="aspect-auto h-[280px] w-full">
-            <AreaChart data={data} margin={{ left: 4, right: 12, top: 8, bottom: 0 }} accessibilityLayer>
-              <CartesianGrid vertical={false} stroke="var(--border)" />
-              <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
-              <YAxis tickLine={false} axisLine={false} width={64} fontSize={12} tickFormatter={formatCostTick} />
+          <ChartContainer config={config} className="aspect-auto h-[17.5rem] w-full">
+            <AreaChart data={data} margin={{ left: 0, right: 12, top: 12, bottom: 0 }} accessibilityLayer>
+              <defs>
+                {features.map((f, i) => (
+                  <linearGradient key={f} id={`${gradientId}-${i}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={colors[f]} stopOpacity={0.32} />
+                    <stop offset="100%" stopColor={colors[f]} stopOpacity={0.03} />
+                  </linearGradient>
+                ))}
+              </defs>
+              <CartesianGrid vertical={false} stroke="var(--hairline)" />
+              <XAxis
+                dataKey="day"
+                tickLine={false}
+                axisLine={{ stroke: "var(--hairline)" }}
+                tickMargin={8}
+                minTickGap={16}
+                tick={{ fontSize: 10, fill: "var(--subtle-foreground)" }}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                width={56}
+                tickCount={5}
+                tickFormatter={formatCostTick}
+                tick={{ fontSize: 10, fill: "var(--subtle-foreground)", fontFamily: "var(--font-mono)" }}
+              />
               <ChartTooltip
-                cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }}
+                cursor={{ stroke: "var(--input)", strokeWidth: 1, strokeDasharray: "3 3" }}
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const row = payload[0].payload as { date: string; raw: Record<string, string> };
                   return (
-                    <div className="min-w-[180px] rounded-md border bg-popover px-3 py-2 text-[12px] shadow-md">
-                      <div className="mb-1 font-medium">{formatDate(row.date)}</div>
-                      {[...features].reverse().map((f) => (
-                        <div key={f} className="flex items-center justify-between gap-4">
-                          <span className="inline-flex items-center gap-1.5 text-subtle-foreground"><span aria-hidden className="size-2 rounded-full" style={{ background: colors[f] }} />{featureLabel(f)}</span>
-                          <span className="tabular">{row.raw[f] ? formatCost(row.raw[f]) : "—"}</span>
-                        </div>
-                      ))}
+                    <div className="min-w-40 rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-float">
+                      <p className="mb-1.5 font-medium text-foreground">{formatDate(row.date)}</p>
+                      <ul className="space-y-1">
+                        {[...features].reverse().map((f) => (
+                          <li key={f} className="flex items-center gap-2">
+                            <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: colors[f] }} />
+                            <span className="flex-1 text-muted-foreground">{featureLabel(f)}</span>
+                            <span className="font-mono font-medium text-foreground">{row.raw[f] ? formatCost(row.raw[f]) : "—"}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   );
                 }}
               />
-              {features.map((f) => (
-                <Area key={f} dataKey={f} type="monotone" stackId="spend" stroke={colors[f]} strokeWidth={2} fill={colors[f]} fillOpacity={0.28} isAnimationActive={false} />
+              {features.map((f, i) => (
+                <Area
+                  key={f}
+                  dataKey={f}
+                  type="monotone"
+                  stackId="spend"
+                  stroke={colors[f]}
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill={`url(#${gradientId}-${i})`}
+                  fillOpacity={1}
+                  dot={false}
+                  activeDot={{ r: 3.5, strokeWidth: 1.75, stroke: colors[f], fill: "var(--card)" }}
+                  isAnimationActive={false}
+                />
               ))}
             </AreaChart>
           </ChartContainer>
@@ -76,19 +116,19 @@ export function SpendChart({ series }: { series: UsageSummary["series"] }) {
         </figure>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+          <table className="w-full border-collapse text-[0.8125rem]">
             <caption className="sr-only">AI spend per day by feature (INR, estimated)</caption>
             <thead>
-              <tr className="border-b text-left text-subtle-foreground">
-                <th scope="col" className="px-3 py-2 font-medium">Day</th>
-                {features.map((f) => <th key={f} scope="col" className="px-3 py-2 text-right font-medium">{featureLabel(f)}</th>)}
+              <tr className="bg-surface-sunken text-left text-xs text-subtle-foreground">
+                <th scope="col" className="h-9 px-4 font-medium">Day</th>
+                {features.map((f) => <th key={f} scope="col" className="h-9 px-4 text-right font-medium">{featureLabel(f)}</th>)}
               </tr>
             </thead>
             <tbody>
               {series.points.map((p) => (
-                <tr key={p.date} className="border-b last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal">{formatDate(p.date)}</th>
-                  {features.map((f) => <td key={f} className="px-3 py-2 text-right tabular">{p.costs[f] ? formatCost(p.costs[f]) : "—"}</td>)}
+                <tr key={p.date} className="border-b border-hairline transition-colors last:border-0 hover:bg-surface-sunken/70">
+                  <th scope="row" className="px-4 py-2.5 text-left font-normal whitespace-nowrap">{formatDate(p.date)}</th>
+                  {features.map((f) => <td key={f} className="px-4 py-2.5 text-right tabular">{p.costs[f] ? formatCost(p.costs[f]) : "—"}</td>)}
                 </tr>
               ))}
             </tbody>

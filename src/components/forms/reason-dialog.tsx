@@ -58,10 +58,10 @@ export function ReasonDialog({
   const invalid = reasonRequired && reason.trim().length < minLength;
   return (
     <AlertDialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
-      <AlertDialogContent className="sm:max-w-[520px]">
+      <AlertDialogContent className="sm:max-w-[32.5rem]">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description && <AlertDialogDescription asChild><div className="text-[13px]">{description}</div></AlertDialogDescription>}
+          {description && <AlertDialogDescription asChild><div className="text-[0.8125rem]">{description}</div></AlertDialogDescription>}
         </AlertDialogHeader>
         {children}
         <Field label={reasonLabel} htmlFor={id} required={reasonRequired} error={touched && invalid ? `Enter at least ${minLength} characters` : null}>

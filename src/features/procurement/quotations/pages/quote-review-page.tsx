@@ -51,16 +51,16 @@ export function QuoteReviewPage() {
   return (
     <Page wide>
       <PageHeader title="Supplier quotation review" screenId="UI-PR-07" description="The procurement assistant reads every supplier reply. Anything with a conflict, a missing value or a parse failure waits here for a person." meta={<span>{counts.review} waiting for review</span>} />
-      <div className="grid gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
-        <Panel flush className="xl:sticky xl:top-[calc(var(--topbar-height)+16px)] xl:self-start" title="Queue" actions={<ToggleGroupLite label="Queue" value={queue} onChange={setQueue} options={QUEUES} />}>
+      <div className="grid gap-4 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
+        <Panel flush className="xl:sticky xl:top-[calc(var(--shell-top,3.5rem)+1.25rem)] xl:self-start" title="Queue" actions={<ToggleGroupLite label="Queue" value={queue} onChange={setQueue} options={QUEUES} />}>
           {list.isLoading ? <div className="p-3"><FeedSkeleton rows={6} /></div> : list.error ? <ErrorState compact error={list.error} onRetry={() => void list.refetch()} /> : items.length === 0 ? (
             <EmptyState icon={<Inbox aria-hidden />} title={queue === "review" ? "Nothing waiting for review" : "No quotations"} description="Replies appear here as suppliers answer RFQs." />
           ) : (
-            <ul className="max-h-[calc(100vh-260px)] divide-y overflow-y-auto scrollbar-thin" aria-label="Supplier quotations">
+            <ul className="max-h-[calc(100vh-16.25rem)] divide-y divide-hairline overflow-y-auto scrollbar-thin" aria-label="Supplier quotations">
               {items.map((q) => (
                 <li key={q.id}>
                   <Link to={`/procurement/quotations/${q.id}?queue=${queue}`} aria-current={q.id === id ? "page" : undefined}
-                    className={cn("block px-4 py-3 text-[13px] hover:bg-surface-hover", q.id === id && "bg-primary-subtle/60 shadow-[inset_3px_0_0_var(--brand)]")}>
+                    className={cn("block px-4 py-3 text-[0.8125rem] hover:bg-surface-hover", q.id === id && "bg-accent font-medium shadow-[inset_2px_0_0_0_var(--primary)]")}>
                     <div className="flex items-center gap-2"><span className="font-medium">{q.id}</span><StatusBadge status={q.status} className="ml-auto" /></div>
                     <div className="mt-0.5 truncate text-muted-foreground">{q.supplier_name ?? q.supplier_id ?? "Unknown supplier"} · {q.rfq_id ?? "no RFQ"}</div>
                     <div className="mt-1 flex items-center gap-2 text-support text-subtle-foreground">
@@ -103,10 +103,10 @@ function QuoteView({ q }: { q: SupplierQuotation }) {
   ];
   return (
     <div className="grid min-w-0 grid-cols-1 content-start gap-4">
-      <div className="flex flex-wrap items-start gap-3 rounded-lg border bg-card px-5 py-4">
+      <div className="flex flex-wrap items-start gap-3 rounded-lg border bg-card shadow-panel px-5 py-4">
         <div className="min-w-0">
           <h2 className="text-section">{q.id} <span className="font-normal text-muted-foreground">from {q.supplier_name ?? q.supplier_id ?? "unknown supplier"}</span></h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-muted-foreground">
             <StatusBadge status={q.status} />
             <span>RFQ <RecordLink id={q.rfq_id} /></span>
             <span>Source {q.source_type.toUpperCase()}</span>
@@ -128,10 +128,10 @@ function QuoteView({ q }: { q: SupplierQuotation }) {
         <Panel title="Source" description={q.source_message ? `From ${q.source_message.from}` : undefined}>
           {q.source_message ? (
             <div className="grid gap-2">
-              <div className="text-[13px]"><span className="text-muted-foreground">Subject: </span><span className="font-medium">{q.source_message.subject}</span> <RecordLink id={q.source_message.id} /></div>
+              <div className="text-[0.8125rem]"><span className="text-muted-foreground">Subject: </span><span className="font-medium">{q.source_message.subject}</span> <RecordLink id={q.source_message.id} /></div>
               <UntrustedText text={q.source_message.body_text} maxHeight="32rem" />
             </div>
-          ) : <p className="text-[13px] text-muted-foreground">No source message linked{q.source_artifact_id ? "; download the source file above." : "."}</p>}
+          ) : <p className="text-[0.8125rem] text-muted-foreground">No source message linked{q.source_artifact_id ? "; download the source file above." : "."}</p>}
         </Panel>
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>

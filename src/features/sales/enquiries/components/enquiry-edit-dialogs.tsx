@@ -31,7 +31,7 @@ export function EnquiryHeaderDialog({ enquiry, open, onOpenChange }: { enquiry: 
   });
   return (
     <Dialog open={open} onOpenChange={(o) => !patch.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent className="sm:max-w-[35rem]">
         <DialogHeader>
           <DialogTitle>Correct enquiry details</DialogTitle>
           <DialogDescription>Corrections are recorded in the audit log and resume the quote-pack workflow when it is waiting for information. The API does not take a correction reason yet, so add any explanation as a note on the enquiry thread.</DialogDescription>
@@ -108,7 +108,7 @@ export function EnquiryLineDialog({ enquiry, line, onOpenChange }: { enquiry: En
   });
   return (
     <Dialog open onOpenChange={(o) => !patch.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent className="sm:max-w-[35rem]">
         <DialogHeader>
           <DialogTitle>Correct line {line.line_no}</DialogTitle>
           <DialogDescription>Pick the item from the master list and confirm quantity and unit. The change is audited; the API does not take a correction reason yet.</DialogDescription>

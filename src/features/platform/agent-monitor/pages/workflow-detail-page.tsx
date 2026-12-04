@@ -32,7 +32,7 @@ export function WorkflowDetailPage() {
         <Panel title="Steps"><WorkflowSteps workflow={w} /></Panel>
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Panel title="Workflow">
-            <KeyValueList items={[["Definition", w.definition], ["Record", w.entity_id ? <span>{w.entity_type} <RecordLink id={w.entity_id} /></span> : "—"], ["Parent workflow", <RecordLink id={w.parent_workflow_id} />], ["Started", formatDateTime(w.created_at)], ["Updated", formatDateTime(w.updated_at)], ["Trace", <code className="break-all text-[11px]">{w.trace_id}</code>]]} />
+            <KeyValueList items={[["Definition", w.definition], ["Record", w.entity_id ? <span>{w.entity_type} <RecordLink id={w.entity_id} /></span> : "—"], ["Parent workflow", <RecordLink id={w.parent_workflow_id} />], ["Started", formatDateTime(w.created_at)], ["Updated", formatDateTime(w.updated_at)], ["Trace", <code className="break-all text-[0.6875rem]">{w.trace_id}</code>]]} />
           </Panel>
           {w.state && <Panel title="State"><JsonView value={w.state} /></Panel>}
         </div>

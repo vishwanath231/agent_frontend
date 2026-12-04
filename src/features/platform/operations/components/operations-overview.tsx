@@ -38,10 +38,10 @@ export function OperationsOverview({ days, windowLabel }: { days: number; window
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel flush title="Agents compared" description={`Sales & CRM (AG-02) and Procurement & Supplier (AG-04), ${windowLabel}. Costs are estimates.`}>
-          {o ? <AgentComparison agents={o.agents} /> : <div className="p-4"><Skeleton className="h-[280px] w-full" /></div>}
+          {o ? <AgentComparison agents={o.agents} /> : <div className="p-4"><Skeleton className="h-[17.5rem] w-full" /></div>}
         </Panel>
         <Panel title="System and integration health" description="What the API can observe now. No metric is invented when a component cannot be checked.">
-          {o ? <HealthList items={o.health} /> : <Skeleton className="h-[280px] w-full" />}
+          {o ? <HealthList items={o.health} /> : <Skeleton className="h-[17.5rem] w-full" />}
         </Panel>
       </div>
       <p className="text-support text-muted-foreground">
