@@ -1,4 +1,4 @@
-import { platformOperations, procurementCommunications, procurementTracking, salesActivity, salesCommunications, withQuery } from "./legacy-redirects";
+import { agentMonitorUsage, procurementCommunications, procurementTracking, salesActivity, salesCommunications, withQuery } from "./legacy-redirects";
 
 const sp = (s: string) => new URLSearchParams(s);
 
@@ -34,7 +34,9 @@ describe("Stage 3 route migration", () => {
     expect(decodeURIComponent(procurementCommunications(sp("")))).toBe('/platform/mail?mb_f=[{"id":"mailbox","value":"purchase"}]');
   });
 
-  it("moves operations filters to the AI usage tab's own keys", () => {
-    expect(platformOperations(sp("days=30&agent=AG-04&page=2"))).toBe("/platform/agents?tab=usage&udays=30&uagent=AG-04&upage=2");
+  it("sends the interim Agent monitor AI usage tab back to Operations & cost with its filters", () => {
+    expect(agentMonitorUsage(sp("tab=usage"))).toBe("/platform/operations?tab=cost");
+    expect(agentMonitorUsage(sp("tab=usage&udays=30"))).toBe("/platform/operations?days=30&tab=cost");
+    expect(agentMonitorUsage(sp("tab=usage&udays=30&uagent=AG-04&upage=2"))).toBe("/platform/operations?days=30&agent=AG-04&page=2&tab=history");
   });
 });

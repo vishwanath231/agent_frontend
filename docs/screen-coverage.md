@@ -17,9 +17,11 @@ that owns the same records. The redirects are in [route-migration.md](route-migr
 
 ## Sidebar (Stage 3)
 
-The sidebar has 16 items in production builds. The Mail simulator is a 17th item, shown only outside production and only to
-platform admins and agent operators. Each role sees only the items it can open (`src/constants/screens.ts`, `showInNav`;
-tested per role in `src/constants/screens.test.ts` and `e2e/navigation.mock.spec.ts`).
+The sidebar has 18 items in production builds: the 16 consolidated items, Operations & cost (restored, ADR-022) and
+Mailboxes (platform admin only). The Mail simulator is one more item, shown only outside production and only to platform
+admins and agent operators. Each role sees only the items it can open (`src/constants/screens.ts`, `showInNav`;
+tested per role in `src/constants/screens.test.ts` and `e2e/navigation.mock.spec.ts`). Business roles keep their own
+restricted navigation; only the platform admin sees every module.
 
 | Section | Item | Route | Hosts |
 |---|---|---|---|
@@ -36,12 +38,27 @@ tested per role in `src/constants/screens.test.ts` and `e2e/navigation.mock.spec
 | | Purchase orders | `/procurement/purchase-orders` | UI-PR-10, UI-PR-12, UI-PR-11 (via approval) |
 | | Suppliers | `/procurement/suppliers` | UI-PR-04, UI-PR-05 |
 | | Reports | `/procurement/reports` | UI-PR-01 reports |
-| Admin | Agent monitor | `/platform/agents` | UI-PL-04, UI-PR-14, PROPOSED-OPS-COST |
+| Admin | Agent monitor | `/platform/agents` | UI-PL-04, UI-PR-14 |
+| | Operations & cost | `/platform/operations` | PROPOSED-OPS-COST |
+| | Mailboxes (platform admin only) | `/platform/mail` | PROPOSED-MAILBOXES (also reached from UI-PR-13 and record Emails tabs) |
 | | Audit log | `/platform/audit` | UI-PL-05 |
 | | Settings | `/platform/admin` | UI-PL-06 |
 | | Mail simulator (development only) | `/platform/mail-simulator` | UI-PL-08 |
 
 UI-PL-07 Notifications is not in the sidebar. It opens from the bell ("View all") and global search.
+
+### Platform admin: visibility and authority (ADR-022)
+
+The platform admin sees every module but holds no business authority. The API refuses the writes; the console hides the
+controls and shows the page read-only (`e2e/navigation.mock.spec.ts` "platform admin", `e2e/policies.mock.spec.ts`).
+
+| Area | Admin can | Admin cannot |
+|---|---|---|
+| Sales (enquiries, quotations, pipeline, customers, reports) | Read every row | Edit or submit quotations, see internal cost and margin, draft or request approval of follow-ups, send |
+| Procurement (requisitions, RFQs, orders, suppliers, reports) | Read | Edit, select a supplier, record a GRN, send reminders |
+| Approvals | Read the decision package and history | Approve, reject or request changes (policies refuse admin approvers) |
+| Policies | Read; change operational policies with a reason | Change approval or financial policies; see the margin floor (needs `policies.margin_view`) |
+| Platform (Agent monitor, Operations & cost, Audit log, Settings, agent controls, emergency stop, Mailboxes, Mail simulator in development) | Full use, as before | Credit override; any action on behalf of a business role |
 
 ## Sales & CRM (AG-02)
 
@@ -85,7 +102,7 @@ UI-PL-07 Notifications is not in the sidebar. It opens from the bell ("View all"
 | UI-PL-02 | Approval inbox | `/platform/approvals` (first sidebar item) | approvals, delegate | Waiting for me / pending / decided; SLA and expiry | | ✓ | ✓ | |
 | UI-PL-03 | Approval detail & decision | `/platform/approvals/:id` | approval, decision | Ten-section package; hash check; decide only when `actionable`; a stale or unverifiable artifact blocks deciding; comment required to reject or request changes; the artifact hash is sent with the decision | ✓ | ✓ | ✓ | ✓ |
 | UI-PL-04 | Agent monitor | `/platform/agents` (+ task, workflow, trace). Agent filter `?agent=`; tabs include Daily summaries and AI usage | agents, tasks, workflows, events, jobs, metrics, daily-summaries | Pause/resume needs a reason; Run now only in dev/test/demo with `agents.control`; daily summary lists P1/P2 (reported unavailable), SLA breaches and high-severity events separately | ✓ | ✓ | ✓ | ✓ |
-| PROPOSED-OPS-COST | AI usage (not in the spec) | Agent monitor → **AI usage** tab (`?tab=usage`) | `GET /usage/summary`, `GET /usage/runs` | Every amount, share and count comes from the API (INR estimates); chart with legend, tooltips and a table view; run log server-paged | ✓ | ✓ | ✓ | ✓ |
+| PROPOSED-OPS-COST | Operations & cost (not in the spec) | `/platform/operations` (Admin; `agents.read`): **Overview**, **Cost & usage**, **Gateway**, **Usage history** tabs. The former Agent monitor `?tab=usage` redirects here | `GET /usage/operations`, `GET /usage/summary`, `GET /usage/runs`, `GET /llm/gateway`, `GET /llm/stats` | Aggregates only; single executions open on the Agent monitor. Every amount, rate and count comes from the API; estimated cost, provider-reported cost (not available) and the configured budget are labelled apart; unavailable figures show "—" with the reason; gateway keys shown as configured / not configured only; history filtered and paged on the server | ✓ | ✓ | ✓ | ✓ |
 | UI-PL-05 | Audit log | `/platform/audit` | audit, audit/verify | Chain verification by the server; CSV export | | ✓ | ✓ | |
 | UI-PL-06 | Settings (admin & policies) | `/platform/admin` (+ skill detail) | system, policies, skills, users, emergency-stop | Emergency stop needs a reason; required skills locked; approval and financial policies read-only for platform admins (S-5) | | ✓ | ✓ | ✓ |
 | PROPOSED | Mail connection (not in the spec) | `/platform/admin?tab=mail` | `GET /mail/connections/outlook` and actions | Outlook state from the API; sending shown, never switched on here | ✓ | | ✓ | |

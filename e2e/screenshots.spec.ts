@@ -14,7 +14,8 @@ const SHOTS: [string, string, string][] = [
   ["comparison", USERS.purchaseManager, "/procurement/comparisons/CMP-2026-0061"],
   ["selection", USERS.purchaseManager, "/procurement/comparisons/CMP-2026-0061?select=1"],
   ["agent-monitor", USERS.operator, "/platform/agents"],
-  ["operations-cost", USERS.operator, "/platform/agents?tab=usage"],
+  ["operations-overview", USERS.operator, "/platform/operations"],
+  ["operations-cost", USERS.operator, "/platform/operations?tab=cost"],
   ["admin", USERS.admin, "/platform/admin"],
   ["mail-simulator", USERS.admin, "/platform/mail-simulator"],
 ];

@@ -5,7 +5,7 @@ import { NotFound, RouterErrorElement } from "@/app/errors/route-error-boundary"
 import { LandingRedirect, ProtectedRoute, RequireAccess } from "./guards";
 import { ALL_SCREENS, UNLISTED } from "@/constants/screens";
 import {
-  Redirect, SalesFollowupResolver, SupplierFollowupResolver, platformOperations, procurementCommunications, procurementTracking,
+  Redirect, SalesFollowupResolver, SupplierFollowupResolver, procurementCommunications, procurementTracking,
   salesActivity, salesCommunications, withQuery,
 } from "./legacy-redirects";
 
@@ -53,6 +53,7 @@ const P = {
   notifications: page(() => import("@/features/platform/notifications/pages/notifications-page"), "NotificationsPage"),
   mailSim: page(() => import("@/features/platform/mail-simulator/pages/mail-simulator-page"), "MailSimulatorPage"),
   mailboxes: page(() => import("@/features/platform/mail/pages/mailboxes-page"), "MailboxesPage"),
+  operations: page(() => import("@/features/platform/operations/pages/operations-page"), "OperationsPage"),
   message: page(() => import("@/features/platform/mail/pages/message-detail-page"), "MessageDetailPage"),
   thread: page(() => import("@/features/platform/mail/pages/thread-page"), "ThreadPage"),
 };
@@ -118,6 +119,7 @@ export const routes: RouteObject[] = [
           r("platform/approvals", "UI-PL-02", P.approvals),
           r("platform/approvals/:id", "UI-PL-02", P.approval),
           r("platform/agents", "UI-PL-04", P.agents),
+          r("platform/operations", "PROPOSED-OPS-COST", P.operations),
           g("platform/agents/tasks/:id", ["agents.read"], "Task detail", P.task),
           g("platform/agents/workflows/:id", ["agents.read"], "Workflow detail", P.workflow),
           g("platform/agents/traces/:id", ["agents.read"], "Trace", P.trace),
@@ -143,7 +145,6 @@ export const routes: RouteObject[] = [
           { path: "procurement/tracking", element: <Redirect to={(_, sp) => procurementTracking(sp)} /> },
           { path: "procurement/communications", element: <Redirect to={(_, sp) => procurementCommunications(sp)} /> },
           { path: "procurement/executions", element: <Redirect to={(_, sp) => withQuery("/platform/agents?agent=AG-04", sp)} /> },
-          { path: "platform/operations", element: <Redirect to={(_, sp) => platformOperations(sp)} /> },
           // Backend link compatibility (links stored in notifications before the platform/ prefix)
           { path: "approvals/:id", element: <Legacy to={(id) => `/platform/approvals/${id}`} /> },
           { path: "approvals", element: <Navigate to="/platform/approvals" replace /> },

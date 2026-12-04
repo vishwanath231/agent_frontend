@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Play } from "lucide-react";
 import type { EventRecord, Task, Workflow } from "@/api/types";
@@ -22,7 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth";
 import { isDevEnv, useSystemInfo } from "@/hooks/use-system-info";
 import { ToggleGroupLite } from "@/components/shared/toggle-group-lite";
-import { AiUsagePanel } from "@/features/platform/operations/components/ai-usage-panel";
+import { agentMonitorUsage } from "@/app/router/legacy-redirects";
 import { useUrlState } from "@/hooks/use-url-state";
 import { formatInr } from "@/utils/currency";
 import { formatAge, formatDateTimeShort, formatDuration } from "@/utils/date";
@@ -46,11 +46,13 @@ const TASK_STATUSES = ["created", "assigned", "in_progress", "waiting_peer", "re
 const dur = (t: Task) => (t.started_at && t.finished_at ? new Date(t.finished_at).getTime() - new Date(t.started_at).getTime() : null);
 
 /**
- * UI-PL-04 Agent monitor (D-AGT): health, queue, agents and capabilities, tasks, workflows, events, scheduled jobs, daily
- * summaries and AI usage (PROPOSED-OPS-COST, formerly /platform/operations). `?agent=AG-04` replaces UI-PR-14.
+ * UI-PL-04 Agent monitor (D-AGT): health, queue, agents and capabilities, tasks, workflows, events, scheduled jobs and
+ * daily summaries: the individual executions. `?agent=AG-04` replaces UI-PR-14. Aggregate usage, cost and gateway
+ * health are on Operations & cost (/platform/operations); the former `?tab=usage` redirects there.
  */
 export function AgentMonitorPage() {
   const nav = useNavigate();
+  const location = useLocation();
   const { can } = useAuth();
   const [u, setU] = useUrlState(KEYS);
   const tab = u.tab || "tasks";
@@ -104,19 +106,21 @@ export function AgentMonitorPage() {
     { accessorKey: "occurred_at", header: ({ column }) => <SortableHeader column={column} title="Occurred" />, cell: ({ getValue }) => <span className="tabular text-muted-foreground">{formatDateTimeShort(getValue() as string)}</span>, meta: { label: "Occurred" } },
   ], []);
 
+  if (u.tab === "usage") return <Navigate to={agentMonitorUsage(new URLSearchParams(location.search))} replace />;
+
   return (
     <Page wide>
       <PageHeader
         title="Agent monitor"
         screenId="UI-PL-04"
-        description="Queue health, agents and their capabilities, everything they ran, and what it cost. Refreshes every 10–15 seconds."
+        description="Queue health, agents and their capabilities, and everything they ran. Refreshes every 10–15 seconds."
         actions={<ToggleGroupLite label="Agent" value={agent ?? "all"} onChange={(v) => setU({ agent: v === "all" ? null : v })} options={[...AGENT_FILTERS]} />}
       />
       {metrics.isLoading ? <KpiSkeleton count={6} /> : metrics.error ? <ErrorState compact error={metrics.error} onRetry={() => void metrics.refetch()} /> : m && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <MetricCard label="Queue depth" value={m.queue_depth} context={m.queue_depth ? `Oldest ${formatDuration(m.queue_oldest_age_s * 1000)}` : "Empty"} emphasis={m.queue_oldest_age_s > 300 ? "warning" : "default"} />
           <MetricCard label="Approvals pending" value={m.approvals_pending} to="/platform/approvals?tab=pending" />
-          <MetricCard label="LLM calls" value={m.llm_calls} context={`Cost ${formatInr(m.llm_cost_inr)}`} />
+          <MetricCard label="LLM calls" value={m.llm_calls} context={`Estimated ${formatInr(m.llm_cost_inr)} · Operations & cost`} to="/platform/operations?tab=cost" />
           <MetricCard label="Tool errors" value={m.tool_errors} emphasis={m.tool_errors ? "warning" : "default"} />
           <MetricCard label="Dead-letter events" value={m.events_dead_letter} emphasis={m.events_dead_letter ? "danger" : "default"} />
           <MetricCard label="Workflows running" value={(m.workflows_by_status.running ?? 0) + (m.workflows_by_status.waiting ?? 0)} context={`${m.workflows_by_status.failed ?? 0} failed`} />
@@ -130,7 +134,7 @@ export function AgentMonitorPage() {
       )}
 
       <Tabs className="mt-6" value={tab} onValueChange={(v) => setU({ tab: v === "tasks" ? null : v })}>
-        <TabsList className="flex-wrap"><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="workflows">Workflows</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="jobs">Scheduled jobs</TabsTrigger><TabsTrigger value="summaries">Daily summaries</TabsTrigger><TabsTrigger value="usage">AI usage</TabsTrigger></TabsList>
+        <TabsList className="flex-wrap"><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="workflows">Workflows</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="jobs">Scheduled jobs</TabsTrigger><TabsTrigger value="summaries">Daily summaries</TabsTrigger></TabsList>
         <TabsContent value="tasks">
           <DataTable key={`tk-${agent ?? "all"}`} columns={taskCols} data={tasks.data?.items} isLoading={tasks.isLoading} error={tasks.error} onRetry={() => void tasks.refetch()} onRowClick={(t) => nav(`/platform/agents/tasks/${t.id}`)}
             urlKey="tk" searchPlaceholder="Search task, capability or workflow…" initialSorting={[{ id: "created_at", desc: true }]}
@@ -169,7 +173,6 @@ export function AgentMonitorPage() {
               empty="No scheduled jobs reported." />
           </Panel>
         </TabsContent>
-        <TabsContent value="usage">{tab === "usage" && <AiUsagePanel agent={agent} />}</TabsContent>
         <TabsContent value="summaries">
           <DailySummaries enabled={tab === "summaries"} selected={u.summary || null} onSelect={(id) => setU({ summary: id })} />
         </TabsContent>

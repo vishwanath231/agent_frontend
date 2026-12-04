@@ -13,7 +13,9 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileText,
+  Gauge,
   Inbox,
+  Mail,
   LayoutDashboard,
   MailCheck,
   MailPlus,
@@ -129,8 +131,18 @@ export const NAV: NavSection[] = [
         id: "UI-PL-04", label: "Agent monitor", path: "/platform/agents", icon: Bot, perms: ["agents.read"], keywords: "tasks workflows trace D-AGT events jobs daily summary",
         hosts: [
           { id: "UI-PR-14", label: "Procurement assistant history", path: "/platform/agents?agent=AG-04", keywords: "execution history runs" },
-          { id: "PROPOSED-OPS-COST", label: "AI usage and cost", path: "/platform/agents?tab=usage", keywords: "AI spend tokens model usage LLM budget operations" },
         ],
+      },
+      {
+        // Restored as its own screen (originally b700c33): aggregate operations, model usage and cost, gateway and health.
+        id: "PROPOSED-OPS-COST", label: "Operations & cost", path: "/platform/operations", icon: Gauge, perms: ["agents.read"],
+        keywords: "AI spend tokens model usage LLM budget gateway LiteLLM health operations cost",
+      },
+      {
+        // The mailboxes the user may read (server-filtered). Sidebar item for platform admins only; other roles open mail
+        // from the record's Emails tab, so their navigation is unchanged. Route access is by permission for everyone.
+        id: "PROPOSED-MAILBOXES", label: "Mailboxes", path: "/platform/mail", icon: Mail, perms: ["mail.simulate", "sales.read", "procurement.read"],
+        keywords: "mail inbox outbox threads sales purchase mailbox", navRoles: ["platform_admin"],
       },
       { id: "UI-PL-05", label: "Audit log", path: "/platform/audit", icon: ShieldCheck, perms: ["audit.read"], keywords: "hash chain" },
       { id: "UI-PL-06", label: "Settings", path: "/platform/admin", icon: Settings2, perms: ["policies.read"], keywords: "admin policies bands weights emergency stop skills" },

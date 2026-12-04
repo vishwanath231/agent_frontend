@@ -8,20 +8,24 @@ const sidebar = (role: string, env = "production") =>
   NAV.flatMap((s) => s.screens.filter((sc) => showInNav(sc, permsOf(role), [role], env)).map((sc) => sc.label));
 
 describe("Stage 3 sidebar (role-based)", () => {
-  it("has at most 16 items, plus the mail simulator in development builds", () => {
-    expect(ALL_SCREENS.filter((s) => !s.devOnly)).toHaveLength(16);
-    expect(ALL_SCREENS).toHaveLength(17);
+  it("has 18 items in production (16 consolidated + Operations & cost + Mailboxes), plus the mail simulator in development", () => {
+    expect(ALL_SCREENS.filter((s) => !s.devOnly)).toHaveLength(18);
+    expect(ALL_SCREENS).toHaveLength(19);
   });
 
+  const SALES = ["Overview", "Enquiries", "Quotations", "Pipeline", "Customers", "Reports"];
+  const PROC = ["Overview", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Reports"];
   it.each([
-    ["sales_exec", ["Approvals", "Overview", "Enquiries", "Quotations", "Pipeline", "Customers", "Reports"]],
-    ["sales_head", ["Approvals", "Overview", "Enquiries", "Quotations", "Pipeline", "Customers", "Reports", "Agent monitor", "Settings"]],
-    ["purchase_exec", ["Approvals", "Overview", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Reports"]],
-    ["purchase_manager", ["Approvals", "Overview", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Reports", "Agent monitor", "Settings"]],
-    ["stores", ["Overview", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Reports"]],
-    ["finance", ["Approvals", "Overview", "Enquiries", "Quotations", "Pipeline", "Customers", "Reports", "Overview", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Reports", "Audit log", "Settings"]],
-    ["auditor", ["Approvals", "Overview", "Enquiries", "Quotations", "Pipeline", "Customers", "Reports", "Overview", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Reports", "Agent monitor", "Audit log", "Settings"]],
-    ["platform_admin", ["Agent monitor", "Audit log", "Settings"]],
+    ["sales_exec", ["Approvals", ...SALES]],
+    ["sales_head", ["Approvals", ...SALES, "Agent monitor", "Operations & cost", "Settings"]],
+    ["purchase_exec", ["Approvals", ...PROC]],
+    ["purchase_manager", ["Approvals", ...PROC, "Agent monitor", "Operations & cost", "Settings"]],
+    ["stores", PROC],
+    ["finance", ["Approvals", ...SALES, ...PROC, "Audit log", "Settings"]],
+    ["auditor", ["Approvals", ...SALES, ...PROC, "Agent monitor", "Operations & cost", "Audit log", "Settings"]],
+    ["agent_operator", ["Approvals", ...SALES, ...PROC, "Agent monitor", "Operations & cost", "Settings"]],
+    // ADR-022: the platform admin sees every module (read-only where it holds no business permission)
+    ["platform_admin", ["Approvals", ...SALES, ...PROC, "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Settings"]],
   ])("%s sees exactly its work in production", (role, expected) => {
     expect(sidebar(role)).toEqual(expected);
   });
@@ -35,8 +39,20 @@ describe("Stage 3 sidebar (role-based)", () => {
     expect(sidebar("purchase_manager", "development")).not.toContain("Mail simulator");
   });
 
-  it("never gives a technical administrator sales or procurement work queues", () => {
-    expect(sidebar("platform_admin")).not.toContain("Approvals");
+  it("gives the platform admin every module but no business transaction authority", () => {
+    expect(sidebar("platform_admin", "development")).toEqual(expect.arrayContaining(["Approvals", "Enquiries", "RFQs", "Operations & cost", "Mailboxes", "Mail simulator"]));
+    const perms = permsOf("platform_admin");
+    for (const p of ["sales.read", "sales.all_rows", "procurement.read", "approvals.read", "agents.read", "audit.read", "policies.read"]) expect(perms).toContain(p);
+    for (const p of ["sales.write", "sales.cost_view", "customer.ar_view", "finance.override", "procurement.write", "procurement.select", "procurement.grn",
+      "approvals.decide", "policies.financial_write", "policies.margin_view"]) expect(perms).not.toContain(p);
+  });
+
+  it("keeps Operations & cost away from roles without agents.read", () => {
+    for (const role of ["sales_exec", "purchase_exec", "stores", "finance"]) expect(sidebar(role)).not.toContain("Operations & cost");
+  });
+
+  it("shows Mailboxes in the sidebar only to the platform admin; other roles keep their navigation", () => {
+    for (const role of ["sales_exec", "sales_head", "purchase_manager", "agent_operator", "auditor"]) expect(sidebar(role)).not.toContain("Mailboxes");
   });
 });
 

@@ -27,7 +27,7 @@ point at the old URLs.
 | `/procurement/tracking` (UI-PR-12) | `/procurement/purchase-orders?view=open`; `?tab=delays` → `?view=delays` | |
 | `/procurement/communications` (UI-PR-13) | `?fup=SFU-…` → `/procurement/supplier-followups/SFU-…`, which resolves to the RFQ's Reminders tab or the PO's Follow-ups tab. `?thread=…` → the mail thread. Otherwise → the purchase mailbox (`/platform/mail`, filtered) | |
 | `/procurement/executions` (UI-PR-14) | `/platform/agents?agent=AG-04` | all kept |
-| `/platform/operations` (PROPOSED-OPS-COST) | `/platform/agents?tab=usage` | `days, q, agent, status, page, size` → `udays, uq, uagent, ustatus, upage, usize` |
+| `/platform/agents?tab=usage` (interim Stage 3 home of PROPOSED-OPS-COST) | `/platform/operations?tab=cost`, or `?tab=history` when a history filter is present | `udays, uq, uagent, ustatus, upage, usize` → `days, q, agent, status, page, size`. `/platform/operations` is a page again (ADR-022) |
 
 These earlier redirects (from before Stage 3) are unchanged: `/approvals[/:id]`, `/agents/tasks/:id`, `/sales/inbox/:id`, `/procurement/mail/:id`, `/procurement/quotes/:id` and `/notifications`.
 
@@ -47,11 +47,11 @@ created before the change still work, because `/sales/followups` redirects to th
 
 ## Counts
 
-| | Before Stage 3 | After Stage 3 |
-|---|---|---|
-| Sidebar items (production) | 29 | 16 |
-| Sidebar items (development, admin/operator) | 29 | 17 (+ Mail simulator) |
-| Screen routes | 49 (31 list + 18 detail) | 36 (19 list + 17 detail) |
-| Notification-link resolvers | 0 | 2 |
-| Redirect routes | 8 | 21 (14 for Stage 3 + 7 earlier) |
-| Documented screen IDs reachable | 29 sidebar + detail/unlisted | all of them (`screens.test.ts` checks the 29) |
+| | Before Stage 3 | After Stage 3 | After Operations & cost restored (ADR-022) |
+|---|---|---|---|
+| Sidebar items (production) | 29 | 16 | 18 (+ Operations & cost, + Mailboxes for the platform admin) |
+| Sidebar items (development, admin/operator) | 29 | 17 (+ Mail simulator) | 19 (+ Mail simulator) |
+| Screen routes | 49 (31 list + 18 detail) | 36 (19 list + 17 detail) | 37 (20 list + 17 detail) |
+| Notification-link resolvers | 0 | 2 | 2 |
+| Redirect routes | 8 | 21 (14 for Stage 3 + 7 earlier) | 20 (`/platform/operations` is a page again; `?tab=usage` is redirected inside the Agent monitor) |
+| Documented screen IDs reachable | 29 sidebar + detail/unlisted | all of them (`screens.test.ts` checks the 29) | all of them, plus PROPOSED-OPS-COST and PROPOSED-MAILBOXES in the sidebar |

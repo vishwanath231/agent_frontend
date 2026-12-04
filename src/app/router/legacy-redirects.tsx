@@ -66,14 +66,18 @@ export function procurementCommunications(sp: URLSearchParams): string {
   return `/platform/mail?mb_f=${encodeURIComponent(JSON.stringify([{ id: "mailbox", value: "purchase" }]))}`;
 }
 
-/** /platform/operations (PROPOSED-OPS-COST) → Agent monitor, AI usage tab. Its filters move to the tab's prefixed keys. */
-export function platformOperations(sp: URLSearchParams): string {
-  const out = new URLSearchParams({ tab: "usage" });
-  for (const k of ["days", "q", "agent", "status", "page", "size"]) {
-    const v = sp.get(k);
-    if (v) out.set(`u${k}`, v);
+/** Agent monitor `?tab=usage` (the Stage 3 interim home of PROPOSED-OPS-COST) → Operations & cost, restored as its own
+ *  screen. The AI usage tab's prefixed keys go back to the page's own keys; run-log filters open the Usage history tab. */
+export function agentMonitorUsage(sp: URLSearchParams): string {
+  const out = new URLSearchParams();
+  const map: [string, string][] = [["udays", "days"], ["uq", "q"], ["uagent", "agent"], ["ustatus", "status"], ["upage", "page"], ["usize", "size"]];
+  for (const [from, to] of map) {
+    const v = sp.get(from);
+    if (v) out.set(to, v);
   }
-  return `/platform/agents?${out.toString()}`;
+  const history = ["q", "agent", "status", "page", "size"].some((k) => out.has(k));
+  out.set("tab", history ? "history" : "cost");
+  return `/platform/operations?${out.toString()}`;
 }
 
 // ----------------------------------------------------------------- resolvers (the old link lacks the parent record id)

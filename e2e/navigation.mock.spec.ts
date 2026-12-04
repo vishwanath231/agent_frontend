@@ -10,19 +10,21 @@ async function sidebarLabels(page: Page) {
 }
 
 test.describe("role-based sidebar", () => {
-  const CASES: [string, string, string[], string[]][] = [
-    ["sales executive", USERS.salesExec, ["Approvals", "Enquiries", "Quotations", "Pipeline", "Customers"], ["Requisitions", "Agent monitor", "Audit log", "Mail simulator"]],
-    ["purchase executive", USERS.purchaseExec, ["Approvals", "Requisitions", "RFQs", "Purchase orders", "Suppliers"], ["Enquiries", "Quotations", "Audit log", "Mail simulator"]],
-    ["platform admin", USERS.admin, ["Agent monitor", "Audit log", "Settings", "Mail simulator"], ["Approvals", "Enquiries", "RFQs"]],
-    ["auditor", USERS.auditor, ["Audit log", "Agent monitor", "Enquiries", "RFQs"], ["Mail simulator"]],
+  // [role, user, shown, hidden, most links]. The platform admin sees every module (ADR-022: read access only, no business
+  // authority); other roles keep their own work.
+  const CASES: [string, string, string[], string[], number][] = [
+    ["sales executive", USERS.salesExec, ["Approvals", "Enquiries", "Quotations", "Pipeline", "Customers"], ["Requisitions", "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Mail simulator"], 17],
+    ["purchase executive", USERS.purchaseExec, ["Approvals", "Requisitions", "RFQs", "Purchase orders", "Suppliers"], ["Enquiries", "Quotations", "Operations & cost", "Audit log", "Mail simulator"], 17],
+    ["platform admin", USERS.admin, ["Approvals", "Enquiries", "Quotations", "Pipeline", "Customers", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Settings", "Mail simulator"], [], 20],
+    ["auditor", USERS.auditor, ["Audit log", "Agent monitor", "Operations & cost", "Enquiries", "RFQs"], ["Mailboxes", "Mail simulator"], 17],
   ];
-  for (const [name, user, shown, hidden] of CASES) {
-    test(`${name} sees only its own work`, async ({ page }) => {
+  for (const [name, user, shown, hidden, most] of CASES) {
+    test(`${name} sidebar matches the role`, async ({ page }) => {
       await login(page, user);
       const labels = await sidebarLabels(page);
       for (const l of shown) expect(labels).toContain(l);
       for (const l of hidden) expect(labels).not.toContain(l);
-      expect(labels.length).toBeLessThanOrEqual(17);
+      expect(labels.length).toBeLessThanOrEqual(most);
     });
   }
 });
@@ -39,7 +41,8 @@ test.describe("retired routes redirect and keep ids and parameters", () => {
     [USERS.purchaseManager, "/procurement/comparisons", /\/procurement\/rfqs\?view=comparisons$/],
     [USERS.purchaseManager, "/procurement/selection/CMP-2026-0061", /\/procurement\/comparisons\/CMP-2026-0061\?select=1$/],
     [USERS.purchaseManager, "/procurement/executions", /\/platform\/agents\?agent=AG-04$/],
-    [USERS.operator, "/platform/operations?days=30", /\/platform\/agents\?tab=usage&udays=30$/],
+    [USERS.operator, "/platform/agents?tab=usage&udays=30", /\/platform\/operations\?days=30&tab=cost$/],
+    [USERS.operator, "/platform/agents?tab=usage&uagent=AG-04&upage=2", /\/platform\/operations\?agent=AG-04&page=2&tab=history$/],
   ];
   for (const [user, from, to] of CASES) {
     test(`${from}`, async ({ page }) => {
@@ -111,5 +114,83 @@ test.describe("notification links resolve to the record", () => {
     await expect(alert).toContainText("NOT_FOUND", { timeout: 15_000 });
     await expect(alert.getByRole("button", { name: /Retry|Reload/ })).toBeVisible();
     await expect(page).toHaveURL(/\/sales\/followups\/FUP-2099-9999$/);
+  });
+});
+
+// ADR-022: the platform admin can open every module but holds no business authority. The pages render read-only and the
+// server refuses the writes (agent-backend tests/test_operations_and_admin.py).
+test.describe("platform admin: every module, read-only for business decisions", () => {
+  test.beforeEach(async ({ page }) => login(page, USERS.admin));
+
+  test("a quotation opens without edit, submit or internal cost and margin", async ({ page }) => {
+    await page.goto("/sales/quotations/QUO-2026-0142");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: /QUO-2026-0142/ }).first()).toBeVisible();
+    await expect(main).not.toContainText("You do not have access");
+    await expect(main.getByRole("button", { name: /^Save|Submit|Internal: cost and margin/ })).toHaveCount(0);
+  });
+
+  test("an approval shows its package but offers no decision", async ({ page }) => {
+    await page.goto("/platform/approvals/APR-2026-0301");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("button", { name: /Decision asked/ })).toBeVisible();
+    await expect(main.getByRole("button", { name: /^(Approve|Reject|Request changes)$/ })).toHaveCount(0);
+  });
+
+  test("supplier selection is review-only", async ({ page }) => {
+    await page.goto("/procurement/comparisons/CMP-2026-0061?select=1");
+    await expect(page.getByText("Selecting a supplier needs the procurement.select permission")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("customer follow-ups cannot be drafted or sent for approval", async ({ page }) => {
+    await page.goto("/sales/quotations/QUO-2026-0131?tab=followups");
+    const panel = page.getByRole("tabpanel");
+    await expect(panel.getByText(/AP-FUP-SEND/)).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: /Save as new version|Request approval|Send/ })).toHaveCount(0);
+  });
+
+  test("Operations & cost and Mailboxes open from the sidebar", async ({ page }) => {
+    const nav = page.locator('[aria-label="Primary"]');
+    await nav.getByRole("link", { name: "Operations & cost" }).click();
+    await expect(page).toHaveURL(/\/platform\/operations$/);
+    await expect(page.getByRole("region", { name: "Operations overview" })).toBeVisible();
+    await nav.getByRole("link", { name: "Mailboxes" }).click();
+    await expect(page).toHaveURL(/\/platform\/mail$/);
+    await expect(page.getByRole("main")).not.toContainText("You do not have access");
+  });
+});
+
+test.describe("Operations & cost", () => {
+  test("is closed to roles without agents.read", async ({ page }) => {
+    await login(page, USERS.salesExec);
+    await page.goto("/platform/operations?tab=cost");
+    await expect(page.getByText("You do not have access to this screen")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Totals" })).toHaveCount(0);
+  });
+
+  test("usage history filters are server-side and kept in the URL", async ({ page }) => {
+    await login(page, USERS.operator);
+    await page.goto("/platform/operations?tab=history");
+    const table = page.getByRole("table", { name: "Usage history" });
+    await expect(table.getByRole("row").nth(1)).toBeVisible();
+    await page.getByRole("combobox", { name: "Agent" }).click();
+    await page.getByRole("option", { name: "Procurement & Supplier" }).click();
+    await expect(page).toHaveURL(/agent=AG-04/);
+    await expect(table.getByRole("row").nth(1)).toContainText("Procurement & Supplier");
+    await expect(table.getByText("Sales & CRM")).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Status" }).click();
+    await page.getByRole("option", { name: "With failures" }).click();
+    await expect(page).toHaveURL(/status=failed/);
+    await page.reload();
+    await expect(page.getByRole("combobox", { name: "Agent" })).toContainText("Procurement & Supplier");
+  });
+
+  test("the Agent monitor's model-call card links to the aggregate view", async ({ page }) => {
+    await login(page, USERS.operator);
+    await page.goto("/platform/agents");
+    await page.getByRole("link", { name: /LLM calls/ }).click();
+    await expect(page).toHaveURL(/\/platform\/operations\?tab=cost$/);
+    await expect(page.getByRole("region", { name: "Totals" })).toBeVisible();
   });
 });
