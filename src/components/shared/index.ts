@@ -16,3 +16,4 @@ export * from "./simple-table";
 export * from "./toggle-group-lite";
 export * from "./value-view";
 export * from "./pdf-preview";
+export * from "./sla-badge";

@@ -21,6 +21,7 @@ export function ConfirmDialog({
   pending,
   onConfirm,
   children,
+  confirmDisabled,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -31,6 +32,8 @@ export function ConfirmDialog({
   pending?: boolean;
   onConfirm: () => Promise<unknown> | void;
   children?: ReactNode;
+  /** Keeps the confirm button disabled (e.g. until required inputs inside the dialog are filled). */
+  confirmDisabled?: boolean;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
@@ -49,6 +52,7 @@ export function ConfirmDialog({
           <SubmitButton
             variant={destructive ? "destructive" : "default"}
             pending={pending}
+            disabled={confirmDisabled}
             onClick={async () => {
               try {
                 await onConfirm();

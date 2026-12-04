@@ -6,6 +6,7 @@ import type { Enquiry } from "@/api/types";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge, humanize } from "@/components/shared/status-badge";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { ConfidenceIndicator, LOW_CONFIDENCE } from "@/components/shared/confidence-indicator";
 import { DataTable, SortableHeader } from "@/components/data-table";
 import { RowActions } from "@/components/data-table/row-actions";
@@ -82,6 +83,7 @@ export function EnquiryInboxPage() {
         meta: { label: "Quote by" },
       },
       { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge status={getValue() as string} />, filterFn: "equalsString", meta: { label: "Status" } },
+      { id: "sla", accessorFn: (r) => r.sla?.state ?? "", header: "SLA", cell: ({ row }) => <SlaBadge sla={row.original.sla} showSegment={row.original.sla?.segment !== "quote_pack"} />, enableSorting: false, meta: { label: "SLA" } },
       {
         accessorKey: "gaps",
         header: ({ column }) => <SortableHeader column={column} title="Gaps" align="right" />,

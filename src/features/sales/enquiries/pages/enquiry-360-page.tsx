@@ -6,6 +6,7 @@ import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/shared/page-header";
 import { Panel, KeyValueList } from "@/components/shared/section";
 import { StatusBadge, Pill } from "@/components/shared/status-badge";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { ConfidenceIndicator, LOW_CONFIDENCE } from "@/components/shared/confidence-indicator";
 import { DataGaps, InlineWarning } from "@/components/shared/data-gaps";
 import { EvidencePanel } from "@/components/shared/evidence-panel";
@@ -71,6 +72,7 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
             <ConfidenceIndicator value={e.confidence} />
             {e.repeat_flag && <Pill tone="brand">Repeat enquiry</Pill>}
             <span>Received {formatDateTime(e.created_at)}</span>
+            {e.sla && <SlaBadge sla={e.sla} showSegment />}
             {e.quotation && (
               <span>
                 Quotation <RecordLink id={e.quotation.id} /> v{e.quotation.version} · <StatusBadge status={e.quotation.status} />

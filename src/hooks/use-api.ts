@@ -27,6 +27,8 @@ export interface ApiMutationOptions<TVars, TResult> {
   mutationFn: (vars: TVars) => Promise<TResult>;
   /** Query-key prefixes to invalidate after the server confirms. */
   invalidate?: QueryKey[];
+  /** Also invalidate after an error: for actions whose failure the server records (e.g. a failed send). */
+  invalidateOnError?: boolean;
   success?: string | ((r: TResult, v: TVars) => string | null) | null;
   /** When false the caller shows the error inline instead of a toast. */
   toastError?: boolean;
@@ -45,6 +47,7 @@ export function useApiMutation<TVars = void, TResult = unknown>(o: ApiMutationOp
       o.onSuccess?.(r, v);
     },
     onError: (e, v) => {
+      if (o.invalidateOnError) for (const k of o.invalidate || []) void qc.invalidateQueries({ queryKey: k });
       if (o.toastError !== false) {
         const d = describeError(e);
         toast.error(d.title, { description: `${d.message}${d.code && d.code !== "ERROR" ? ` · ${d.code}` : ""}` });

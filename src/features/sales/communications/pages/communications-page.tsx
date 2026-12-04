@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Send } from "lucide-react";
+import { FileCheck2, Save, Send } from "lucide-react";
 import type { Followup } from "@/api/types";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/shared/page-header";
@@ -21,9 +21,14 @@ import { useAuth } from "@/features/auth";
 import { useThread } from "@/features/platform/mail/api/mail-queries";
 import { formatDate, formatDateTimeShort, isPastDate, todayIst } from "@/utils/date";
 import { cn } from "@/lib/utils";
-import { useEnquiry, useFollowups, useQuotation, useQuotations, useSendFollowup } from "../../api/sales-queries";
+import { AuthorisationRecordPanel } from "@/features/platform/approvals/components/authorisation-record";
+import { useEnquiry, useFollowup, useFollowupAuthorisation, useFollowups, useQuotation, useQuotations, useRequestFollowupApproval, useSaveFollowupDraft, useSendFollowup } from "../../api/sales-queries";
 
 type Tab = "open" | "quotes" | "done";
+
+/** Follow-ups not yet sent or closed (S-2: drafted -> pending_approval -> approved -> sent; failed can be retried). */
+const OPEN = ["scheduled", "drafted", "pending_approval", "approved", "changes_requested", "rejected", "failed"];
+const EDITABLE = ["drafted", "pending_approval", "approved", "changes_requested", "rejected", "failed"];
 
 /**
  * UI-SA-08 Customer communication drafts. Follow-ups (T+3/T+7) are drafted by the sales assistant; quotation cover emails go
@@ -37,7 +42,7 @@ export function SalesCommunicationsPage() {
   const selectedId = sp.get("id");
   const items = useMemo(() => {
     const all = fups.data?.items ?? [];
-    return tab === "done" ? all.filter((f) => !["drafted", "scheduled"].includes(f.status)) : all.filter((f) => ["drafted", "scheduled"].includes(f.status));
+    return tab === "done" ? all.filter((f) => !OPEN.includes(f.status)) : all.filter((f) => OPEN.includes(f.status));
   }, [fups.data, tab]);
   const coverDrafts = (quotes.data?.items ?? []).filter((q) => ["draft", "pending_approval", "changes_requested", "approved", "blocked"].includes(q.status));
   const selected = items.find((f) => f.id === selectedId) ?? (tab !== "quotes" ? items[0] : undefined);
@@ -48,7 +53,7 @@ export function SalesCommunicationsPage() {
       <PageHeader title="Communications" screenId="UI-SA-08" description="Outbound customer drafts waiting for review. Every send goes through the backend execution service; nothing is sent from the browser." />
       <Tabs value={tab} onValueChange={(v) => setSp(new URLSearchParams({ tab: v }), { replace: true })} className="mb-4">
         <TabsList>
-          <TabsTrigger value="open">Follow-up drafts ({(fups.data?.items ?? []).filter((f) => ["drafted", "scheduled"].includes(f.status)).length})</TabsTrigger>
+          <TabsTrigger value="open">Follow-up drafts ({(fups.data?.items ?? []).filter((f) => OPEN.includes(f.status)).length})</TabsTrigger>
           <TabsTrigger value="quotes">Quotation covers ({coverDrafts.length})</TabsTrigger>
           <TabsTrigger value="done">Sent / closed</TabsTrigger>
         </TabsList>
@@ -75,7 +80,7 @@ export function SalesCommunicationsPage() {
             {fups.isLoading ? <div className="p-4"><FeedSkeleton /></div> : fups.error ? <div className="p-4"><ErrorState error={fups.error} onRetry={() => void fups.refetch()} compact /></div> : items.length ? (
               <ul className="scrollbar-thin max-h-[70vh] divide-y overflow-y-auto" role="listbox" aria-label="Follow-up drafts">
                 {items.map((f) => (
-                  <li key={f.id}>
+                  <li key={f.id} role="none">
                     <button
                       type="button"
                       role="option"
@@ -106,12 +111,21 @@ function FollowupEditor({ f, readOnly }: { f: Followup; readOnly: boolean }) {
   const quotation = useQuotation(f.quotation_id);
   const enquiry = useEnquiry(quotation.data?.enquiry_id);
   const thread = useThread(enquiry.data?.thread_id);
+  const detail = useFollowup(f.id);
+  const auth = useFollowupAuthorisation(f.id);
+  const save = useSaveFollowupDraft();
+  const requestApproval = useRequestFollowupApproval();
   const send = useSendFollowup();
   const [subject, setSubject] = useState(f.draft_subject ?? "");
   const [body, setBody] = useState(f.draft_body ?? "");
   const [confirm, setConfirm] = useState(false);
-  const canSend = can("sales.write") && !readOnly && subject.trim().length > 0 && body.trim().length > 0;
-  const recipient = quotation.data?.contact_email;
+  const writer = can("sales.write") && !readOnly;
+  const editable = writer && EDITABLE.includes(f.status);
+  const dirty = subject !== (f.draft_subject ?? "") || body !== (f.draft_body ?? "");
+  const filled = subject.trim().length > 0 && body.trim().length > 0;
+  const recipient = detail.data?.to ?? quotation.data?.contact_email;
+  const canRequest = writer && !dirty && filled && ["drafted", "changes_requested", "rejected"].includes(f.status);
+  const canSend = writer && !dirty && ["approved", "failed"].includes(f.status) && !!detail.data?.content_hash;
   return (
     <div className="grid min-w-0 grid-cols-1 content-start gap-4">
       <Panel title="Thread context" description="Earlier messages in this customer thread (untrusted content, shown as text)">
@@ -131,21 +145,48 @@ function FollowupEditor({ f, readOnly }: { f: Followup; readOnly: boolean }) {
         actions={<StatusBadge status={f.status} />}
       >
         <div className="grid gap-4">
-          <KeyValueList columns={3} items={[["To", recipient ?? "—"], ["Due", formatDate(f.due_date)], ["Quotation", <RecordLink key="q" id={f.quotation_id} />]]} />
+          <KeyValueList columns={3} items={[
+            ["To", recipient ?? "—"],
+            ["Due", formatDate(f.due_date)],
+            ["Quotation", <RecordLink key="q" id={f.quotation_id} />],
+            ["Message version", <span key="v" className="tabular">{f.content_version}</span>],
+            ["Approval", f.approval_id ? <Link key="a" to={`/platform/approvals/${f.approval_id}`} className="text-primary hover:underline tabular">{f.approval_id}</Link> : "—"],
+          ]} />
           <Field label="Subject" htmlFor="fup-subject">
-            <Input id="fup-subject" value={subject} onChange={(e) => setSubject(e.target.value)} disabled={readOnly || !can("sales.write")} />
+            <Input id="fup-subject" value={subject} onChange={(e) => setSubject(e.target.value)} disabled={!editable} />
           </Field>
           <Field label="Message" htmlFor="fup-body" hint="Keep figures as drafted; the backend re-checks numbers against the sent quotation.">
-            <Textarea id="fup-body" rows={10} value={body} onChange={(e) => setBody(e.target.value)} disabled={readOnly || !can("sales.write")} />
+            <Textarea id="fup-body" rows={10} value={body} onChange={(e) => setBody(e.target.value)} disabled={!editable} />
           </Field>
           {!readOnly && (
             <InlineWarning tone="info">
-              Per OQ-16, your explicit send is the human approval for a follow-up. The backend sends it in the existing thread through the execution service (simulated mailbox in this environment).
+              Every customer follow-up needs an approval of the exact message (AP-FUP-SEND) before it can be sent. You may approve your
+              own follow-up on the approval screen; the Sales Head can too. Saving a change after approval needs a new approval.
             </InlineWarning>
           )}
-          {!readOnly && can("sales.write") && (
-            <div className="flex justify-end">
-              <Button onClick={() => setConfirm(true)} disabled={!canSend || !recipient}><Send aria-hidden /> Send follow-up</Button>
+          {f.status === "pending_approval" && !dirty && (
+            <InlineWarning tone="info">Waiting for approval. Open the approval to review the exact message and decide.</InlineWarning>
+          )}
+          {f.status === "failed" && <InlineWarning tone="warning">The last send attempt failed. Sending again uses the same approval and never sends twice.</InlineWarning>}
+          {writer && (
+            <div className="flex flex-wrap justify-end gap-2">
+              {editable && dirty && (
+                <Button variant="outline" disabled={!filled || save.isPending}
+                  onClick={() => void save.mutateAsync({ id: f.id, rowVersion: f.row_version, subject: subject.trim(), body })}>
+                  <Save aria-hidden /> Save draft
+                </Button>
+              )}
+              {f.status === "pending_approval" && f.approval_id && !dirty && (
+                <Button variant="outline" asChild><Link to={`/platform/approvals/${f.approval_id}`}><FileCheck2 aria-hidden /> Open approval</Link></Button>
+              )}
+              {canRequest && (
+                <Button disabled={requestApproval.isPending} onClick={() => void requestApproval.mutateAsync({ id: f.id })}>
+                  <FileCheck2 aria-hidden /> Request approval
+                </Button>
+              )}
+              {["approved", "failed"].includes(f.status) && (
+                <Button onClick={() => setConfirm(true)} disabled={!canSend || !recipient}><Send aria-hidden /> Send approved follow-up</Button>
+              )}
             </div>
           )}
         </div>
@@ -153,12 +194,13 @@ function FollowupEditor({ f, readOnly }: { f: Followup; readOnly: boolean }) {
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title="Send this follow-up?"
-        description={<>It will be sent to <strong>{recipient}</strong> in the quotation thread. This cannot be undone.</>}
+        title="Send this approved follow-up?"
+        description={<>The approved message (version {f.content_version}) will be sent to <strong>{recipient}</strong> in the quotation thread. This cannot be undone.</>}
         confirmLabel="Send follow-up"
         pending={send.isPending}
-        onConfirm={() => send.mutateAsync({ id: f.id, subject: subject.trim(), body })}
+        onConfirm={() => send.mutateAsync({ id: f.id, artifactHash: detail.data?.content_hash ?? "" })}
       />
+      <AuthorisationRecordPanel data={auth.data} isLoading={auth.isLoading} error={auth.error} />
     </div>
   );
 }

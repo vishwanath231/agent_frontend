@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Panel } from "@/components/shared/section";
 import { MetricCard } from "@/components/shared/metric-card";
 import { StatusBadge, Pill, humanize } from "@/components/shared/status-badge";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { RecordLink } from "@/components/shared/record-link";
 import { JsonView } from "@/components/shared/json-view";
 import { SimpleTable } from "@/components/shared/simple-table";
@@ -25,9 +26,10 @@ import { formatInr } from "@/utils/currency";
 import { formatAge, formatDateTimeShort, formatDuration } from "@/utils/date";
 import { useAgents, useEvents, useMetrics, useRunJob, useTasks, useWorkflows } from "../api/agent-queries";
 import { AgentCard } from "../components/agent-card";
+import { DailySummaries } from "../components/daily-summaries";
 import { agentName } from "@/lib/agents";
 
-const KEYS = ["tab", "event"] as const;
+const KEYS = ["tab", "event", "summary"] as const;
 const TASK_STATUSES = ["created", "assigned", "in_progress", "waiting_peer", "retry_wait", "completed", "completed_with_gaps", "failed", "cancelled", "dead_letter"];
 const dur = (t: Task) => (t.started_at && t.finished_at ? new Date(t.finished_at).getTime() - new Date(t.started_at).getTime() : null);
 
@@ -61,12 +63,14 @@ export function AgentMonitorPage() {
     { accessorKey: "workflow_id", header: "Workflow", cell: ({ getValue }) => <RecordLink id={getValue() as string | null} />, meta: { label: "Workflow" } },
     { accessorKey: "created_at", header: ({ column }) => <SortableHeader column={column} title="Created" />, cell: ({ getValue }) => <span className="tabular text-muted-foreground">{formatDateTimeShort(getValue() as string)}</span>, meta: { label: "Created" } },
     { id: "duration", accessorFn: (t) => dur(t) ?? -1, header: "Duration", cell: ({ row }) => <span className="tabular">{formatDuration(dur(row.original))}</span>, meta: { align: "right", label: "Duration" } },
+    { id: "sla", accessorFn: (t) => t.sla?.state ?? "", header: "SLA", cell: ({ row }) => <SlaBadge sla={row.original.sla} />, filterFn: "equalsString", meta: { label: "SLA" } },
   ], []);
   const wfCols = useMemo<ColumnDef<Workflow, unknown>[]>(() => [
     { accessorKey: "id", header: "Workflow", cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span>, meta: { label: "Workflow" } },
     { accessorKey: "definition", header: "Definition", filterFn: "equalsString", meta: { label: "Definition" } },
     { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge status={getValue() as string} />, filterFn: "equalsString", meta: { label: "Status" } },
     { accessorKey: "current_step", header: "Step", cell: ({ getValue }) => (getValue() ? humanize(getValue() as string) : "—"), meta: { label: "Step" } },
+    { id: "sla", accessorFn: (w) => w.sla?.state ?? "", header: "SLA", cell: ({ row }) => <SlaBadge sla={row.original.sla} showSegment />, enableSorting: false, meta: { label: "SLA" } },
     { accessorKey: "wait_kind", header: "Waiting on", cell: ({ getValue }) => (getValue() ? humanize(getValue() as string) : "—"), meta: { label: "Waiting on" } },
     { accessorKey: "entity_id", header: "Record", cell: ({ getValue }) => <RecordLink id={getValue() as string | null} />, meta: { label: "Record" } },
     { accessorKey: "updated_at", header: ({ column }) => <SortableHeader column={column} title="Updated" />, cell: ({ getValue }) => <span className="tabular text-muted-foreground">{formatAge(getValue() as string)}</span>, meta: { label: "Updated" } },
@@ -102,7 +106,7 @@ export function AgentMonitorPage() {
       )}
 
       <Tabs className="mt-6" value={tab} onValueChange={(v) => setU({ tab: v === "tasks" ? null : v })}>
-        <TabsList><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="workflows">Workflows</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="jobs">Scheduled jobs</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="workflows">Workflows</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="jobs">Scheduled jobs</TabsTrigger><TabsTrigger value="summaries">Daily summaries</TabsTrigger></TabsList>
         <TabsContent value="tasks">
           <DataTable columns={taskCols} data={tasks.data?.items} isLoading={tasks.isLoading} error={tasks.error} onRetry={() => void tasks.refetch()} onRowClick={(t) => nav(`/platform/agents/tasks/${t.id}`)}
             urlKey="tk" searchPlaceholder="Search task, capability or workflow…" initialSorting={[{ id: "created_at", desc: true }]}
@@ -139,6 +143,9 @@ export function AgentMonitorPage() {
               ])}
               empty="No scheduled jobs reported." />
           </Panel>
+        </TabsContent>
+        <TabsContent value="summaries">
+          <DailySummaries enabled={tab === "summaries"} selected={u.summary || null} onSelect={(id) => setU({ summary: id })} />
         </TabsContent>
       </Tabs>
 

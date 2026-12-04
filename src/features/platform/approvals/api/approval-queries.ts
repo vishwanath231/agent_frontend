@@ -45,3 +45,11 @@ export const useDelegate = () =>
     invalidate: [queryKeys.session],
     success: "Delegation updated",
   });
+
+/** P-01 §11 "unless approver overrides": an approver releases a send the window deferred (reason required, audited). */
+export const useSendWindowOverride = (id: string) =>
+  useApiMutation<{ reason: string }, ApprovalDetail & { released_tasks: string[] }>({
+    mutationFn: (body) => api.post(`/api/v1/approvals/${id}/send-window-override`, body),
+    invalidate: [queryKeys.approvals.all, ["sales"], ["procurement"], queryKeys.platform.all],
+    success: "Send released: it goes out through the execution service now",
+  });

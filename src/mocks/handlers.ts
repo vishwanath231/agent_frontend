@@ -8,6 +8,9 @@ import { http, HttpResponse, delay, type HttpResponseResolver } from "msw";
 import type { ApprovalDetail, MailMessage, SessionUser } from "@/api/types";
 import * as db from "./data";
 import { usageRuns, usageSummary } from "./usage";
+import { dailySummaries } from "./daily-summaries";
+import { policyHandlers } from "./policies";
+import { commActionable, commDecided, commHandlers, commOnInbound, commView } from "./communications";
 
 const API = "/api/v1";
 // The mock session survives page reloads within the tab (sessionStorage); data changes do not (in-memory).
@@ -42,8 +45,9 @@ const find = <T extends { id: string | number }>(xs: T[], id: string) => xs.find
 
 function approvalView(x: ApprovalDetail): ApprovalDetail {
   const roles = x.current_stage_roles;
-  const actionable = x.status === "pending" && !!session && can("approvals.decide") && session.roles.some((r) => roles.includes(r)) && x.requested_for_user !== session.id;
-  const out = { ...x, actionable };
+  const comm = commActionable(x, session);
+  const actionable = comm ?? (x.status === "pending" && !!session && can("approvals.decide") && session.roles.some((r) => roles.includes(r)) && x.requested_for_user !== session.id);
+  const out = { ...x, ...commView(x), actionable, sla: db.slaFor(x) };
   if (x.action === "AP-QUO-SEND" && !can("sales.cost_view")) {
     const amounts = { ...(x.package["3_amounts"] as Record<string, unknown>) };
     delete amounts.cost_total;
@@ -113,7 +117,52 @@ export const handlers = [
     return HttpResponse.json({ ...c, contacts: [], quotations: db.quotations.filter((q) => q.customer_id === c.id).map((q) => ({ id: q.id, version: q.version, status: q.status, grand_total: q.grand_total, created_at: q.created_at })), enquiries: db.enquiries.filter((e) => e.customer_id === c.id).map((e) => ({ id: e.id, status: e.status, created_at: e.created_at })), orders: db.opportunities.filter((o) => o.customer_id === c.id) });
   })),
   http.get(`${API}/sales/opportunities`, guard("sales.read", () => list(db.opportunities))),
-  http.get(`${API}/sales/followups`, guard("sales.read", () => list(db.followups))),
+  // S-2 / S-3 approval-gated follow-ups (customer and supplier): see ./communications.ts
+  ...commHandlers({ API, guard, problem, session: () => session, now }),
+  // Stage 2 dashboard aggregates (mirror of agent-backend reports.summary; the server counts in SQL).
+  http.get(`${API}/sales/summary`, guard("sales.read", () => {
+    const today = now().slice(0, 10);
+    const open = db.opportunities.filter((o) => !["won", "lost"].includes(o.stage));
+    const approvalsOverdue = db.approvals.map(approvalView).filter((a) => a.status === "pending" && a.sla?.state === "overdue" && ["AP-QUO-SEND", "AP-DISC", "AP-DEL-COMMIT", "AP-FUP-SEND"].includes(a.action)).length;
+    return HttpResponse.json({
+      metrics: {
+        enquiries_today: db.enquiries.filter((e) => e.created_at.slice(0, 10) === today).length,
+        quotations_sent_today: db.quotations.filter((q) => (q.sent_at ?? "").slice(0, 10) === today).length,
+        needs_info: db.enquiries.filter((e) => e.status === "needs_info").length,
+        awaiting_approval: db.quotations.filter((q) => q.status === "pending_approval").length,
+        awaiting_customer: db.quotations.filter((q) => q.status === "sent").length,
+        followups_due: db.followups.filter((f) => ["drafted", "scheduled"].includes(f.status) && f.due_date <= today).length,
+        open_opportunities: open.length,
+        pipeline_value_open: open.reduce((t, o) => t + Number(o.value ?? 0), 0).toFixed(2),
+        enquiries_sla_overdue: db.enquiries.filter((e) => e.sla?.state === "overdue").length,
+        approvals_sla_overdue: approvalsOverdue,
+      },
+      unavailable: {}, scope: can("sales.all_rows") ? "all" : "own", as_of: now(),
+    });
+  })),
+  http.get(`${API}/procurement/summary`, guard("procurement.read", () => {
+    const seesApprovals = can("approvals.read");
+    const open = db.shortages.filter((x) => x.status === "open");
+    const sent = db.rfqs.flatMap((r) => (r.suppliers ?? []).filter((x) => x.status === "sent").map((x) => ({ x, r })));
+    return HttpResponse.json({
+      metrics: {
+        open_shortages: open.length,
+        shortages_without_pr: open.filter((x) => !x.pr_id).length,
+        open_prs: db.requisitions.filter((p) => !["closed", "cancelled", "ordered"].includes(p.status)).length,
+        rfq_replies_outstanding: sent.length,
+        rfq_replies_overdue: sent.filter(({ r }) => r.due_date && r.due_date < now().slice(0, 10)).length,
+        quotes_to_review: db.supplierQuotes.filter((q) => ["needs_info", "conflict", "parse_failed", "received"].includes(q.status)).length,
+        pos_unconfirmed: db.purchaseOrders.filter((p) => ["sent", "unconfirmed"].includes(p.status)).length,
+        open_delays: 0, // the mock serves no delay records (GET /procurement/delays is empty)
+        open_po_value: db.purchaseOrders.filter((p) => ["pending_approval", "approved", "sent", "confirmed", "unconfirmed", "delayed"].includes(p.status)).reduce((t, p) => t + Number(p.grand_total), 0).toFixed(2),
+        approvals_pending: seesApprovals ? db.approvals.filter((a) => a.status === "pending" && ["AP-RFQ-SEND", "AP-SUP-SELECT", "AP-PO-ISSUE", "AP-SUP-FUP-SEND"].includes(a.action)).length : null,
+        approvals_sla_overdue: null,
+      },
+      unavailable: seesApprovals ? { approvals_sla_overdue: "no approval SLA is configured for procurement actions (A-S2-SLA-2)" }
+        : { approvals_pending: "requires approvals.read", approvals_sla_overdue: "requires approvals.read" },
+      scope: "all", as_of: now(),
+    });
+  })),
   http.get(`${API}/sales/reports/:kind`, guard("sales.read", ({ params }) => {
     const as_of = now();
     switch (params.kind) {
@@ -210,9 +259,13 @@ export const handlers = [
     if (!x) return problem(404, "approval not found", "NOT_FOUND");
     const b = (await request.json()) as { decision: string; reason?: string | null; artifact_hash: string };
     if (x.status !== "pending") return problem(409, "approval is no longer pending", "APPROVAL_NOT_PENDING");
-    if (x.requested_for_user === session!.id) return problem(403, "you cannot approve your own request", "SELF_APPROVAL");
-    if (!session!.roles.some((r) => x.current_stage_roles.includes(r))) return problem(403, "you are not an approver for this stage", "NOT_APPROVER");
-    if (b.artifact_hash !== x.artifact_hash) return problem(409, "the artifact changed after the request", "ARTIFACT_CHANGED");
+    const comm = commActionable(x, session);
+    const requester = x.requested_for_user === session!.id || x.requested_by === session!.id;
+    if (comm === false || (comm === null && x.requested_for_user === session!.id)) {
+      return requester ? problem(403, "you cannot approve your own request", "SELF_APPROVAL") : problem(403, "you are not an approver for this stage", "NOT_APPROVER");
+    }
+    if (comm === null && !session!.roles.some((r) => x.current_stage_roles.includes(r))) return problem(403, "you are not an approver for this stage", "NOT_APPROVER");
+    if (b.artifact_hash !== x.artifact_hash || commView(x).artifact_changed) return problem(409, "the artifact changed after the request", "ARTIFACT_CHANGED");
     if (b.decision !== "approve" && !b.reason?.trim()) return problem(422, "a reason is required", "REASON_REQUIRED");
     x.status = b.decision === "approve" ? "approved" : b.decision === "reject" ? "rejected" : "changes_requested";
     x.decided_at = now();
@@ -223,6 +276,7 @@ export const handlers = [
       if (q && x.status === "approved") q.sent_at = now();
       x.execution_status = x.status === "approved" ? "completed (simulated send)" : null;
     }
+    if (comm !== null) commDecided(x, session!);
     db.audit.unshift({ id: db.audit.length + 1, ts: now(), actor: session!.id, actor_type: "user", action: "approval.decided", entity_type: "approval", entity_id: x.id, details: { decision: b.decision }, trace_id: x.trace_id, ip: null, prev_hash: "mock", hash: "mock" });
     return HttpResponse.json(approvalView(x));
   })),
@@ -246,6 +300,7 @@ export const handlers = [
     const threadId = thread?.id ?? nextId("THR");
     const m: MailMessage = { id, provider_message_id: `<${id}@mock>`, mailbox: b.mailbox, direction: "in", thread_id: threadId, in_reply_to: b.in_reply_to, from_addr: b.from_addr, to_addrs: [`${b.mailbox}@company.example`], cc_addrs: [], subject: b.subject, body_text: b.body, snippet: b.body.slice(0, 160), attachment_ids: [], received_at: now(), classification: null, classification_confidence: null, party_type: null, party_id: null, linked_entity_type: null, linked_entity_id: null, source: "simulator", processed: false, created_at: now(), created_by: session!.id, updated_at: now(), updated_by: null, row_version: 1 };
     db.messages.unshift(m);
+    commOnInbound(b.mailbox, b.from_addr.trim().toLowerCase(), session!.id, now());
     if (!thread) db.threads.push({ id: threadId, mailbox: b.mailbox, subject: b.subject, party_type: null, party_id: null, entity_type: null, entity_id: null, messages: [], created_at: now(), created_by: null, updated_at: now(), updated_by: null, row_version: 1 });
     return HttpResponse.json({ message_id: id, thread_id: threadId, duplicate: false }, { status: 201 });
   })),
@@ -281,8 +336,16 @@ export const handlers = [
   http.get(`${API}/workflows/:id`, guard("agents.read", ({ params }) => { const w = find(db.workflows, String(params.id)); return w ? HttpResponse.json(w) : problem(404, "workflow not found", "NOT_FOUND"); })),
   http.get(`${API}/traces/:id`, guard("agents.read", ({ params }) => HttpResponse.json({ trace_id: params.id, workflows: db.workflows, tasks: db.tasks, events: db.events, approvals: db.approvals.map(db.listApproval), audit: db.audit }))),
   http.get(`${API}/events`, guard("agents.read", () => list(db.events))),
+  http.get(`${API}/daily-summaries`, guard("agents.read", ({ request }) => {
+    const agent = new URL(request.url).searchParams.get("agent_id");
+    return list(dailySummaries.filter((x) => !agent || x.agent_id === agent).map((x) => ({ id: x.id, agent_id: x.agent_id, date: x.date, created_at: x.as_of })));
+  })),
+  http.get(`${API}/daily-summaries/:id`, guard("agents.read", ({ params }) => {
+    const x = find(dailySummaries, String(params.id));
+    return x ? HttpResponse.json(x) : problem(404, "daily summary not found", "NOT_FOUND");
+  })),
   http.post(`${API}/dev/run-job/:id`, guard("agents.control", ({ params }) => HttpResponse.json({ job_id: params.id, detail: "ran in mock mode (no effect)" }))),
-  http.get(`${API}/policies`, guard("policies.read", () => HttpResponse.json(db.policies))),
+  ...policyHandlers({ API, guard, problem, session: () => session, now }),
   // PROPOSED Outlook mailbox (agent-backend B-04). Mock "connect" returns a same-site URL instead of Microsoft sign-in.
   http.get(`${API}/mail/connections/outlook`, guard("policies.read", () => HttpResponse.json(outlook))),
   http.post(`${API}/mail/connections/outlook/connect`, guard("policies.write", () => {
@@ -300,13 +363,6 @@ export const handlers = [
     Object.assign(outlook, { status: "disconnected", account_email: null, connected_at: null, last_sync_at: null, last_error: null });
     saveOutlook();
     return HttpResponse.json(outlook);
-  })),
-  http.put(`${API}/policies/:key`, guard("policies.write", async ({ params, request }) => {
-    const key = String(params.key);
-    if (!db.policies[key]) return problem(404, "unknown policy", "NOT_FOUND");
-    const b = (await request.json()) as { value: Record<string, unknown> };
-    db.policies[key] = { ...db.policies[key], value: b.value };
-    return HttpResponse.json({ key, value: b.value });
   })),
   http.get(`${API}/audit`, guard("audit.read", ({ request }) => {
     const sp = new URL(request.url).searchParams;

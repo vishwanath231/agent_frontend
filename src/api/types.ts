@@ -186,6 +186,21 @@ export interface Thread extends Audited {
   entity_id: string | null;
   messages: MailMessage[];
 }
+/**
+ * Server-computed SLA clock (agent-backend app/platform/sla.py; WF-01 §2.4 segments, P-05 §6 SLA clock). The UI only
+ * displays it: state, deadline and ageing come from the API. basis "elapsed" = no working-hours calendar is configured.
+ */
+export interface SlaClock {
+  segment: "enquiry_structured" | "quote_pack" | "approval" | "send_after_approval" | string;
+  state: "open" | "overdue" | "paused" | "met" | "missed" | "stopped";
+  due_at: IsoDateTime | null;
+  breached_at: IsoDateTime | null;
+  basis: "elapsed" | "business";
+  age_s: number | null;
+  overdue_s: number;
+  remaining_s?: number;
+  pause_reason?: string | null;
+}
 export interface Workflow extends Audited {
   id: string;
   definition: string;
@@ -200,6 +215,9 @@ export interface Workflow extends Audited {
   wait_kind: string | null;
   wait_key: string | null;
   wake_at: IsoDateTime | null;
+  sla_due_at?: IsoDateTime | null;
+  sla_breached_at?: IsoDateTime | null;
+  sla?: SlaClock | null;
   tasks?: Task[];
 }
 export interface Customer extends Audited, Projection {
@@ -273,6 +291,8 @@ export interface Enquiry extends Audited {
   /** list view only */
   customer_name?: string | null;
   products?: string;
+  /** current SLA clock: quote pack once structured, else the extraction deadline */
+  sla?: SlaClock | null;
 }
 export interface EnquiryDetail extends Enquiry {
   extraction: {
@@ -365,8 +385,63 @@ export interface Followup extends Audited {
   status: string;
   draft_subject: string | null;
   draft_body: string | null;
+  /** S-2: every edit of subject/body is a new content version; an approval binds one version + its hash. */
+  content_version: number;
   owner_user_id: string | null;
   approval_id: string | null;
+}
+/** GET /sales/followups/{id}: the follow-up plus the fixed recipient and the SHA-256 of the exact message. */
+export interface FollowupDetail extends Followup {
+  to: string | null;
+  content_hash: string;
+}
+/** P-04 §8 read-only authorisation record of an approval-gated outbound message (S-2 / S-3). */
+export interface SendAuthorisationRecord {
+  status: string;
+  content_version: number;
+  current_hash: string;
+  approval_id: string | null;
+  approvals: {
+    approval_id: string;
+    action: string;
+    status: string;
+    content_version: number;
+    content_hash: string;
+    requested_by: string;
+    created_at: IsoDateTime;
+    expires_at: IsoDateTime | null;
+    decisions: { decision: string; by: string; at: IsoDateTime; roles?: string[] | null; basis?: string | null; reason?: string | null }[];
+    execution_status: string | null;
+    message: Record<string, unknown> | null;
+    snapshot_id: number | null;
+  }[];
+  executions: { execution_id: string; status: string; attempts: number; approval_id: string | null; artifact_version: number | null; recipient: string | null; mode: string | null; provider_message_id: string | null; error: string | null; trace_id: string | null; created_at: IsoDateTime }[];
+  history: { at: IsoDateTime; actor: string; action: string; entity: string; details: Record<string, unknown>; trace_id: string | null }[];
+}
+/** S-3: supplier RFQ reminder (PR-BR-07) or WF-04 delay follow-up, sent only after AP-SUP-FUP-SEND of the exact message. */
+export interface SupplierFollowup extends Audited {
+  id: string;
+  kind: "rfq_reminder" | "delay_followup";
+  supplier_id: string;
+  rfq_id: string | null;
+  po_id: string | null;
+  delay_id: string | null;
+  sequence: number;
+  subject: string;
+  body: string;
+  attachments: { filename: string; artifact_id: string }[];
+  thread_id: string | null;
+  in_reply_to: string | null;
+  content_version: number;
+  status: string;
+  approval_id: string | null;
+  execution_id: string | null;
+  sent_at: IsoDateTime | null;
+  trace_id: string | null;
+  /** Fixed by the backend from the supplier master; never typed by the user. */
+  to: string | null;
+  content_hash: string;
+  link: string;
 }
 export interface PipelineReport {
   by_stage: Record<string, { count: number; value: Decimal }>;
@@ -783,6 +858,11 @@ export interface Approval extends Audited {
   snapshot_id: number | null;
   actionable: boolean;
   current_stage_roles: string[];
+  sla_due_at?: IsoDateTime | null;
+  sla_breached_at?: IsoDateTime | null;
+  sla?: SlaClock | null;
+  /** set while execution_status is "deferred" (send window, P-01 §11) */
+  send_deferred_until?: IsoDateTime | null;
 }
 export interface ApprovalDetail extends Approval {
   package: Record<string, unknown>;
@@ -846,6 +926,9 @@ export interface Task extends Audited {
   trace_id: string | null;
   started_at: IsoDateTime | null;
   finished_at: IsoDateTime | null;
+  sla_due_at?: IsoDateTime | null;
+  sla_breached_at?: IsoDateTime | null;
+  sla?: SlaClock | null;
 }
 export interface LlmRun {
   id: number;
@@ -919,9 +1002,37 @@ export interface Metrics {
   events_dead_letter: number;
   workflows_by_status: Record<string, number>;
 }
+/** GET /policies entry (S-5): value in force plus version metadata and whether the caller may edit it. */
 export interface PolicyEntry {
+  key?: string;
   value: Record<string, unknown>;
   description: string;
+  /** Approval authority / commercial rule: needs policies.financial_write and a sign-off reference. */
+  financial?: boolean;
+  version?: number;
+  effective_from?: IsoDateTime | null;
+  row_version?: number;
+  updated_by?: string | null;
+  updated_at?: IsoDateTime | null;
+  can_edit?: boolean;
+  edit_permission?: string;
+  /** Some values hidden for this role (e.g. the margin floor without cost visibility). */
+  masked?: boolean;
+  requires_sign_off?: boolean;
+  versioned?: boolean;
+  scheduled?: { version: number; effective_from: IsoDateTime; created_by: string } | null;
+}
+export interface PolicyVersionEntry {
+  key: string;
+  version: number;
+  value: Record<string, unknown>;
+  previous_value: Record<string, unknown> | null;
+  effective_from: IsoDateTime;
+  reason: string;
+  sign_off_ref: string | null;
+  created_by: string;
+  created_at: IsoDateTime;
+  state: "active" | "superseded" | "scheduled" | "due";
 }
 export type Policies = Record<string, PolicyEntry>;
 export interface AuditEntry {
@@ -1005,4 +1116,52 @@ export interface SkillDetail extends SkillSummary {
   sections: Record<string, string>;
   files: string[];
   recent_executions: SkillExecution[];
+}
+
+// ------------------------------------------------------------------ Stage 2 dashboard aggregates (M-10)
+/** Server SQL aggregates for the dashboard tiles. null = not available to this user / not configured (see unavailable). */
+export interface DashboardSummary<M extends string> {
+  metrics: Record<M, number | string | null>;
+  unavailable: Partial<Record<M, string>>;
+  scope: "all" | "own";
+  as_of: IsoDateTime;
+}
+export type SalesSummary = DashboardSummary<
+  "enquiries_today" | "quotations_sent_today" | "needs_info" | "awaiting_approval" | "awaiting_customer" | "followups_due"
+  | "open_opportunities" | "pipeline_value_open" | "enquiries_sla_overdue" | "approvals_sla_overdue"
+>;
+export type ProcurementSummary = DashboardSummary<
+  "open_shortages" | "shortages_without_pr" | "open_prs" | "rfq_replies_outstanding" | "rfq_replies_overdue" | "quotes_to_review"
+  | "pos_unconfirmed" | "open_delays" | "open_po_value" | "approvals_pending" | "approvals_sla_overdue"
+>;
+
+/** P-02 §10 Daily Activity Summary (JOB-08, 19:00 IST): exactly six sections, figures computed by the API. */
+export interface DailySummaryListItem { id: string; agent_id: string; date: string; created_at: IsoDateTime }
+export interface DailySummaryKpi {
+  value: number | null;
+  target: string;
+  source: string;
+  unavailable?: string;
+  sample?: number;
+  basis?: string;
+  oldest_days?: number | null;
+}
+export interface DailySummaryRef { type: "task" | "approval" | "workflow"; id: string; due_at: IsoDateTime; entity?: string }
+export interface DailySummary {
+  id: string;
+  agent_id: string;
+  sha256: string;
+  date: string;
+  as_of: IsoDateTime;
+  timezone: string;
+  completed_tasks: { count: number; key_ids: string[]; task_ids: string[] };
+  pending_tasks: {
+    count: number;
+    oldest: { task_id: string; capability: string; created_at: IsoDateTime; age_s: number } | null;
+    sla_risk: { overdue_count: number; overdue: DailySummaryRef[]; running_with_deadline: number; next_due_at: IsoDateTime | null };
+  };
+  failed_tasks: { count: number; reasons: { code: string; count: number; task_ids: string[] }[] };
+  critical_alerts: { count: number; basis: string; items: ({ kind: string; id: string; entity?: string | null; at?: IsoDateTime; severity?: string; due_at?: IsoDateTime; type?: string })[] };
+  recommendations: { count: number; items: ({ type: "approval"; id: string; action: string; artifact: string; since: IsoDateTime } | { type: "workflow_waiting_human"; id: string; entity: string | null; wait: string | null })[] };
+  performance: Record<string, DailySummaryKpi>;
 }

@@ -20,7 +20,8 @@ import { roleLabel } from "@/constants/roles";
 import { formatInr } from "@/utils/currency";
 import { formatAge, formatDate, isPastDate, todayIst } from "@/utils/date";
 import { useApprovals } from "@/features/platform/approvals/api/approval-queries";
-import { useEnquiries, useFollowups, useQuotations, useSalesReport } from "../../api/sales-queries";
+import { useEnquiries, useFollowups, useQuotations, useSalesReport, useSalesSummary } from "../../api/sales-queries";
+import { metricValue } from "@/components/shared/metric-card";
 
 interface AttentionRow {
   id: string;
@@ -49,16 +50,15 @@ export function SalesDashboardPage() {
   const quotations = useQuotations({});
   const followups = useFollowups();
   const pipeline = useSalesReport("pipeline");
-  const pending = useSalesReport("pending_quotes");
-  const activity = useSalesReport("activity");
+  const summary = useSalesSummary();
   const approvals = useApprovals("mine", can("approvals.read"));
 
   const today = todayIst();
   const enqItems = enquiries.data?.items ?? [];
-  const needsInfo = enqItems.filter((e) => e.status === "needs_info");
-  const pendingItems = pending.data?.items ?? [];
-  const awaitingApproval = pendingItems.filter((p) => p.waiting_on === "approval");
-  const awaitingCustomer = pendingItems.filter((p) => p.waiting_on === "customer");
+  const m = summary.data?.metrics;
+  const v = (k: keyof NonNullable<typeof m>) => metricValue(m?.[k], summary.data?.unavailable[k]);
+  const n = (k: keyof NonNullable<typeof m>) => Number(m?.[k] ?? 0);
+  const slaOverdue = n("enquiries_sla_overdue") + n("approvals_sla_overdue");
   const fupDue = (followups.data?.items ?? []).filter((f) => ["drafted", "scheduled"].includes(f.status) && f.due_date <= today);
 
   const attention = useMemo<AttentionRow[]>(() => {
@@ -112,10 +112,10 @@ export function SalesDashboardPage() {
   }));
   const oldest = (pipeline.data?.ageing ?? []).reduce<null | { id: string; d: number }>((m, a) => (!m || a.age_days > m.d ? { id: a.opportunity_id, d: a.age_days } : m), null);
 
-  const kpiLoading = enquiries.isLoading || pending.isLoading || followups.isLoading || activity.isLoading;
+  const kpiLoading = summary.isLoading;
   if (kpiLoading && pipeline.isLoading) return <Page><DashboardSkeleton /></Page>;
 
-  const kpiError = enquiries.error ?? pending.error ?? followups.error ?? activity.error;
+  const kpiError = summary.error;
   return (
     <Page>
       <PageHeader
@@ -128,12 +128,12 @@ export function SalesDashboardPage() {
             <span aria-hidden>·</span>
             <span>{WORKSPACE_NAME}</span>
             <span aria-hidden>·</span>
-            <AsOfTimestamp at={pipeline.data?.as_of ?? new Date().toISOString()} />
+            <AsOfTimestamp at={summary.data?.as_of ?? pipeline.data?.as_of ?? null} />
           </>
         }
         actions={
           <>
-            <Button variant="outline" onClick={() => { void enquiries.refetch(); void pending.refetch(); void pipeline.refetch(); void followups.refetch(); void activity.refetch(); }}>
+            <Button variant="outline" onClick={() => { void summary.refetch(); void enquiries.refetch(); void quotations.refetch(); void pipeline.refetch(); void followups.refetch(); }}>
               <RotateCw aria-hidden /> Refresh
             </Button>
             <Button asChild>
@@ -143,17 +143,18 @@ export function SalesDashboardPage() {
         }
       />
 
-      {kpiError ? <ErrorState error={kpiError} onRetry={() => { void enquiries.refetch(); void pending.refetch(); void followups.refetch(); void activity.refetch(); }} compact className="mb-4" /> : null}
+      {kpiError ? <ErrorState error={kpiError} onRetry={() => void summary.refetch()} compact className="mb-4" /> : null}
 
       {kpiLoading ? (
-        <KpiSkeleton count={5} />
+        <KpiSkeleton count={6} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <MetricCard label="Enquiries today" value={activity.data?.enquiries_received ?? 0} context={activity.data ? `${activity.data.quotations_sent} quotations sent today` : undefined} to="/sales/enquiries" />
-          <MetricCard label="Needs info" value={needsInfo.length} emphasis={needsInfo.length ? "warning" : "default"} context="Enquiries with gaps to resolve" to="/sales/enquiries?enq_f=%5B%7B%22id%22%3A%22status%22%2C%22value%22%3A%22needs_info%22%7D%5D" />
-          <MetricCard label="Awaiting approval" value={awaitingApproval.length} context="Quotations in the approval queue" to="/platform/approvals" />
-          <MetricCard label="Awaiting customer" value={awaitingCustomer.length} context="Sent, no reply yet" to="/sales/reports?report=pending_quotes" />
-          <MetricCard label="Follow-ups due" value={fupDue.length} emphasis={fupDue.length ? "warning" : "default"} context="Due today or overdue" to="/sales/communications" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <MetricCard label="Enquiries today" value={v("enquiries_today")} context={m ? `${m.quotations_sent_today} quotations sent today` : undefined} to="/sales/enquiries" />
+          <MetricCard label="Needs info" value={v("needs_info")} emphasis={n("needs_info") ? "warning" : "default"} context="Enquiries with gaps to resolve" to="/sales/enquiries?enq_f=%5B%7B%22id%22%3A%22status%22%2C%22value%22%3A%22needs_info%22%7D%5D" />
+          <MetricCard label="Awaiting approval" value={v("awaiting_approval")} context="Quotations in the approval queue" to="/platform/approvals" />
+          <MetricCard label="Awaiting customer" value={v("awaiting_customer")} context="Sent, no reply yet" to="/sales/reports?report=pending_quotes" />
+          <MetricCard label="Follow-ups due" value={v("followups_due")} emphasis={n("followups_due") ? "warning" : "default"} context="Due today or overdue" to="/sales/communications" />
+          <MetricCard label="SLA overdue" value={m ? slaOverdue : "—"} emphasis={slaOverdue ? "danger" : "default"} context={m ? `${v("enquiries_sla_overdue")} enquiries · ${v("approvals_sla_overdue")} approvals` : undefined} to="/platform/approvals" />
         </div>
       )}
 
@@ -230,7 +231,7 @@ export function SalesDashboardPage() {
         </div>
       </div>
       <p className="mt-4 text-support text-muted-foreground">
-        Values in INR are computed by the server. Ageing buckets: 0–2, 3–7, 8–15 and over 15 days.
+        Tile counts and values in INR are computed by the server over all records{summary.data?.scope === "own" ? " you can see (yours and unassigned)" : ""}. Ageing buckets: 0–2, 3–7, 8–15 and over 15 days.
       </p>
     </Page>
   );

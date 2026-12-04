@@ -53,7 +53,7 @@ export function ChartSkeleton({ height = 240 }: { height?: number }) {
 
 export function TableSkeleton({ rows = 8, columns = 6, withToolbar = true }: { rows?: number; columns?: number; withToolbar?: boolean }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading table">
+    <div className="overflow-hidden rounded-lg border border-border bg-card" role="status" aria-busy="true" aria-label="Loading table">
       {withToolbar && (
         <div className="flex gap-2 border-b border-border p-3">
           <Bone className="h-9 w-72" />
