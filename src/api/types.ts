@@ -365,8 +365,63 @@ export interface Followup extends Audited {
   status: string;
   draft_subject: string | null;
   draft_body: string | null;
+  /** S-2: every edit of subject/body is a new content version; an approval binds one version + its hash. */
+  content_version: number;
   owner_user_id: string | null;
   approval_id: string | null;
+}
+/** GET /sales/followups/{id}: the follow-up plus the fixed recipient and the SHA-256 of the exact message. */
+export interface FollowupDetail extends Followup {
+  to: string | null;
+  content_hash: string;
+}
+/** P-04 §8 read-only authorisation record of an approval-gated outbound message (S-2 / S-3). */
+export interface SendAuthorisationRecord {
+  status: string;
+  content_version: number;
+  current_hash: string;
+  approval_id: string | null;
+  approvals: {
+    approval_id: string;
+    action: string;
+    status: string;
+    content_version: number;
+    content_hash: string;
+    requested_by: string;
+    created_at: IsoDateTime;
+    expires_at: IsoDateTime | null;
+    decisions: { decision: string; by: string; at: IsoDateTime; roles?: string[] | null; basis?: string | null; reason?: string | null }[];
+    execution_status: string | null;
+    message: Record<string, unknown> | null;
+    snapshot_id: number | null;
+  }[];
+  executions: { execution_id: string; status: string; attempts: number; approval_id: string | null; artifact_version: number | null; recipient: string | null; mode: string | null; provider_message_id: string | null; error: string | null; trace_id: string | null; created_at: IsoDateTime }[];
+  history: { at: IsoDateTime; actor: string; action: string; entity: string; details: Record<string, unknown>; trace_id: string | null }[];
+}
+/** S-3: supplier RFQ reminder (PR-BR-07) or WF-04 delay follow-up, sent only after AP-SUP-FUP-SEND of the exact message. */
+export interface SupplierFollowup extends Audited {
+  id: string;
+  kind: "rfq_reminder" | "delay_followup";
+  supplier_id: string;
+  rfq_id: string | null;
+  po_id: string | null;
+  delay_id: string | null;
+  sequence: number;
+  subject: string;
+  body: string;
+  attachments: { filename: string; artifact_id: string }[];
+  thread_id: string | null;
+  in_reply_to: string | null;
+  content_version: number;
+  status: string;
+  approval_id: string | null;
+  execution_id: string | null;
+  sent_at: IsoDateTime | null;
+  trace_id: string | null;
+  /** Fixed by the backend from the supplier master; never typed by the user. */
+  to: string | null;
+  content_hash: string;
+  link: string;
 }
 export interface PipelineReport {
   by_stage: Record<string, { count: number; value: Decimal }>;

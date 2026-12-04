@@ -9,13 +9,16 @@ import { ToggleGroupLite } from "@/components/shared/toggle-group-lite";
 import { FeedSkeleton } from "@/components/feedback/skeletons";
 import { EmptyState, ErrorState } from "@/components/feedback/states";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SFU_OPEN, SupplierFollowupsPanel } from "../components/supplier-followups";
+import { useSupplierFollowups } from "../../api/procurement-queries";
 import { useUrlState } from "@/hooks/use-url-state";
 import { useMailMessages } from "@/features/platform/mail/api/mail-queries";
 import { MessageCard, ThreadView } from "@/features/platform/mail/components/thread-view";
 import { formatAge } from "@/utils/date";
 import { cn } from "@/lib/utils";
 
-const KEYS = ["thread", "dir", "q"] as const;
+const KEYS = ["thread", "dir", "q", "tab", "fup"] as const;
 type ThreadRow = { id: string; subject: string; last: MailMessage; count: number; inbound: number; entity: string | null };
 
 /**
@@ -40,9 +43,21 @@ export function ProcurementCommunicationsPage() {
   }, [q.data, dir, u.q]);
   const selected = u.thread || threads[0]?.id || null;
   const selectedIsThread = !!selected && selected.startsWith("THR");
+  const tab = u.tab === "followups" ? "followups" : "mailbox";
+  const sfus = useSupplierFollowups();
+  const openSfus = (sfus.data?.items ?? []).filter((f) => SFU_OPEN.includes(f.status)).length;
   return (
     <Page wide>
       <PageHeader title="Supplier communications" screenId="UI-PR-13" description="Purchase mailbox by thread. Outgoing RFQs, POs and follow-ups are sent only by approved workflow steps." />
+      <Tabs value={tab} onValueChange={(v) => setU({ tab: v === "mailbox" ? null : v })}>
+        <TabsList className="mb-4">
+          <TabsTrigger value="mailbox">Mailbox</TabsTrigger>
+          <TabsTrigger value="followups">Follow-ups ({openSfus})</TabsTrigger>
+        </TabsList>
+        <TabsContent value="followups">
+          <SupplierFollowupsPanel selectedId={u.fup || null} onSelect={(id) => setU({ fup: id })} />
+        </TabsContent>
+        <TabsContent value="mailbox">
       <div className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
         <Panel flush title="Threads" actions={<ToggleGroupLite label="Direction" value={dir} onChange={(v) => setU({ dir: v === "all" ? null : v })} options={[{ value: "all", label: "All" }, { value: "in", label: "Received" }, { value: "out", label: "Sent" }]} />}>
           <div className="border-b p-3"><Input type="search" aria-label="Search threads" placeholder="Search subject, supplier or record…" value={u.q} onChange={(e) => setU({ q: e.target.value })} /></div>
@@ -70,6 +85,8 @@ export function ProcurementCommunicationsPage() {
           {!selected ? <Panel><EmptyState title="Select a thread" /></Panel> : selectedIsThread ? <ThreadView id={selected} /> : <SingleMessage id={selected} messages={q.data?.items ?? []} />}
         </div>
       </div>
+        </TabsContent>
+      </Tabs>
     </Page>
   );
 }

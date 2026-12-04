@@ -30,7 +30,7 @@ export function DecisionBar({ a }: { a: ApprovalDetail }) {
     return (
       <div className="flex items-center gap-2 rounded-lg border bg-surface-secondary px-4 py-3 text-[13px] text-subtle-foreground">
         <Lock aria-hidden className="size-4" />
-        You can view this approval but cannot decide it. It needs: {a.current_stage_roles.join(" or ") || "an eligible approver"}. Requesters cannot approve their own requests.
+        You can view this approval but cannot decide it. It needs: {a.current_stage_roles.join(" or ") || "an eligible approver"}. Requesters cannot approve their own requests unless the approval policy allows it for this action.
       </div>
     );
   if (stale || unknown)

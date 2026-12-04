@@ -8,6 +8,7 @@ import { http, HttpResponse, delay, type HttpResponseResolver } from "msw";
 import type { ApprovalDetail, MailMessage, SessionUser } from "@/api/types";
 import * as db from "./data";
 import { usageRuns, usageSummary } from "./usage";
+import { commActionable, commDecided, commHandlers, commOnInbound, commSetFault, commView } from "./communications";
 
 const API = "/api/v1";
 // The mock session survives page reloads within the tab (sessionStorage); data changes do not (in-memory).
@@ -42,8 +43,9 @@ const find = <T extends { id: string | number }>(xs: T[], id: string) => xs.find
 
 function approvalView(x: ApprovalDetail): ApprovalDetail {
   const roles = x.current_stage_roles;
-  const actionable = x.status === "pending" && !!session && can("approvals.decide") && session.roles.some((r) => roles.includes(r)) && x.requested_for_user !== session.id;
-  const out = { ...x, actionable };
+  const comm = commActionable(x, session);
+  const actionable = comm ?? (x.status === "pending" && !!session && can("approvals.decide") && session.roles.some((r) => roles.includes(r)) && x.requested_for_user !== session.id);
+  const out = { ...x, ...commView(x), actionable };
   if (x.action === "AP-QUO-SEND" && !can("sales.cost_view")) {
     const amounts = { ...(x.package["3_amounts"] as Record<string, unknown>) };
     delete amounts.cost_total;
@@ -113,7 +115,8 @@ export const handlers = [
     return HttpResponse.json({ ...c, contacts: [], quotations: db.quotations.filter((q) => q.customer_id === c.id).map((q) => ({ id: q.id, version: q.version, status: q.status, grand_total: q.grand_total, created_at: q.created_at })), enquiries: db.enquiries.filter((e) => e.customer_id === c.id).map((e) => ({ id: e.id, status: e.status, created_at: e.created_at })), orders: db.opportunities.filter((o) => o.customer_id === c.id) });
   })),
   http.get(`${API}/sales/opportunities`, guard("sales.read", () => list(db.opportunities))),
-  http.get(`${API}/sales/followups`, guard("sales.read", () => list(db.followups))),
+  // S-2 / S-3 approval-gated follow-ups (customer and supplier): see ./communications.ts
+  ...commHandlers({ API, guard, problem, session: () => session, now }),
   http.get(`${API}/sales/reports/:kind`, guard("sales.read", ({ params }) => {
     const as_of = now();
     switch (params.kind) {
@@ -210,9 +213,13 @@ export const handlers = [
     if (!x) return problem(404, "approval not found", "NOT_FOUND");
     const b = (await request.json()) as { decision: string; reason?: string | null; artifact_hash: string };
     if (x.status !== "pending") return problem(409, "approval is no longer pending", "APPROVAL_NOT_PENDING");
-    if (x.requested_for_user === session!.id) return problem(403, "you cannot approve your own request", "SELF_APPROVAL");
-    if (!session!.roles.some((r) => x.current_stage_roles.includes(r))) return problem(403, "you are not an approver for this stage", "NOT_APPROVER");
-    if (b.artifact_hash !== x.artifact_hash) return problem(409, "the artifact changed after the request", "ARTIFACT_CHANGED");
+    const comm = commActionable(x, session);
+    const requester = x.requested_for_user === session!.id || x.requested_by === session!.id;
+    if (comm === false || (comm === null && x.requested_for_user === session!.id)) {
+      return requester ? problem(403, "you cannot approve your own request", "SELF_APPROVAL") : problem(403, "you are not an approver for this stage", "NOT_APPROVER");
+    }
+    if (comm === null && !session!.roles.some((r) => x.current_stage_roles.includes(r))) return problem(403, "you are not an approver for this stage", "NOT_APPROVER");
+    if (b.artifact_hash !== x.artifact_hash || commView(x).artifact_changed) return problem(409, "the artifact changed after the request", "ARTIFACT_CHANGED");
     if (b.decision !== "approve" && !b.reason?.trim()) return problem(422, "a reason is required", "REASON_REQUIRED");
     x.status = b.decision === "approve" ? "approved" : b.decision === "reject" ? "rejected" : "changes_requested";
     x.decided_at = now();
@@ -223,6 +230,7 @@ export const handlers = [
       if (q && x.status === "approved") q.sent_at = now();
       x.execution_status = x.status === "approved" ? "completed (simulated send)" : null;
     }
+    if (comm !== null) commDecided(x, session!);
     db.audit.unshift({ id: db.audit.length + 1, ts: now(), actor: session!.id, actor_type: "user", action: "approval.decided", entity_type: "approval", entity_id: x.id, details: { decision: b.decision }, trace_id: x.trace_id, ip: null, prev_hash: "mock", hash: "mock" });
     return HttpResponse.json(approvalView(x));
   })),
@@ -246,6 +254,7 @@ export const handlers = [
     const threadId = thread?.id ?? nextId("THR");
     const m: MailMessage = { id, provider_message_id: `<${id}@mock>`, mailbox: b.mailbox, direction: "in", thread_id: threadId, in_reply_to: b.in_reply_to, from_addr: b.from_addr, to_addrs: [`${b.mailbox}@company.example`], cc_addrs: [], subject: b.subject, body_text: b.body, snippet: b.body.slice(0, 160), attachment_ids: [], received_at: now(), classification: null, classification_confidence: null, party_type: null, party_id: null, linked_entity_type: null, linked_entity_id: null, source: "simulator", processed: false, created_at: now(), created_by: session!.id, updated_at: now(), updated_by: null, row_version: 1 };
     db.messages.unshift(m);
+    commOnInbound(b.mailbox, b.from_addr.trim().toLowerCase(), session!.id, now());
     if (!thread) db.threads.push({ id: threadId, mailbox: b.mailbox, subject: b.subject, party_type: null, party_id: null, entity_type: null, entity_id: null, messages: [], created_at: now(), created_by: null, updated_at: now(), updated_by: null, row_version: 1 });
     return HttpResponse.json({ message_id: id, thread_id: threadId, duplicate: false }, { status: 201 });
   })),
@@ -306,6 +315,7 @@ export const handlers = [
     if (!db.policies[key]) return problem(404, "unknown policy", "NOT_FOUND");
     const b = (await request.json()) as { value: Record<string, unknown> };
     db.policies[key] = { ...db.policies[key], value: b.value };
+    if (key === "fault_injection") commSetFault(b.value);
     return HttpResponse.json({ key, value: b.value });
   })),
   http.get(`${API}/audit`, guard("audit.read", ({ request }) => {

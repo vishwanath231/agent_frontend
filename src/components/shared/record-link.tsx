@@ -23,6 +23,8 @@ export function hrefFor(id: string | null | undefined, type?: string | null): st
   if (p === "THR" || t === "thread") return `/platform/mail/threads/${id}`;
   if (p === "OPP" || t === "opportunity") return `/sales/opportunities?focus=${id}`;
   if (p === "SHT" || t === "shortage") return `/procurement/shortages?focus=${id}`;
+  if (p === "FUP" || t === "followup") return `/sales/communications?id=${id}`;
+  if (p === "SFU" || t === "supplier_followup") return `/procurement/communications?tab=followups&fup=${id}`;
   return null;
 }
 

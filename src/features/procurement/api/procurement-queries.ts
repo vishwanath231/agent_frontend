@@ -12,9 +12,11 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   Rfq,
+  SendAuthorisationRecord,
   Shortage,
   Supplier,
   SupplierDetail,
+  SupplierFollowup,
   SupplierLookup,
   SupplierPerformanceReport,
   SupplierQuotation,
@@ -129,3 +131,30 @@ export const useDelay = (id: string | undefined) => useApiQuery<DelayRecord>(que
 type ProcReport = { pending: ProcPendingReport; supplier_performance: SupplierPerformanceReport; price_variation: PriceVariationReport; expected_deliveries: ExpectedDeliveriesReport };
 export const useProcurementReport = <K extends keyof ProcReport>(kind: K, enabled = true) =>
   useApiQuery<ProcReport[K]>(queryKeys.procurement.report(kind), enabled ? `/api/v1/procurement/reports/${kind}` : null);
+
+// S-3 supplier reminders and delay follow-ups: drafted by AG-04, sent only after AP-SUP-FUP-SEND of the exact message.
+export const useSupplierFollowups = (p: { rfq_id?: string; po_id?: string; delay_id?: string; status?: string } = {}) =>
+  useApiQuery<List<SupplierFollowup>>(queryKeys.procurement.supplierFollowups(p), `/api/v1/procurement/supplier-followups${qs(p)}`, { refetchInterval: 30_000 });
+export const useSupplierFollowup = (id: string | null | undefined) =>
+  useApiQuery<SupplierFollowup>(queryKeys.procurement.supplierFollowup(id ?? ""), id ? `/api/v1/procurement/supplier-followups/${id}` : null);
+export const useSupplierFollowupAuthorisation = (id: string | null | undefined) =>
+  useApiQuery<SendAuthorisationRecord>(queryKeys.procurement.supplierFollowupAuth(id ?? ""), id ? `/api/v1/procurement/supplier-followups/${id}/authorisation` : null);
+export const useSaveSupplierFollowupDraft = () =>
+  useApiMutation<{ id: string; rowVersion: number; subject: string; body: string }, SupplierFollowup>({
+    mutationFn: ({ id, rowVersion, subject, body }) => api.put(`/api/v1/procurement/supplier-followups/${id}/draft`, { subject, body }, { ifMatch: rowVersion }),
+    invalidate: [queryKeys.procurement.all, queryKeys.approvals.all],
+    success: (r) => `Draft saved (version ${r.content_version})`,
+  });
+export const useRequestSupplierFollowupApproval = () =>
+  useApiMutation<{ id: string }, { supplier_followup_id: string; approval_id: string; content_version: number; artifact_hash: string }>({
+    mutationFn: ({ id }) => api.post(`/api/v1/procurement/supplier-followups/${id}/request-approval`),
+    invalidate: [queryKeys.procurement.all, queryKeys.approvals.all, queryKeys.platform.all],
+    success: (r) => `Approval ${r.approval_id} requested`,
+  });
+export const useSendSupplierFollowup = () =>
+  useApiMutation<{ id: string; artifactHash: string }, { supplier_followup_id: string; execution_id: string; duplicate: boolean; status: string }>({
+    mutationFn: ({ id, artifactHash }) => api.post(`/api/v1/procurement/supplier-followups/${id}/send`, { artifact_hash: artifactHash }),
+    invalidateOnError: true, // a failed send is recorded server-side (status failed, execution, notification)
+    invalidate: [queryKeys.procurement.all, queryKeys.platform.all],
+    success: (r) => (r.duplicate ? "Already sent earlier (no duplicate)" : "Supplier follow-up sent through the execution service"),
+  });

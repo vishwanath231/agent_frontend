@@ -7,7 +7,7 @@
 import type {
   Approval, ApprovalDetail, AuditEntry, Comparison, Customer, EnquiryDetail, EnquiryLine, EventRecord, Followup, Item, MailMessage,
   Notification, Opportunity, Policies, PurchaseOrder, PurchaseRequisition, Quotation, Rfq, SessionUser, Shortage, SkillSummary, Supplier,
-  SupplierQuotation, Task, Thread, Workflow,
+  SupplierFollowup, SupplierQuotation, Task, Thread, Workflow,
 } from "@/api/types";
 
 export const ROLE_PERMS: Record<string, string[]> = {
@@ -28,12 +28,13 @@ export const ROLE_PERMS: Record<string, string[]> = {
   emergency_stop: ["agent_operator", "platform_admin", "management"],
   "policies.read": ["platform_admin", "agent_operator", "sales_head", "purchase_manager", "management", "finance", "auditor"],
   "policies.write": ["platform_admin"],
-  "audit.read": ["auditor", "platform_admin", "management"],
+  "audit.read": ["auditor", "platform_admin", "management", "finance"],
   "mail.simulate": ["platform_admin", "agent_operator", "sales_exec", "sales_head", "purchase_exec", "purchase_manager"],
 };
 
 const USERS: [string, string, string, string[]][] = [
   ["USR-SE-03", "sales.exec@company.example", "Sales Executive (demo)", ["sales_exec"]],
+  ["USR-SE-04", "sales.exec2@company.example", "Sales Executive 2 (demo)", ["sales_exec"]],
   ["USR-SH-01", "sales.head@company.example", "Sales Head (demo)", ["sales_head"]],
   ["USR-MD-01", "md@company.example", "Managing Director (demo)", ["management"]],
   ["USR-FN-01", "finance@company.example", "Finance (demo)", ["finance"]],
@@ -109,9 +110,17 @@ export const messages: MailMessage[] = [
     attachment_ids: [], received_at: "2026-12-08T09:55:00Z", classification: "supplier_quotation", classification_confidence: "0.93", party_type: "supplier", party_id: "SUP-044",
     linked_entity_type: "rfq", linked_entity_id: "RFQ-2026-0121", source: "simulator", processed: true, ...a("2026-12-08T09:55:00Z", "AG-04"),
   },
+  {
+    id: "MSG-2026-0003", provider_message_id: "<quo-0131@company.example>", mailbox: "sales", direction: "out", thread_id: "THR-2026-0002", in_reply_to: null,
+    from_addr: "sales@company.example", to_addrs: ["priya.raman@kaverimotion.example"], cc_addrs: [], subject: "Quotation QUO-2026-0131 - Aluminium end cover 120 mm",
+    body_text: "Dear Ms Raman,\n\nPlease find attached our quotation QUO-2026-0131.\n\nSales team", snippet: "Please find attached our quotation QUO-2026-0131.",
+    attachment_ids: [], received_at: "2026-11-25T05:00:00Z", classification: null, classification_confidence: null, party_type: "customer", party_id: "CUST-0042",
+    linked_entity_type: "quotation", linked_entity_id: "QUO-2026-0131", source: "simulator", processed: true, ...a("2026-11-25T05:00:00Z", "USR-SE-03"),
+  },
 ];
 export const threads: Thread[] = [
   { id: "THR-2026-0001", mailbox: "sales", subject: messages[0].subject, party_type: "customer", party_id: "CUST-0042", entity_type: "enquiry", entity_id: "ENQ-2026-000418", messages: [messages[0]], ...a() },
+  { id: "THR-2026-0002", mailbox: "sales", subject: "Quotation QUO-2026-0131 - Aluminium end cover 120 mm", party_type: "customer", party_id: "CUST-0042", entity_type: "quotation", entity_id: "QUO-2026-0131", messages: [], ...a("2026-11-25T05:00:00Z") },
   { id: "THR-2026-0004", mailbox: "purchase", subject: messages[1].subject, party_type: "supplier", party_id: "SUP-044", entity_type: "rfq", entity_id: "RFQ-2026-0121", messages: [messages[1]], ...a() },
 ];
 
@@ -170,6 +179,15 @@ export const quotations: Quotation[] = [
   },
 ];
 
+// S-2 fixture: an earlier quotation already sent to the customer, so its T+3 follow-up is due (simulated mailbox).
+quotations.push({
+  ...quotations[0], id: "QUO-2026-0131", enquiry_id: "ENQ-2026-000401", status: "sent", subtotal: "84000.00", tax_total: "15120.00", grand_total: "99120.00",
+  valid_until: "2026-12-25", approval_id: "APR-2026-0288", sent_at: "2026-11-25T05:00:00Z", sent_message_id: "<quo-0131@company.example>", pdf_artifact_id: null,
+  content_hash: "0131aa55e2c4f6a8b0d2e4f6a8c0e2a4c6e8a0c2e4f6a8b0d2e4f6a8c0e2a4c6", workflow_id: null,
+  lines: (quotations[0].lines ?? []).map((l) => ({ ...l, quotation_id: "QUO-2026-0131", item_id: "ALU-CVR-120", description: "Aluminium end cover 120 mm", qty: "400", unit_price: "210.0000", amount: "84000.00" })),
+  ...a("2026-11-25T04:40:00Z", "USR-SE-03"),
+});
+
 export const opportunities: Opportunity[] = [
   {
     id: "OPP-2026-0001", enquiry_id: "ENQ-2026-000418", customer_id: "CUST-0042", customer_name: "Kaveri Motion Systems Pvt Ltd", stage: "quoted", value: "311520.00", currency: "INR",
@@ -195,7 +213,28 @@ export const enquiries: EnquiryDetail[] = [
   },
 ];
 
-export const followups: Followup[] = [];
+const fup = (id: string, kind: string, due: string, status: string, subject: string | null, body: string | null): Followup => ({
+  id, quotation_id: "QUO-2026-0131", quotation_version: 1, due_date: due, kind, status, draft_subject: subject, draft_body: body, content_version: 1,
+  owner_user_id: "USR-SE-03", approval_id: null, ...a("2026-11-28T04:00:00Z"),
+});
+export const followups: Followup[] = [
+  fup("FUP-2026-0011", "T+3", "2026-11-28", "drafted", "Re: Quotation QUO-2026-0131 - Aluminium end cover 120 mm",
+    "Dear Ms Raman,\n\nFollowing up on our quotation QUO-2026-0131 sent on 25-Nov-2026. It is valid until 25-Dec-2026.\nPlease let us know if you have any questions.\n\nSales team"),
+  fup("FUP-2026-0009", "T+7", "2026-12-02", "cancelled", "Re: Quotation QUO-2026-0124", "Earlier follow-up, closed when the quotation was revised."),
+];
+
+/** S-3 fixtures: an RFQ reminder for a supplier that has not replied and a delay follow-up on a late PO. */
+const sfu = (id: string, kind: SupplierFollowup["kind"], supplier: string, ref: { rfq_id?: string; po_id?: string; delay_id?: string }, subject: string, body: string, thread: string | null): SupplierFollowup => ({
+  id, kind, supplier_id: supplier, rfq_id: ref.rfq_id ?? null, po_id: ref.po_id ?? null, delay_id: ref.delay_id ?? null, sequence: 1, subject, body, attachments: [],
+  thread_id: thread, in_reply_to: null, content_version: 1, status: "drafted", approval_id: null, execution_id: null, sent_at: null, trace_id: "trc-sfu-0001",
+  to: null, content_hash: "", link: ref.rfq_id ? `/procurement/rfqs/${ref.rfq_id}` : `/procurement/delays/${ref.delay_id}`, ...a("2026-12-08T03:30:00Z", "AG-04"),
+});
+export const supplierFollowups: SupplierFollowup[] = [
+  sfu("SFU-2026-0001", "rfq_reminder", "SUP-011", { rfq_id: "RFQ-2026-0124" }, "Re: RFQ RFQ-2026-0124 - Aluminium billet 6061 - 60 kg",
+    "Dear Nilgiri Alloys Pvt Ltd,\n\nA reminder that your quotation for RFQ RFQ-2026-0124 is due on 09-Dec-2026.\n\nPurchase team", "THR-2026-0006"),
+  sfu("SFU-2026-0002", "delay_followup", "SUP-019", { po_id: "PO-2026-0450", delay_id: "DLY-2026-0007" }, "Re: PO PO-2026-0450",
+    "Dear Palar Metals LLP,\n\nPO PO-2026-0450 was due on 05-Dec-2026 and has not been confirmed as dispatched. Please share a revised date.\n\nPurchase team", "THR-2026-0007"),
+];
 
 export const shortages: Shortage[] = [
   {
@@ -256,6 +295,13 @@ export const rfqs: Rfq[] = [
     ...a(T0, "AG-04"),
   } as unknown as Rfq,
 ];
+
+// S-3 fixture: a sent RFQ whose only supplier has not replied yet (its reminder SFU-2026-0001 is drafted).
+rfqs.push({
+  ...rfqs[0], id: "RFQ-2026-0124", version: 1, status: "sent", item_id: "ALU-6061-BILLET", qty: "60", spec: "Aluminium billet 6061-T6", approval_id: "APR-2026-0305", comparison_id: null,
+  suppliers: [{ ...rfqSupplier(4, "SUP-011", "Nilgiri Alloys Pvt Ltd", true, null), rfq_id: "RFQ-2026-0124", status: "sent", email_subject: "RFQ RFQ-2026-0124 - Aluminium billet 6061 - 60 kg" }],
+  quotations: [],
+} as unknown as Rfq);
 
 function cmpRow(n: number, q: SupplierQuotation, rank: number, score: string, eligible: boolean, rec: boolean, otd: string | null, inc: number, eta: string, late: number) {
   return {
@@ -372,6 +418,7 @@ export const audit: AuditEntry[] = AUDIT.map(([actor, type, action, et, eid], i)
 export const policies: Policies = {
   approval_bands: { description: "Approval bands by amount (INR) and the roles that decide", value: { B1: { max: 100000, roles: ["purchase_manager"] }, B2: { max: 500000, roles: ["sales_head"] }, B3: { max: null, roles: ["management"] } } },
   sales: { description: "Sales rules: minimum margin, validity, follow-up timers", value: { min_margin_pct: 18, validity_days: 30, followups: ["T+3", "T+7"] } },
+  fault_injection: { description: "Development-only fault injection (mail adapter failures; ignored outside development)", value: { mail_send_fail: 0, peer_unavailable: [] } },
   procurement: { description: "Procurement rules: comparison weights, demand confirmation", value: { po_requires_confirmed_demand: true, weights: { landed_cost: 0.5, delivery: 0.2, otd: 0.15, quality: 0.1, terms: 0.05 } } },
 };
 

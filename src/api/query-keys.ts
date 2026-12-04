@@ -19,6 +19,8 @@ export const queryKeys = {
     customer: (id: string) => ["sales", "customer", id] as const,
     opportunities: ["sales", "opportunities"] as const,
     followups: ["sales", "followups"] as const,
+    followup: (id: string) => ["sales", "followups", id] as const,
+    followupAuth: (id: string) => ["sales", "followups", id, "authorisation"] as const,
     report: (kind: string) => ["sales", "report", kind] as const,
   },
 
@@ -38,6 +40,9 @@ export const queryKeys = {
     purchaseOrder: (id: string) => ["procurement", "purchase-order", id] as const,
     delays: ["procurement", "delays"] as const,
     delay: (id: string) => ["procurement", "delay", id] as const,
+    supplierFollowups: (p: Params = {}) => ["procurement", "supplier-followups", p] as const,
+    supplierFollowup: (id: string) => ["procurement", "supplier-followup", id] as const,
+    supplierFollowupAuth: (id: string) => ["procurement", "supplier-followup", id, "authorisation"] as const,
     items: ["procurement", "items"] as const,
     report: (kind: string) => ["procurement", "report", kind] as const,
   },

@@ -25,6 +25,7 @@ const SCREENS: [string, string, string][] = [
   [USERS.purchaseManager, "/procurement/purchase-orders", "UI-PR-10"],
   [USERS.purchaseManager, "/procurement/tracking", "UI-PR-12"],
   [USERS.purchaseManager, "/procurement/communications", "UI-PR-13"],
+  [USERS.purchaseExec, "/procurement/communications?tab=followups", "UI-PR-13 supplier follow-ups (S-3)"],
   [USERS.purchaseManager, "/procurement/executions", "UI-PR-14"],
   [USERS.salesHead, "/platform/approvals", "UI-PL-02"],
   [USERS.salesHead, "/platform/approvals/APR-2026-0301", "UI-PL-03"],
