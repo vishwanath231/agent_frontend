@@ -8,7 +8,7 @@ changing behaviour.
 1. **No business logic here.** Prices, totals, scores, dates, permissions and approval eligibility come from the API. The UI displays them
    and sends user input. Never compute or round money in the browser, except for display formatting (INR, Indian grouping).
 2. **Same-origin only.** Use relative URLs (`/api/v1/...`) through `src/api/client.ts`. Do not add an absolute API base URL, `credentials: "include"`
-   or CORS workarounds. The dev proxy (`vite.config.ts`) and nginx (`deploy/nginx.conf.template`) forward `/api`.
+   or CORS workarounds. The dev proxy (`vite.config.ts`) and nginx (`deploy/nginx.conf.template`) forward `/api`; nginx also forwards exactly `/auth/outlook/callback` (the Outlook OAuth redirect).
 3. Mutations send `X-CSRF-Token` (handled by `src/api/client.ts`). Edits send `If-Match` with `row_version`. Retried actions send an `Idempotency-Key`.
 4. Simulated data (`data_mode: "simulated"`) must show the "Simulated" badge. Never hide gaps, conflicts or unparsed fields.
 5. Text from emails and supplier documents is untrusted: render it as text, never with `dangerouslySetInnerHTML`.
