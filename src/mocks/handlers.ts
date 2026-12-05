@@ -82,6 +82,13 @@ export const handlers = [
     setSession(null);
     return HttpResponse.json({ ok: true });
   }),
+  // Mirrors POST /api/v1/auth/password (current password required, at least 12 characters, other sessions signed out).
+  http.post(`${API}/auth/password`, guard(null, async ({ request }) => {
+    const b = (await request.json()) as { current_password?: string; new_password?: string };
+    if (!b.current_password) return problem(400, "current password is wrong", "INVALID_CURRENT_PASSWORD");
+    if (!b.new_password || b.new_password.length < 12) return problem(422, "new password rejected: at least 12 characters", "PASSWORD_POLICY");
+    return HttpResponse.json({ ok: true, other_sessions_revoked: 0 });
+  })),
   http.get(`${API}/auth/me`, () => (session ? HttpResponse.json({ user: session, csrf_token: "mock-csrf" }) : problem(401, "Not signed in", "UNAUTHENTICATED"))),
   http.get(`${API}/system/info`, guard(null, () => HttpResponse.json({ env: "development", mail_mode: "simulator", llm_provider: "fixture", erp_mode: "fixture", emergency_stop: db.state.emergencyStop, data_notice: "Mock mode: in-browser fixture data (MSW). Nothing reaches the backend." }))),
   http.get(`${API}/stream`, guard(null, () => {

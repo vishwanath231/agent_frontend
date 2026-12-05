@@ -9,9 +9,16 @@ server {
     add_header Referrer-Policy "same-origin" always;
     add_header X-Frame-Options "DENY" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    # Browsers honour HSTS only over HTTPS (pilot/production run behind TLS); over plain http it is ignored.
+    add_header Strict-Transport-Security "max-age=31536000" always;
     # Same-origin API only. frame-src blob: is needed for the in-page PDF preview (PdfPreview fetches the PDF and
     # shows it from a blob URL, because the API itself forbids framing).
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+    # The API's schema and docs are never published through the console (the API also disables them outside development).
+    location = /api/openapi.json { return 404; }
+    location ^~ /api/docs { return 404; }
 
     location /api/ {
         proxy_pass ${API_UPSTREAM};

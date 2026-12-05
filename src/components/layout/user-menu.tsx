@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, LogOut, Moon, Sun, UserCog } from "lucide-react";
+import { Bell, KeyRound, LogOut, Moon, Sun, UserCog } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAnimatedThemeSwitch, useTheme } from "@/app/providers/theme-provider";
 import { useAuth, useSignOut } from "@/features/auth";
+import { ChangePasswordDialog } from "@/features/auth/components/change-password-dialog";
 import { roleLabel } from "@/constants/roles";
 import { formatDate } from "@/utils/date";
 import { UserAvatar } from "./user-avatar";
@@ -23,9 +25,11 @@ export function UserMenu() {
   const signOut = useSignOut();
   const { resolvedTheme } = useTheme();
   const switchTheme = useAnimatedThemeSwitch();
+  const [pwOpen, setPwOpen] = useState(false);
   if (!user) return null;
   const dark = resolvedTheme === "dark";
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`${user.name}, account menu`}
@@ -67,6 +71,9 @@ export function UserMenu() {
               <Link to="/platform/approvals?tab=delegation"><UserCog aria-hidden /> Approval delegation</Link>
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem onSelect={() => setPwOpen(true)}>
+            <KeyRound aria-hidden /> Change password
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => switchTheme()}>
             {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
             {dark ? "Switch to light theme" : "Switch to dark theme"}
@@ -80,5 +87,7 @@ export function UserMenu() {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+    <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
+    </>
   );
 }
