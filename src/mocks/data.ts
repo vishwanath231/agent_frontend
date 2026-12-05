@@ -34,6 +34,17 @@ export const ROLE_PERMS: Record<string, string[]> = {
   "policies.margin_view": ["sales_head", "finance", "management", "auditor"],
   "audit.read": ["auditor", "platform_admin", "management", "finance"],
   "mail.simulate": ["platform_admin", "agent_operator", "sales_exec", "sales_head", "purchase_exec", "purchase_manager"],
+  // Standalone master data (backend app/core/security.py, ASSUMPTION A-MD-1)
+  "masterdata.customer_write": ["sales_head"],
+  "masterdata.credit_write": ["finance"],
+  "masterdata.item_write": ["purchase_manager", "sales_head"],
+  "masterdata.supplier_write": ["purchase_manager"],
+  "masterdata.inventory_write": ["stores", "purchase_manager"],
+  "masterdata.price_write": ["finance"],
+  "masterdata.purchase_price_write": ["purchase_manager"],
+  "masterdata.fx_write": ["finance"],
+  "masterdata.bom_write": ["purchase_manager"],
+  "masterdata.routing_write": ["finance"],
 };
 
 const USERS: [string, string, string, string[]][] = [

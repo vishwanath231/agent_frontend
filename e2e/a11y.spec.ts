@@ -35,6 +35,7 @@ const SCREENS: [string, string, string, { dialog: string }?][] = [
   [USERS.purchaseManager, "/procurement/purchase-orders", "UI-PR-10 / UI-PR-12 open orders"],
   [USERS.purchaseManager, "/procurement/purchase-orders?view=delays", "UI-PR-12 delays view"],
   [USERS.purchaseManager, "/procurement/reports", "UI-PR-01 reports"],
+  [USERS.salesHead, "/master-data/customers", "PROPOSED-MDM master data (customers)"],
   [USERS.salesHead, "/platform/approvals", "UI-PL-02"],
   [USERS.salesHead, "/platform/approvals/APR-2026-0301", "UI-PL-03"],
   [USERS.operator, "/platform/agents", "UI-PL-04"],

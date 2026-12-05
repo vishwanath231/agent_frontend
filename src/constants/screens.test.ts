@@ -8,24 +8,25 @@ const sidebar = (role: string, env = "production") =>
   NAV.flatMap((s) => s.screens.filter((sc) => showInNav(sc, permsOf(role), [role], env)).map((sc) => sc.label));
 
 describe("Stage 3 sidebar (role-based)", () => {
-  it("has 18 items in production (16 consolidated + Operations & cost + Mailboxes), plus the mail simulator in development", () => {
-    expect(ALL_SCREENS.filter((s) => !s.devOnly)).toHaveLength(18);
-    expect(ALL_SCREENS).toHaveLength(19);
+  it("has 19 items in production (16 consolidated + Operations & cost + Mailboxes + Master data), plus the mail simulator in development", () => {
+    expect(ALL_SCREENS.filter((s) => !s.devOnly)).toHaveLength(19);
+    expect(ALL_SCREENS).toHaveLength(20);
   });
 
   const SALES = ["Overview", "Enquiries", "Quotations", "Pipeline", "Customers", "Reports"];
   const PROC = ["Overview", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Reports"];
+  const MD = "Master data"; // standalone master data: every business reader sees it; writing is decided by the server
   it.each([
-    ["sales_exec", ["Approvals", ...SALES]],
-    ["sales_head", ["Approvals", ...SALES, "Agent monitor", "Operations & cost", "Settings"]],
-    ["purchase_exec", ["Approvals", ...PROC]],
-    ["purchase_manager", ["Approvals", ...PROC, "Agent monitor", "Operations & cost", "Settings"]],
-    ["stores", PROC],
-    ["finance", ["Approvals", ...SALES, ...PROC, "Audit log", "Settings"]],
-    ["auditor", ["Approvals", ...SALES, ...PROC, "Agent monitor", "Operations & cost", "Audit log", "Settings"]],
-    ["agent_operator", ["Approvals", ...SALES, ...PROC, "Agent monitor", "Operations & cost", "Settings"]],
+    ["sales_exec", ["Approvals", ...SALES, MD]],
+    ["sales_head", ["Approvals", ...SALES, MD, "Agent monitor", "Operations & cost", "Settings"]],
+    ["purchase_exec", ["Approvals", ...PROC, MD]],
+    ["purchase_manager", ["Approvals", ...PROC, MD, "Agent monitor", "Operations & cost", "Settings"]],
+    ["stores", [...PROC, MD]],
+    ["finance", ["Approvals", ...SALES, ...PROC, MD, "Audit log", "Settings"]],
+    ["auditor", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Audit log", "Settings"]],
+    ["agent_operator", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Settings"]],
     // ADR-022: the platform admin sees every module (read-only where it holds no business permission)
-    ["platform_admin", ["Approvals", ...SALES, ...PROC, "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Settings"]],
+    ["platform_admin", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Settings"]],
   ])("%s sees exactly its work in production", (role, expected) => {
     expect(sidebar(role)).toEqual(expected);
   });

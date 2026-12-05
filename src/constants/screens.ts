@@ -12,6 +12,7 @@ import {
   Building2,
   ClipboardCheck,
   ClipboardList,
+  Database,
   FileText,
   Gauge,
   Inbox,
@@ -54,7 +55,7 @@ export interface ScreenDef {
 }
 
 export interface NavSection {
-  id: "work" | "sales" | "procurement" | "platform";
+  id: "work" | "sales" | "procurement" | "masterdata" | "platform";
   /** No label: the section is a top-level shortcut (Approvals). */
   label?: string;
   screens: ScreenDef[];
@@ -121,6 +122,18 @@ export const NAV: NavSection[] = [
       },
       { id: "UI-PR-04", label: "Suppliers", path: "/procurement/suppliers", icon: Users, perms: ["procurement.read"], keywords: "vendor directory scorecard 360 UI-PR-05" },
       { id: "UI-PR-01:reports", label: "Reports", path: "/procurement/reports", icon: BarChart3, perms: ["procurement.read"], keywords: "pending RFQ PO supplier performance price variation" },
+    ],
+  },
+  {
+    id: "masterdata",
+    label: "Master data",
+    screens: [
+      {
+        // Standalone operation (owner decision 05-Dec-2026: no ERP). Read follows the data's own permissions; changes need a
+        // masterdata.*_write permission held by business owners (the server decides; the screen only reflects it).
+        id: "PROPOSED-MDM", label: "Master data", path: "/master-data", icon: Database, perms: ["sales.read", "procurement.read"],
+        keywords: "customers items materials suppliers stock inventory price list FX rates credit BOM routing import export template",
+      },
     ],
   },
   {

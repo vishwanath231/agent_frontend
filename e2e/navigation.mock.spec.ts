@@ -11,12 +11,13 @@ async function sidebarLabels(page: Page) {
 
 test.describe("role-based sidebar", () => {
   // [role, user, shown, hidden, most links]. The platform admin sees every module (ADR-022: read access only, no business
-  // authority); other roles keep their own work.
+  // authority); other roles keep their own work. Master data (standalone, no ERP) is visible to every business reader;
+  // who may change it is decided by the server.
   const CASES: [string, string, string[], string[], number][] = [
-    ["sales executive", USERS.salesExec, ["Approvals", "Enquiries", "Quotations", "Pipeline", "Customers"], ["Requisitions", "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Mail simulator"], 17],
-    ["purchase executive", USERS.purchaseExec, ["Approvals", "Requisitions", "RFQs", "Purchase orders", "Suppliers"], ["Enquiries", "Quotations", "Operations & cost", "Audit log", "Mail simulator"], 17],
-    ["platform admin", USERS.admin, ["Approvals", "Enquiries", "Quotations", "Pipeline", "Customers", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Settings", "Mail simulator"], [], 20],
-    ["auditor", USERS.auditor, ["Audit log", "Agent monitor", "Operations & cost", "Enquiries", "RFQs"], ["Mailboxes", "Mail simulator"], 17],
+    ["sales executive", USERS.salesExec, ["Approvals", "Enquiries", "Quotations", "Pipeline", "Customers", "Master data"], ["Requisitions", "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Mail simulator"], 18],
+    ["purchase executive", USERS.purchaseExec, ["Approvals", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Master data"], ["Enquiries", "Quotations", "Operations & cost", "Audit log", "Mail simulator"], 18],
+    ["platform admin", USERS.admin, ["Approvals", "Enquiries", "Quotations", "Pipeline", "Customers", "Requisitions", "RFQs", "Purchase orders", "Suppliers", "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Settings", "Mail simulator", "Master data"], [], 21],
+    ["auditor", USERS.auditor, ["Audit log", "Agent monitor", "Operations & cost", "Enquiries", "RFQs", "Master data"], ["Mailboxes", "Mail simulator"], 18],
   ];
   for (const [name, user, shown, hidden, most] of CASES) {
     test(`${name} sidebar matches the role`, async ({ page }) => {

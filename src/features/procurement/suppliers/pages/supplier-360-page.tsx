@@ -70,7 +70,7 @@ export function Supplier360Page() {
         <TabsContent value="profile" className="mt-3">
           <Panel title="Profile">
             <KeyValueList columns={3} items={[["Name", s.name], ["Supplier ID", s.id], ["GSTIN", s.gstin ?? "—"], ["City", s.city ?? "—"], ["PO contact", s.email], ["Domain", s.domain ?? "—"], ["Payment terms", s.payment_terms_days != null ? `${s.payment_terms_days} days` : "—"], ["Advance", s.advance_pct != null ? `${s.advance_pct}%` : "—"], ["External ref", s.external_ref ?? "—"]]} />
-            <p className="mt-3 text-support text-muted-foreground">Contacts and terms are maintained in the ERP.</p>
+            <p className="mt-3 text-support text-muted-foreground">Contacts and terms are maintained under Master data (standalone, no ERP).</p>
           </Panel>
         </TabsContent>
         <TabsContent value="timeline" className="mt-3"><Panel title="Activity"><EntityHistory entityIds={[s.id]} filterable /></Panel></TabsContent>
