@@ -29,4 +29,8 @@ export async function logout(): Promise<void> {
   }
 }
 
+/** Self-service password change: the current password plus a new one that meets the server's rules. */
+export const changePassword = (current_password: string, new_password: string) =>
+  api.post<{ ok: boolean; other_sessions_revoked: number }>("/api/v1/auth/password", { current_password, new_password });
+
 export const fetchSystemInfo = (signal?: AbortSignal) => api.get<SystemInfo>("/api/v1/system/info", { signal });

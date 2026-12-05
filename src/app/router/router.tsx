@@ -40,6 +40,7 @@ const P = {
   purchaseOrder: page(() => import("@/features/procurement/purchase-orders/pages/purchase-order-detail-page"), "PurchaseOrderDetailPage"),
   delay: page(() => import("@/features/procurement/tracking/pages/delay-detail-page"), "DelayDetailPage"),
   procReports: page(() => import("@/features/procurement/reports/pages/procurement-reports-page"), "ProcurementReportsPage"),
+  masterData: page(() => import("@/features/master-data/pages/master-data-page"), "MasterDataPage"),
   // Platform
   approvals: page(() => import("@/features/platform/approvals/pages/approval-queue-page"), "ApprovalQueuePage"),
   approval: page(() => import("@/features/platform/approvals/pages/approval-detail-page"), "ApprovalDetailPage"),
@@ -115,6 +116,9 @@ export const routes: RouteObject[] = [
           r("procurement/delays/:id", "UI-PR-10", P.delay),
           r("procurement/reports", "UI-PR-01:reports", P.procReports),
           r("procurement/supplier-followups/:id", "UI-PR-06", SupplierFollowupResolver),
+          // Master data (standalone, no ERP)
+          r("master-data", "PROPOSED-MDM", P.masterData),
+          r("master-data/:type", "PROPOSED-MDM", P.masterData),
           // Platform
           r("platform/approvals", "UI-PL-02", P.approvals),
           r("platform/approvals/:id", "UI-PL-02", P.approval),

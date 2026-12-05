@@ -6,6 +6,9 @@ import { AuthProvider } from "@/app/providers/auth-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/features/auth";
 import { mockLogin, renderWithProviders } from "@/test/render";
+import { http, HttpResponse } from "msw";
+import { server } from "@/mocks/server";
+import { comparisons } from "@/mocks/data";
 import { ComparisonPage } from "./comparison-page";
 
 // Like the app's route guard: render once the session is known.
@@ -60,5 +63,19 @@ describe("Supplier selection sheet on the comparison (UI-PR-09)", () => {
     // Chapter 13 snapshot: the customer order is not confirmed yet, so the API answers DEMAND_PROVISIONAL.
     await waitFor(() => expect(screen.getAllByText(/Demand is still provisional/).length).toBeGreaterThan(0));
     expect(screen.queryByText("approval page")).toBeNull();
+  });
+});
+
+describe("Comparison recommendation withheld by SQ-0 (OBS-02)", () => {
+  it("shows the server's reason instead of claiming that no quotation is eligible", async () => {
+    const base = comparisons.find((c) => c.id === "CMP-2026-0061")!;
+    const withheld = { ...base, recommended_supplier_id: null, recommended_quotation_id: null,
+      rows: base.rows.map((r) => ({ ...r, recommended: false })),
+      recommendation_reasons: ["recommendation withheld: quotation(s) SQ-2026-0301 need review before ranking (SQ-0)"] };
+    server.use(http.get("*/api/v1/procurement/comparisons/:id", () => HttpResponse.json(withheld)));
+    await mockLogin("purchase.manager@company.example");
+    renderWithProviders(ui, { route: "/procurement/comparisons/CMP-2026-0061" });
+    expect(await screen.findByText(/recommendation withheld: quotation\(s\) SQ-2026-0301 need review/, undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByText(/no quotation is eligible yet/)).toBeNull();
   });
 });

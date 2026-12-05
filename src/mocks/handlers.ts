@@ -68,6 +68,31 @@ const outlook = {
 };
 const saveOutlook = () => store?.setItem("mock.outlook", JSON.stringify({ status: outlook.status, account_email: outlook.account_email, connected_at: outlook.connected_at, last_sync_at: outlook.last_sync_at }));
 
+// Master data mock: field descriptors mirror app/platform/mdm.py for two types (enough for the screen, axe and unit tests).
+const mdField = (name: string, label: string, kind = "str", extra: Record<string, unknown> = {}) =>
+  ({ name, label, kind, required: false, max_len: null, options: [], ref: null, readonly: false, generated: false, default: null, help: "", min: null, max: null, ...extra });
+const mdTypes = () => [
+  {
+    name: "customers", label: "Customers", group: "Sales", read: ["sales.read"], write: "masterdata.customer_write", pk: "id", key: ["id"], can_create: true,
+    description: "Customer master used for enquiry matching, quotations and opportunities.", used_by: "AG-02 customer matching, quotations",
+    columns: ["id", "name", "gstin", "city", "active"], search: ["id", "name", "gstin", "city"],
+    fields: [mdField("id", "Customer code", "code", { generated: true }), mdField("name", "Name", "str", { required: true }), mdField("gstin", "GSTIN", "gstin"),
+      mdField("city", "City"), mdField("active", "Active", "bool", { default: true })],
+  },
+  {
+    name: "items", label: "Materials and items", group: "Materials", read: ["sales.read", "procurement.read"], write: "masterdata.item_write", pk: "id", key: ["id"], can_create: true,
+    description: "Material and item master.", used_by: "AG-02 item matching; AG-04 RFQs and POs",
+    columns: ["id", "description", "item_type", "uom", "active"], search: ["id", "description"],
+    fields: [mdField("id", "Item code", "code", { required: true }), mdField("description", "Description", "str", { required: true }),
+      mdField("item_type", "Type", "enum", { required: true, options: ["FG", "RM", "WIP"] }), mdField("uom", "Unit of measure", "code", { required: true }),
+      mdField("active", "Active", "bool", { default: true })],
+  },
+];
+const mdRows: Record<string, Record<string, unknown>[]> = {
+  customers: [{ _pk: "CUST-0042", _row_version: 1, _data_mode: "simulated", _source_system: "fixture", id: "CUST-0042", name: "Kaveri Motion Systems Pvt Ltd", gstin: "33AAACK1234F1Z5", city: "Hosur", active: true }],
+  items: [{ _pk: "ALU-HSG-120", _row_version: 1, _data_mode: "simulated", _source_system: "fixture", id: "ALU-HSG-120", description: "Aluminium motor housing 120 mm", item_type: "FG", uom: "PCS", active: true }],
+};
+
 export const handlers = [
   // ------------------------------------------------------------ auth / system
   http.post(`${API}/auth/login`, async ({ request }) => {
@@ -82,6 +107,38 @@ export const handlers = [
     setSession(null);
     return HttpResponse.json({ ok: true });
   }),
+  // Mirrors POST /api/v1/auth/password (current password required, at least 12 characters, other sessions signed out).
+  http.post(`${API}/auth/password`, guard(null, async ({ request }) => {
+    const b = (await request.json()) as { current_password?: string; new_password?: string };
+    if (!b.current_password) return problem(400, "current password is wrong", "INVALID_CURRENT_PASSWORD");
+    if (!b.new_password || b.new_password.length < 12) return problem(422, "new password rejected: at least 12 characters", "PASSWORD_POLICY");
+    return HttpResponse.json({ ok: true, other_sessions_revoked: 0 });
+  })),
+  // ------------------------------------------------------------ master data (mirrors /api/v1/master-data; two types, read + create)
+  http.get(`${API}/master-data/types`, guard(null, () => HttpResponse.json({ types: mdTypes().filter((t) => t.read.some(can)).map(({ read: _r, write, ...t }) => ({ ...t, can_write: can(write) })) }))),
+  http.get(`${API}/master-data/:type`, guard(null, ({ params }) => {
+    const t = mdTypes().find((x) => x.name === params.type);
+    if (!t || !t.read.some(can)) return problem(403, "no access", "FORBIDDEN");
+    const items = mdRows[t.name] ?? [];
+    return HttpResponse.json({ type: t.name, items, total: items.length });
+  })),
+  http.get(`${API}/master-data/:type/:pk`, guard(null, ({ params }) => {
+    const rec = (mdRows[String(params.type)] ?? []).find((r) => r._pk === params.pk);
+    if (!rec) return problem(404, "not found", "NOT_FOUND");
+    const t = mdTypes().find((x) => x.name === params.type)!;
+    return HttpResponse.json({ record: rec, references: {}, history: [], can_write: can(t.write) });
+  })),
+  http.post(`${API}/master-data/:type`, guard(null, async ({ params, request }) => {
+    const t = mdTypes().find((x) => x.name === params.type);
+    if (!t || !can(t.write)) return problem(403, "permission required", "FORBIDDEN");
+    const { values } = (await request.json()) as { values: Record<string, unknown> };
+    const missing = t.fields.filter((f) => f.required && !f.generated && (values[f.name] == null || values[f.name] === "")).map((f) => `${f.label} (${f.name}) is required`);
+    if (missing.length) return HttpResponse.json({ status: 422, code: "VALIDATION_FAILED", detail: missing.join("; "), errors: missing }, { status: 422 });
+    const pk = String(values[t.pk] ?? `CUST-2026-${String((mdRows[t.name]?.length ?? 0) + 1).padStart(4, "0")}`);
+    const rec = { ...values, [t.pk]: pk, _pk: pk, _row_version: 1, _data_mode: "live", _source_system: "standalone", active: values.active ?? true };
+    (mdRows[t.name] ??= []).push(rec);
+    return HttpResponse.json({ record: rec }, { status: 201 });
+  })),
   http.get(`${API}/auth/me`, () => (session ? HttpResponse.json({ user: session, csrf_token: "mock-csrf" }) : problem(401, "Not signed in", "UNAUTHENTICATED"))),
   http.get(`${API}/system/info`, guard(null, () => HttpResponse.json({ env: "development", mail_mode: "simulator", llm_provider: "fixture", erp_mode: "fixture", emergency_stop: db.state.emergencyStop, data_notice: "Mock mode: in-browser fixture data (MSW). Nothing reaches the backend." }))),
   http.get(`${API}/stream`, guard(null, () => {

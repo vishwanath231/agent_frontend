@@ -25,9 +25,12 @@ import { formatQty } from "@/utils/quantity";
 import { cn } from "@/lib/utils";
 import { useSupplierQuote, useSupplierQuotes } from "../../api/procurement-queries";
 import { SqReviewForm } from "../components/sq-review-form";
+import { SqGuardReview, isGuardReason } from "../components/sq-guard-review";
 import { agentName } from "@/lib/agents";
 
 const URL_KEYS = ["queue"] as const;
+/** Conflicts still open: other conflicts, plus SQ-0 reasons that block and are not resolved with evidence. */
+const openConflicts = (q: SupplierQuotation) => q.conflicts.filter((c) => !isGuardReason(c) || (c.blocking && !c.resolved)).length;
 const NEEDS_REVIEW = new Set(["conflict", "needs_info", "parse_failed"]);
 const QUEUES = [
   { value: "review", label: "Needs review" },
@@ -65,7 +68,7 @@ export function QuoteReviewPage() {
                     <div className="mt-0.5 truncate text-muted-foreground">{q.supplier_name ?? q.supplier_id ?? "Unknown supplier"} · {q.rfq_id ?? "no RFQ"}</div>
                     <div className="mt-1 flex items-center gap-2 text-support text-subtle-foreground">
                       <span className="tabular">{q.unit_price ? formatUnitPrice(q.unit_price) : "price missing"}</span>
-                      {q.conflicts.length > 0 && <Pill tone="danger">{q.conflicts.length} conflict{q.conflicts.length > 1 ? "s" : ""}</Pill>}
+                      {openConflicts(q) > 0 && <Pill tone="danger">{openConflicts(q)} conflict{openConflicts(q) > 1 ? "s" : ""}</Pill>}
                       {q.missing_fields.length > 0 && <Pill tone="warning">{q.missing_fields.length} missing</Pill>}
                       <span className="ml-auto">{formatAge(q.created_at)}</span>
                     </div>
@@ -122,7 +125,8 @@ function QuoteView({ q }: { q: SupplierQuotation }) {
       {conf != null && conf < LOW_CONFIDENCE && <InlineWarning>Extraction confidence is {formatPercent(conf * 100, 0)}, below 70 %. Check every value against the source before accepting.</InlineWarning>}
       {q.status === "parse_failed" && <InlineWarning tone="danger">The procurement assistant could not read this reply ({q.missing_fields.join(", ") || "unreadable"}). Enter the values from the source by hand.</InlineWarning>}
       {q.status === "superseded" && <InlineWarning tone="info">A newer reply from this supplier replaced this quotation. It is kept for the audit trail.</InlineWarning>}
-      <DataGaps missing={q.missing_fields} conflicts={q.conflicts} note="The comparison only uses quotations accepted for comparison." />
+      <DataGaps missing={q.missing_fields} conflicts={q.conflicts.filter((c) => !isGuardReason(c))} note="The comparison only uses quotations accepted for comparison." />
+      <SqGuardReview q={q} canWrite={write} />
 
       <div className="grid gap-4 2xl:grid-cols-2">
         <Panel title="Source" description={q.source_message ? `From ${q.source_message.from}` : undefined}>
@@ -175,7 +179,7 @@ function QuoteView({ q }: { q: SupplierQuotation }) {
           </TabsContent>
           {write && (
             <TabsContent value="review">
-              <Panel title="Correct the extracted values" description="Only fields you change are sent. The server re-checks footing and landed cost and sets the status.">
+              <Panel title="Correct the extracted values" description="Only fields you change are sent. The server re-checks footing and landed cost and sets the status. A correction never clears an SQ-0 review reason: resolve those with the supplier's evidence under 'Review reasons (SQ-0)'.">
                 <SqReviewForm q={q} onDone={() => setTab("values")} />
               </Panel>
             </TabsContent>

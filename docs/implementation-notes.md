@@ -76,6 +76,12 @@ as listed below.
 - **Hidden actions:** these are a convenience only. Every action is enforced by the API, and the UI maps 401/403/409/422 problem codes to messages.
 - **Secrets:** `.env*` are git-ignored (except `.env.example` and the secret-free `.env.mock`). The live end-to-end test
   reads the demo password from `E2E_PASSWORD` at run time.
+- **Password change (05-Dec-2026, production hardening):** *Account menu → Change password*
+  (`features/auth/components/change-password-dialog.tsx`). It calls `POST /api/v1/auth/password`. The server enforces the
+  password rules (at least 12 characters, not common, not containing the e-mail name) and signs out the user's other
+  sessions. The dialog checks only length and that the two entries match, and shows the server's refusal as is.
+- **nginx (`deploy/nginx.conf.template`):** also sends HSTS (honoured only over HTTPS) and `Cross-Origin-Opener-Policy`.
+  It never proxies `/api/openapi.json` or `/api/docs`. Base images in the `Dockerfile` are pinned by digest.
 
 ## Test status (run on 2026-12-03, Windows 11, Node 22, Chrome stable)
 

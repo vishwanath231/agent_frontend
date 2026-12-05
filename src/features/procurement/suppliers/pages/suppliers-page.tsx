@@ -19,7 +19,7 @@ import { useSupplierLookup, useSuppliers } from "../../api/procurement-queries";
 const OTD_ALERT = 85;
 
 /**
- * UI-PR-04 Supplier directory (read-only: supplier master is maintained in the ERP). Pick an item to see the
+ * UI-PR-04 Supplier directory (read-only here: the supplier master is maintained under Master data). Pick an item to see the
  * approved list for it with last price, lead time and risk flags (PR-BR-03).
  */
 export function SuppliersPage() {
@@ -40,7 +40,7 @@ export function SuppliersPage() {
   ], []);
   return (
     <Page>
-      <PageHeader title="Suppliers" screenId="UI-PR-04" description="Supplier directory with approval status and headline performance. Supplier master data is maintained in the ERP." />
+      <PageHeader title="Suppliers" screenId="UI-PR-04" description="Supplier directory with approval status and headline performance. Supplier master data is maintained under Master data." />
       <Panel className="mb-4" title="Approved list for an item" description="Last price, lead time, OTD and risk flags per supplier">
         <div className="grid gap-3">
           <div className="grid max-w-md gap-1.5">
