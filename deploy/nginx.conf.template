@@ -32,6 +32,16 @@ server {
         client_max_body_size 25m;
     }
 
+    # Outlook OAuth callback (agent-backend OUTLOOK_REDIRECT_URI): Microsoft redirects the browser here after sign-in,
+    # outside /api. Exactly this path; the backend trusts only the single-use state from an administrator's connect call.
+    location = /auth/outlook/callback {
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     # The development mock worker must never be served, even if copied by mistake.
     location = /mockServiceWorker.js { return 404; }
 
