@@ -5,6 +5,7 @@ type Params = Record<string, string | number | boolean | null | undefined>;
 
 export const queryKeys = {
   session: ["session"] as const,
+  demoAccount: ["auth", "demo-account"] as const,
   systemInfo: ["platform", "system-info"] as const,
   users: ["platform", "users"] as const,
   items: ["master", "items"] as const,

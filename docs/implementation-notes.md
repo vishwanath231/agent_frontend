@@ -106,6 +106,14 @@ as listed below.
   (`features/auth/components/change-password-dialog.tsx`). It calls `POST /api/v1/auth/password`. The server enforces the
   password rules (at least 12 characters, not common, not containing the e-mail name) and signs out the user's other
   sessions. The dialog checks only length and that the two entries match, and shows the server's refusal as is.
+- **Demo sign-in (06-Dec-2026, PROPOSED):** when the backend sets `DEMO_LOGIN_EMAIL` (development/test/demo only; refused
+  in pilot/production), the login page asks `GET /api/v1/auth/demo`. That returns the account's e-mail and name, which the
+  server checks in its database. The page fills the e-mail field and signs in through `POST /api/v1/auth/demo-login`: an
+  ordinary server session (HttpOnly cookie + CSRF token), with no password anywhere in the browser. **Sign out** pauses the
+  automatic sign-in on that device (`localStorage` flag `auth.demoAutoSignInPaused`, `features/auth/demo-sign-in.ts`).
+  Then the password form stays for other users, with a "Continue as demo account" button. The demo e-mail is never in
+  the bundle: off (the default) means no extra UI. The MSW mock answers "off". `e2e/helpers.ts` sets the pause flag, so
+  form sign-ins never race the automatic one on a live backend.
 - **nginx (`deploy/nginx.conf.template`):** also sends HSTS (honoured only over HTTPS) and `Cross-Origin-Opener-Policy`.
   It never proxies `/api/openapi.json` or `/api/docs`. Base images in the `Dockerfile` are pinned by digest.
 
@@ -132,4 +140,5 @@ Playwright's bundled Chromium was not installed on this machine; the runs used i
 | `e2e/a11y.spec.ts --grep AGENT-FLOW` (axe, installed Chrome) | 2/2 pass (system overview, execution flow) |
 | Bundle (vite build + manifest) | sign-in path +0.45 KiB gzip against a control build of the same tree without the change (307.2 vs 306.7 KiB); no diagram-library code in the initial files; Agent Flow chunks 397.6 KiB raw / 131.7 KiB gzip, loaded on demand |
 | Screenshots | `docs/screenshots/agent-flow-*.png` (1440 light / dark, 390 mobile; mock mode) |
+| Stale-page recovery (`src/app/errors/stale-chunk.ts`) | after a release, a tab on the previous version reloads itself once when a lazy chunk is gone (no loop); otherwise "A new version is available". 2 unit tests; browser check on a production build |
 

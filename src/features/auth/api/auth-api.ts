@@ -1,6 +1,6 @@
 import { api, setCsrfToken } from "@/api/client";
 import { ApiError } from "@/api/error-mapper";
-import type { SessionResponse, SessionUser, SystemInfo } from "@/api/types";
+import type { DemoAccount, SessionResponse, SessionUser, SystemInfo } from "@/api/types";
 
 /** API-02. Returns null when there is no valid session (401). */
 export async function fetchSession(signal?: AbortSignal): Promise<SessionUser | null> {
@@ -17,6 +17,19 @@ export async function fetchSession(signal?: AbortSignal): Promise<SessionUser | 
 /** API-01 demo login (local users). */
 export async function login(email: string, password: string): Promise<SessionUser> {
   const r = await api.post<SessionResponse>("/api/v1/auth/login", { email, password });
+  setCsrfToken(r.csrf_token);
+  return r.user;
+}
+
+/** Whether the server offers demo sign-in and for which account. The server checks the account in its database. */
+export const fetchDemoAccount = (signal?: AbortSignal) => api.get<DemoAccount>("/api/v1/auth/demo", { signal });
+
+/**
+ * Demo sign-in: the server opens an ordinary session (cookie + CSRF token) for its configured demo account. Sends only
+ * the e-mail the server reported; no password exists in the browser for it.
+ */
+export async function demoLogin(email: string): Promise<SessionUser> {
+  const r = await api.post<SessionResponse>("/api/v1/auth/demo-login", { email });
   setCsrfToken(r.csrf_token);
   return r.user;
 }

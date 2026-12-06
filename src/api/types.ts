@@ -46,6 +46,8 @@ export interface SessionResponse {
   user: SessionUser;
   csrf_token: string | null;
 }
+/** GET /api/v1/auth/demo: the account the server signs in without a password (DEMO_LOGIN_EMAIL, non-live profiles only). */
+export type DemoAccount = { enabled: true; email: string; name: string } | { enabled: false };
 export interface SystemInfo {
   env: string;
   mail_mode: "smtp" | "outlook" | "simulator";

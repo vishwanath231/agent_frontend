@@ -6,6 +6,8 @@ export interface AuthContextValue {
   status: "loading" | "authenticated" | "anonymous" | "error";
   error: Error | null;
   login: (email: string, password: string) => Promise<SessionUser>;
+  /** Demo sign-in to the server's configured demo account (no password); the same session as `login`. */
+  demoLogin: (email: string) => Promise<SessionUser>;
   logout: () => Promise<void>;
   /** True after the user chose Sign out (as opposed to a session that expired or was never there). */
   signedOut: boolean;

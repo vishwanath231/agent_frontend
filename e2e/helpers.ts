@@ -57,6 +57,8 @@ export async function settled(page: Page, { quietMs = 300, timeoutMs = 20_000 } 
 
 /** Signs in through the login form. Mock mode accepts any password; live mode needs E2E_PASSWORD. */
 export async function login(page: Page, email: string, password = process.env.E2E_PASSWORD ?? "mock-only") {
+  // A live backend with DEMO_LOGIN_EMAIL would sign the demo account in automatically; these tests use the form.
+  await page.addInitScript(() => localStorage.setItem("auth.demoAutoSignInPaused", "1"));
   await page.goto("/login");
   await page.evaluate(() => sessionStorage.removeItem("mock.session"));
   await page.goto("/login");

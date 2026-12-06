@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { isRouteErrorResponse, Link, useRouteError } from "react-router-dom";
 import { AlertTriangle, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isStaleChunkError } from "./stale-chunk";
 
 function Fallback({ title, message, onRetry }: { title: string; message: string; onRetry?: () => void }) {
   return (
@@ -36,7 +37,7 @@ export class RouteErrorBoundary extends Component<{ children: ReactNode }, { err
   }
   render() {
     if (this.state.error) {
-      const chunk = /dynamically imported module|Loading chunk|Failed to fetch/i.test(this.state.error.message);
+      const chunk = isStaleChunkError(this.state.error);
       return (
         <Fallback
           title={chunk ? "This page could not be loaded" : "Something went wrong on this page"}
@@ -53,6 +54,9 @@ export class RouteErrorBoundary extends Component<{ children: ReactNode }, { err
 export function RouterErrorElement() {
   const err = useRouteError();
   if (isRouteErrorResponse(err) && err.status === 404) return <NotFound />;
+  if (isStaleChunkError(err)) {
+    return <Fallback title="A new version is available" message="The console was updated while this page was open. Reload to continue." onRetry={() => window.location.reload()} />;
+  }
   return <Fallback title="Something went wrong" message={err instanceof Error ? err.message : "Unexpected error"} onRetry={() => window.location.reload()} />;
 }
 

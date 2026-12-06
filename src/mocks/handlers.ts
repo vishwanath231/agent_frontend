@@ -108,6 +108,9 @@ export const handlers = [
     setSession(null);
     return HttpResponse.json({ ok: true });
   }),
+  // Mirror GET /api/v1/auth/demo and POST /api/v1/auth/demo-login with DEMO_LOGIN_EMAIL unset (the backend default).
+  http.get(`${API}/auth/demo`, () => HttpResponse.json({ enabled: false })),
+  http.post(`${API}/auth/demo-login`, () => problem(404, "demo sign-in is not available", "DEMO_LOGIN_UNAVAILABLE")),
   // Mirrors POST /api/v1/auth/password (current password required, at least 12 characters, other sessions signed out).
   http.post(`${API}/auth/password`, guard(null, async ({ request }) => {
     const b = (await request.json()) as { current_password?: string; new_password?: string };

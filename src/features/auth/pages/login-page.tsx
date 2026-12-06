@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleX, Eye, EyeOff, FlaskConical, Lock, Mail, Moon, ShieldCheck, Sun } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,10 @@ import { APP_NAME, APP_SUBTITLE, DEMO_LOGIN, MOCK_MODE } from "@/app/config/env"
 import { useAnimatedThemeSwitch, useTheme } from "@/app/providers/theme-provider";
 import { DEMO_IDENTITIES, allowedNext, landingPath } from "@/constants/roles";
 import { describeError } from "@/api/error-mapper";
+import { queryKeys } from "@/api/query-keys";
 import { useAuth } from "../auth-context";
+import { fetchDemoAccount } from "../api/auth-api";
+import { demoAutoSignInPaused } from "../demo-sign-in";
 import { loginSchema, type LoginValues } from "../schemas/login-schema";
 import {
   ACCOUNT_TYPES, DEFAULT_ACCOUNT_TYPE, offerToPasswordManager, readRemembered, rememberSignIn, savedSignIn, writeRemembered, type AccountType,
@@ -45,9 +49,15 @@ function syncAutofill(el: HTMLFormElement | null, form: UseFormReturn<LoginValue
  * UI-PL-01: sign in with the company email and password (existing /auth/login: session cookie, CSRF, rate limit and
  * lockout stay server-side), then open the page the user was sent from if they may open it, else their start page
  * (Approvals). The account-type cards describe the configured roles; choosing one grants nothing.
+ *
+ * Demo sign-in: when the server reports a demo account (DEMO_LOGIN_EMAIL, non-live profiles; the account checked in its
+ * database), its email fills the field and the page signs in to it automatically through POST /auth/demo-login (an
+ * ordinary server session, no password anywhere in the browser), unless someone chose Sign out on this device. Then
+ * the password form stays for other users, with a button to continue as the demo account.
  */
 export function LoginPage() {
-  const { status, user, login } = useAuth();
+  const { status, user, login, demoLogin } = useAuth();
+  const qc = useQueryClient();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
   const [remembered] = useState(readRemembered);
@@ -75,11 +85,45 @@ export function LoginPage() {
   const next = sp.get("next");
   const selected = ACCOUNT_TYPES.find((t) => t.role === accountType) ?? ACCOUNT_TYPES[0];
 
+  // Asked on every visit while signed out (the server may have changed or deactivated the account meanwhile).
+  const demoQuery = useQuery({
+    queryKey: queryKeys.demoAccount,
+    queryFn: ({ signal }) => fetchDemoAccount(signal),
+    enabled: status === "anonymous",
+    staleTime: 0,
+    retry: false,
+  });
+  const demoAccount = demoQuery.data?.enabled ? demoQuery.data : null;
+  const demoEmail = demoAccount?.email;
+  const demoSignIn = useMutation({
+    mutationFn: (email: string) => demoLogin(email),
+    onSuccess: (u) => navigate(allowedNext(next, u.roles, u.permissions) ?? landingPath(u.roles, u.permissions), { replace: true }),
+    onError: () => void qc.invalidateQueries({ queryKey: queryKeys.demoAccount }), // e.g. deactivated meanwhile: hide the offer
+  });
+  const { mutate: startDemoSignIn } = demoSignIn;
+  const autoTried = useRef(false);
+
+  // Fill the email field with the demo account, unless the user typed one or this device remembers theirs.
+  useEffect(() => {
+    if (!demoEmail) return;
+    const current = form.getValues("email");
+    if (form.getFieldState("email").isDirty || (current && current !== demoEmail)) return;
+    form.setValue("email", demoEmail, { shouldValidate: true });
+  }, [demoEmail, form]);
+
+  // Sign in automatically, once per page visit, unless paused by an explicit Sign out on this device.
+  useEffect(() => {
+    if (status !== "anonymous" || !demoEmail || autoTried.current || demoAutoSignInPaused()) return;
+    autoTried.current = true;
+    startDemoSignIn(demoEmail);
+  }, [status, demoEmail, startDemoSignIn]);
+
   if (status === "loading") return <AppLoader />;
   if (status === "authenticated" && user) return <Navigate to={allowedNext(next, user.roles, user.permissions) ?? landingPath(user.roles, user.permissions)} replace />;
 
   const submit = form.handleSubmit(async (v) => {
     setError(null);
+    demoSignIn.reset();
     try {
       const u = await login(v.email, v.password);
       offerToPasswordManager(v.email.trim(), v.password, u.name);
@@ -130,6 +174,7 @@ export function LoginPage() {
 
   const [featured, ...others] = ACCOUNT_TYPES;
   const SelectedIcon = selected.icon;
+  const shownError = error ?? (demoSignIn.error ? describeError(demoSignIn.error) : null);
 
   return (
     <div className="relative min-h-svh overflow-x-hidden bg-background">
@@ -174,11 +219,11 @@ export function LoginPage() {
               </Alert>
             )}
 
-            {error && (
+            {shownError && (
               <Alert variant="destructive" className="mt-4" role="alert">
                 <CircleX aria-hidden />
-                <AlertTitle>{error.status === 401 ? "Email or password is incorrect" : error.title}</AlertTitle>
-                <AlertDescription>{error.status === 401 ? "Check both and try again." : error.message}</AlertDescription>
+                <AlertTitle>{shownError.status === 401 ? "Email or password is incorrect" : shownError.title}</AlertTitle>
+                <AlertDescription>{shownError.status === 401 ? "Check both and try again." : shownError.message}</AlertDescription>
               </Alert>
             )}
 
@@ -241,11 +286,37 @@ export function LoginPage() {
                     <span id="remember-hint" className="block text-xs text-muted-foreground">Only on a device you trust. Your password is never stored.</span>
                   </span>
                 </label>
-                <SubmitButton type="submit" size="lg" className={cn("w-full", PRIMARY_TEXT_DARK, "dark:hover:bg-[color-mix(in_oklab,var(--primary)_75%,black)]")} pending={form.formState.isSubmitting} pendingLabel="Signing in">
+                <SubmitButton type="submit" size="lg" disabled={demoSignIn.isPending} className={cn("w-full", PRIMARY_TEXT_DARK, "dark:hover:bg-[color-mix(in_oklab,var(--primary)_75%,black)]")} pending={form.formState.isSubmitting} pendingLabel="Signing in">
                   Sign in
                 </SubmitButton>
               </form>
             </Form>
+
+            {demoAccount && (
+              <div className="mt-5 border-t border-hairline pt-4">
+                <p id="demo-sign-in-note" className="flex gap-2 text-xs text-muted-foreground">
+                  <FlaskConical aria-hidden className="mt-px size-3.5 shrink-0 text-simulated" />
+                  <span>
+                    Demo environment: continue as <span className="font-medium text-foreground">{demoAccount.name}</span> ({demoAccount.email}) without a password.
+                  </span>
+                </p>
+                <SubmitButton
+                  type="button"
+                  variant="outline"
+                  className="mt-3 w-full"
+                  aria-describedby="demo-sign-in-note"
+                  disabled={form.formState.isSubmitting}
+                  pending={demoSignIn.isPending}
+                  pendingLabel="Signing in to the demo account"
+                  onClick={() => {
+                    setError(null);
+                    demoSignIn.mutate(demoAccount.email);
+                  }}
+                >
+                  Continue as demo account
+                </SubmitButton>
+              </div>
+            )}
 
             <p className="mt-6 flex gap-2 border-t border-hairline pt-4 text-xs text-muted-foreground">
               <ShieldCheck aria-hidden strokeWidth={1.75} className="mt-px size-4 shrink-0 text-primary" />

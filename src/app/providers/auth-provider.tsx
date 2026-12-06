@@ -4,7 +4,8 @@ import { onUnauthorized } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import { sseClient } from "@/api/sse-client";
 import { AuthContext, type AuthContextValue } from "@/features/auth/auth-context";
-import { fetchSession, login as apiLogin, logout as apiLogout } from "@/features/auth/api/auth-api";
+import { demoLogin as apiDemoLogin, fetchSession, login as apiLogin, logout as apiLogout } from "@/features/auth/api/auth-api";
+import { pauseDemoAutoSignIn, resumeDemoAutoSignIn } from "@/features/auth/demo-sign-in";
 import type { SessionUser } from "@/api/types";
 
 const SIGN_OUT_KEY = "auth.signedOutAt";
@@ -45,9 +46,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const user = session.data ?? null;
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const u = await apiLogin(email, password);
+  // Every sign-in method starts from a clean cache: the previous user's responses never reach the next one.
+  const startSession = useCallback(
+    (u: SessionUser) => {
       setSignedOut(false);
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "session" });
       qc.setQueryData<SessionUser | null>(queryKeys.session, u);
@@ -56,8 +57,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [qc],
   );
 
+  const login = useCallback(async (email: string, password: string) => startSession(await apiLogin(email, password)), [startSession]);
+
+  const demoLogin = useCallback(
+    async (email: string) => {
+      const u = await apiDemoLogin(email);
+      resumeDemoAutoSignIn();
+      return startSession(u);
+    },
+    [startSession],
+  );
+
   // The local session ends even if the server call fails (network error, session already expired).
   const logout = useCallback(async () => {
+    // First, so neither this tab's login page nor another tab (told below) signs the demo account straight back in.
+    pauseDemoAutoSignIn();
     sseClient.stop();
     try {
       await apiLogout();
@@ -81,13 +95,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status: session.isPending ? "loading" : session.isError ? "error" : user ? "authenticated" : "anonymous",
       error: session.error,
       login,
+      demoLogin,
       logout,
       signedOut,
       can: (p) => !!user?.permissions.includes(p),
       hasRole: (...roles) => !!user && roles.some((r) => user.roles.includes(r)),
       retry: () => void session.refetch(),
     }),
-    [user, session, login, logout, signedOut],
+    [user, session, login, demoLogin, logout, signedOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -4,8 +4,10 @@ import "@/styles/globals.css";
 import { App } from "@/app/app";
 import { MOCK_MODE } from "@/app/config/env";
 import { applyStoredTheme } from "@/app/providers/theme-provider";
+import { installStaleChunkRecovery } from "@/app/errors/stale-chunk";
 
 applyStoredTheme();
+installStaleChunkRecovery();
 
 async function enableMocks() {
   // Explicit switch only (VITE_ENABLE_MOCKS=true in a dev build). The import is dead code in production builds,
