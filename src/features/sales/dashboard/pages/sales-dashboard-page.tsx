@@ -155,10 +155,10 @@ export function SalesDashboardPage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <MetricCard label="Enquiries today" value={v("enquiries_today")} context={m ? `${m.quotations_sent_today} quotations sent today` : undefined} to="/sales/enquiries" />
           <MetricCard label="Needs info" value={v("needs_info")} emphasis={n("needs_info") ? "warning" : "default"} context="Enquiries with gaps to resolve" to="/sales/enquiries?enq_f=%5B%7B%22id%22%3A%22status%22%2C%22value%22%3A%22needs_info%22%7D%5D" />
-          <MetricCard label="Awaiting approval" value={v("awaiting_approval")} context="Quotations in the approval queue" to="/platform/approvals" />
+          <MetricCard label="Awaiting approval" value={v("awaiting_approval")} context="Quotations in the approval queue" to="/approvals" />
           <MetricCard label="Awaiting customer" value={v("awaiting_customer")} context="Sent, no reply yet" to="/sales/reports?report=pending_quotes" />
           <MetricCard label="Follow-ups due" value={v("followups_due")} emphasis={n("followups_due") ? "warning" : "default"} context="Due today or overdue" to="/sales/quotations?view=followups" />
-          <MetricCard label="SLA overdue" value={m ? slaOverdue : "—"} emphasis={slaOverdue ? "danger" : "default"} context={m ? `${v("enquiries_sla_overdue")} enquiries · ${v("approvals_sla_overdue")} approvals` : undefined} to="/platform/approvals" />
+          <MetricCard label="SLA overdue" value={m ? slaOverdue : "—"} emphasis={slaOverdue ? "danger" : "default"} context={m ? `${v("enquiries_sla_overdue")} enquiries · ${v("approvals_sla_overdue")} approvals` : undefined} to="/approvals" />
         </div>
       )}
 
@@ -186,7 +186,7 @@ export function SalesDashboardPage() {
             />
           </Panel>
           {can("approvals.read") && (
-            <Panel title="Waiting for my decision" flush actions={<Button variant="ghost" size="sm" asChild><Link to="/platform/approvals">Approval queue</Link></Button>}>
+            <Panel title="Waiting for my decision" flush actions={<Button variant="ghost" size="sm" asChild><Link to="/approvals">Approval queue</Link></Button>}>
               {approvals.isLoading ? (
                 <div className="p-4"><KpiSkeleton count={2} /></div>
               ) : approvals.data?.items.length ? (

@@ -6,7 +6,7 @@ import { login, USERS } from "./helpers";
 test.describe("Stage 2 SLA clocks", () => {
   test("approval queue and detail show the overdue SLA with an escalation banner and a separate expiry column", async ({ page }) => {
     await login(page, USERS.salesHead);
-    await page.goto("/platform/approvals?tab=pending");
+    await page.goto("/approvals?tab=pending");
     await expect(page.getByText(/1 approval has passed the SLA \(APR-2026-0301\)/)).toBeVisible();
     const row = page.getByRole("row", { name: /APR-2026-0301/ });
     await expect(row.getByText(/^Overdue /)).toBeVisible();

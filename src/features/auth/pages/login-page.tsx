@@ -1,200 +1,358 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleX, Eye, EyeOff, FlaskConical, Lock, Mail, ShieldCheck } from "lucide-react";
+import { Check, CircleX, Eye, EyeOff, FlaskConical, Lock, Mail, Moon, ShieldCheck, Sun } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { SubmitButton } from "@/components/feedback/submit-button";
 import { AppLoader } from "@/components/feedback/app-loader";
 import { BrandMark } from "@/components/layout/brand-mark";
-import { GearArt } from "@/components/brand/gear-art";
 import { cn } from "@/lib/utils";
 import { APP_NAME, APP_SUBTITLE, DEMO_LOGIN, MOCK_MODE } from "@/app/config/env";
-import { DEMO_IDENTITIES, landingPath } from "@/constants/roles";
+import { useAnimatedThemeSwitch, useTheme } from "@/app/providers/theme-provider";
+import { DEMO_IDENTITIES, allowedNext, landingPath } from "@/constants/roles";
 import { describeError } from "@/api/error-mapper";
 import { useAuth } from "../auth-context";
 import { loginSchema, type LoginValues } from "../schemas/login-schema";
+import {
+  ACCOUNT_TYPES, DEFAULT_ACCOUNT_TYPE, offerToPasswordManager, readRemembered, rememberSignIn, savedSignIn, writeRemembered, type AccountType,
+} from "../account-types";
 
-/** Sign-in text field look (design system): leading icon, 32px tall, focus ring at 15 %, red when invalid. */
+/** Sign-in text field look (design system): leading icon, focus ring at 15 %, red when invalid. */
 const AUTH_INPUT =
   "h-10 w-full rounded-md border border-input bg-card pl-9 text-sm text-foreground shadow-xs transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-subtle-foreground hover:border-subtle-foreground/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/15 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/15 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70";
 const AUTH_ICON = "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground";
+const LABEL = "mb-1.5 text-[0.8125rem] text-foreground data-[error=true]:text-foreground";
+/** White text on the dark theme's primary is 4.0:1; a slightly deeper primary keeps it at WCAG AA (about 5.9:1). */
+const PRIMARY_TEXT_DARK = "dark:bg-[color-mix(in_oklab,var(--primary)_85%,black)]";
 
-/** UI-PL-01: sign in, then land on the role's start screen (or the page the user was sent from). */
+/**
+ * Browser and password-manager autofill can put values into the fields without an input event (Chrome fills on page
+ * load and releases the values at the first user gesture). Copy what the fields hold into the form state, so a
+ * re-render never clears an autofilled value and one click on "Sign in" submits it.
+ */
+function syncAutofill(el: HTMLFormElement | null, form: UseFormReturn<LoginValues>) {
+  if (!el) return;
+  for (const name of ["email", "password"] as const) {
+    const input = el.elements.namedItem(name);
+    if (input instanceof HTMLInputElement && input.value !== form.getValues(name)) form.setValue(name, input.value);
+  }
+}
+
+/**
+ * UI-PL-01: sign in with the company email and password (existing /auth/login: session cookie, CSRF, rate limit and
+ * lockout stay server-side), then open the page the user was sent from if they may open it, else their start page
+ * (Approvals). The account-type cards describe the configured roles; choosing one grants nothing.
+ */
 export function LoginPage() {
   const { status, user, login } = useAuth();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
+  const [remembered] = useState(readRemembered);
+  const [accountType, setAccountType] = useState(remembered?.role ?? DEFAULT_ACCOUNT_TYPE);
+  const [remember, setRemember] = useState(!!remembered);
   const [show, setShow] = useState(false);
   const [error, setError] = useState<ReturnType<typeof describeError> | null>(null);
-  const form = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } });
+  /** Why choosing a card filled nothing (per account type, so it disappears when another card is selected). */
+  const [notice, setNotice] = useState<{ role: string; text: string } | null>(null);
+  const fillSeq = useRef(0);
+  const form = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: remembered?.email ?? "", password: "" } });
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    // Capture phase on the document runs before React's own handlers: sync before a click, key press or blur can
+    // re-render a field (which would reset an autofilled value to the empty form state).
+    const sync = () => syncAutofill(formRef.current, form);
+    const events = ["pointerdown", "keydown", "focusout"] as const;
+    for (const ev of events) document.addEventListener(ev, sync, true);
+    return () => {
+      for (const ev of events) document.removeEventListener(ev, sync, true);
+    };
+  }, [form]);
 
   const next = sp.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  const selected = ACCOUNT_TYPES.find((t) => t.role === accountType) ?? ACCOUNT_TYPES[0];
 
   if (status === "loading") return <AppLoader />;
-  if (status === "authenticated" && user) return <Navigate to={safeNext ?? landingPath(user.roles, user.permissions)} replace />;
+  if (status === "authenticated" && user) return <Navigate to={allowedNext(next, user.roles, user.permissions) ?? landingPath(user.roles, user.permissions)} replace />;
 
-  const onSubmit = form.handleSubmit(async (v) => {
+  const submit = form.handleSubmit(async (v) => {
     setError(null);
     try {
       const u = await login(v.email, v.password);
-      navigate(safeNext ?? landingPath(u.roles, u.permissions), { replace: true });
+      offerToPasswordManager(v.email.trim(), v.password, u.name);
+      if (remember) rememberSignIn(v.email.trim(), accountType, u.roles);
+      else writeRemembered(null);
+      navigate(allowedNext(next, u.roles, u.permissions) ?? landingPath(u.roles, u.permissions), { replace: true });
     } catch (e) {
       setError(describeError(e));
       form.setValue("password", "");
       form.setFocus("password");
     }
   });
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    syncAutofill(e.currentTarget, form); // the values the fields hold now, autofilled ones included
+    return submit(e);
+  };
+
+  /**
+   * Choosing a card (click, tap, Enter or Space; also on the card that is already selected) fills the sign-in for it:
+   * the email remembered for that account type on this device (demo builds: the seeded demo email), and the email and
+   * password saved in the browser's password manager when the browser offers one. The page never holds a password.
+   */
+  const fillFor = async (role: string) => {
+    setAccountType(role);
+    setNotice(null);
+    const seq = ++fillSeq.current;
+    const known = remembered?.accounts[role] ?? (DEMO_LOGIN ? DEMO_IDENTITIES.find((d) => d.role === role)?.email : undefined);
+    if (known && known !== form.getValues("email")) {
+      form.setValue("email", known, { shouldValidate: true });
+      form.setValue("password", "");
+    }
+    const saved = await savedSignIn(); // may show the browser's own account chooser
+    if (seq !== fillSeq.current) return; // another card was chosen meanwhile
+    // Focus moves after the card's click has finished (the browser's own label handling would otherwise take it back).
+    const focusLater = (fn: () => void) => window.setTimeout(fn, 0);
+    if (saved) {
+      form.setValue("email", saved.id, { shouldValidate: true });
+      form.setValue("password", saved.password, { shouldValidate: true });
+      focusLater(() => formRef.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()); // one click or Enter signs in
+      return;
+    }
+    if (known) focusLater(() => form.setFocus("password")); // the browser offers its saved password for this email here
+    else {
+      const name = ACCOUNT_TYPES.find((t) => t.role === role)?.name ?? role;
+      setNotice({ role, text: `No sign-in for ${name} is saved in this browser yet. Sign in once and let the browser save the password; next time this card fills it.` });
+    }
+  };
+
+  const [featured, ...others] = ACCOUNT_TYPES;
+  const SelectedIcon = selected.icon;
 
   return (
-    // Design system auth layout: brand panel and form side by side from lg (5fr / 6fr), stacked below it.
-    <div className="grid min-h-svh grid-cols-1 bg-background lg:grid-cols-[5fr_6fr]">
-      <aside className="relative hidden flex-col overflow-hidden bg-[color-mix(in_oklab,var(--primary)_90%,black)] p-8 text-sidebar-foreground sm:p-10 lg:flex xl:p-12">
-        <GearArt className="pointer-events-none absolute -right-24 -bottom-28 w-[36rem] text-white/[0.14]" />
-
-        <div className="relative flex items-center gap-3">
-          <span className="flex rounded-sm bg-white p-1.5 shadow-sm">
-            <BrandMark className="size-8" />
+    <div className="relative min-h-svh overflow-x-hidden bg-background">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[30rem] bg-[linear-gradient(to_right,color-mix(in_oklab,var(--primary)_16%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklab,var(--primary)_16%,transparent)_1px,transparent_1px)] mask-[linear-gradient(to_bottom,#000_0%,transparent_100%)] bg-size-[32px_32px]"
+      />
+      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 pt-6 sm:px-8">
+        <div className="flex items-center gap-3">
+          <span className="flex rounded-sm bg-white p-1.5 shadow-sm ring-1 ring-black/5">
+            <BrandMark className="size-7" />
           </span>
           <div className="leading-tight">
-            <p className="text-lg font-semibold tracking-tight text-white">{APP_NAME}</p>
-            <p className="mt-0.5 text-xs text-white/70">{APP_SUBTITLE}</p>
+            <p className="text-base font-semibold tracking-tight text-foreground">{APP_NAME}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{APP_SUBTITLE}</p>
           </div>
         </div>
+        <ThemeSwitch />
+      </header>
 
-        <div className="relative mt-14 max-w-xl xl:mt-16">
-          <span aria-hidden className="mb-5 block h-1 w-12 rounded-full bg-jlk-sky" />
-          <h2 className="text-3xl leading-[1.15] font-semibold tracking-tight text-balance text-white xl:text-4xl">Enquiry to quotation. Shortage to purchase order.</h2>
-          <p className="mt-5 max-w-md text-base/7 text-white/75">
-            <span className="block">Agents prepare drafts, comparisons and recommendations with their evidence.</span>
-            <span className="block font-semibold text-white">People review, approve and send. Nothing leaves the company without an approval.</span>
-          </p>
-          <ul className="mt-8 max-w-md space-y-3 text-sm text-white/75">
-            {["Every external message needs an approval bound to the exact version", "Missing data and conflicts are always shown", "Every action is recorded in a tamper-evident audit log"].map((t) => (
-              <li key={t} className="flex gap-2.5">
-                <ShieldCheck aria-hidden strokeWidth={1.75} className="mt-0.5 size-4 shrink-0 text-jlk-sky" />
-                {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
+      <main className="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-12 lg:py-12">
+        {/* Sign-in first in reading order (and on small screens); placed on the right from lg. */}
+        <section aria-labelledby="sign-in-title" className="lg:sticky lg:top-8 lg:col-start-2 lg:row-start-1">
+          <div className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-7">
+            <h1 id="sign-in-title" className="text-2xl font-semibold tracking-tight text-foreground">Sign in</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">Use your company account to continue.</p>
+            <p className="mt-4 flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground" aria-live="polite">
+              <SelectedIcon aria-hidden className="size-3.5 shrink-0 text-primary" />
+              Account type: <span className="font-medium text-foreground">{selected.name}</span>
+            </p>
+            {notice?.role === accountType && (
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                {notice.text}
+              </p>
+            )}
 
-      <main className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 py-12 sm:px-10">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,color-mix(in_oklab,var(--primary)_22%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklab,var(--primary)_22%,transparent)_1px,transparent_1px)] mask-[linear-gradient(to_bottom_left,#000_0%,transparent_65%)] bg-size-[32px_32px]"
-        />
-        <div className="relative w-full max-w-[400px]">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <span className="flex rounded-sm bg-white p-1.5 shadow-sm">
-              <BrandMark className="size-8" />
-            </span>
-            <div className="leading-tight">
-              <p className="text-lg font-semibold tracking-tight text-foreground">{APP_NAME}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{APP_SUBTITLE}</p>
-            </div>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Sign in</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">Use your company account to continue.</p>
+            {MOCK_MODE && (
+              <Alert className="mt-4 border-simulated/25 bg-simulated-subtle text-simulated">
+                <FlaskConical aria-hidden />
+                <AlertTitle>Demo mode with mock data</AlertTitle>
+                <AlertDescription className="text-simulated">Responses come from local fixtures. Any password works for the demo identities.</AlertDescription>
+              </Alert>
+            )}
 
-          {MOCK_MODE && (
-            <Alert className="mt-5 border-simulated/25 bg-simulated-subtle text-simulated">
-              <FlaskConical aria-hidden />
-              <AlertTitle>Demo mode with mock data</AlertTitle>
-              <AlertDescription className="text-simulated">Responses come from local fixtures. Any password works for the demo identities.</AlertDescription>
-            </Alert>
-          )}
+            {error && (
+              <Alert variant="destructive" className="mt-4" role="alert">
+                <CircleX aria-hidden />
+                <AlertTitle>{error.status === 401 ? "Email or password is incorrect" : error.title}</AlertTitle>
+                <AlertDescription>{error.status === 401 ? "Check both and try again." : error.message}</AlertDescription>
+              </Alert>
+            )}
 
-          {error && (
-            <Alert variant="destructive" className="mt-5" role="alert">
-              <CircleX aria-hidden />
-              <AlertTitle>{error.status === 401 ? "Email or password is incorrect" : error.title}</AlertTitle>
-              <AlertDescription>{error.status === 401 ? "Check both and try again." : error.message}</AlertDescription>
-            </Alert>
-          )}
-
-          <Form {...form}>
-            <form onSubmit={onSubmit} className="mt-7 space-y-4" noValidate>
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem className="gap-0">
-                    <FormLabel className="mb-1.5 text-[0.8125rem] text-foreground data-[error=true]:text-foreground">Work email</FormLabel>
-                    <div className="relative">
-                      <Mail aria-hidden className={AUTH_ICON} />
-                      <FormControl>
-                        <input type="email" autoComplete="username" autoFocus placeholder="you@company.com" className={AUTH_INPUT} {...field} />
-                      </FormControl>
-                    </div>
-                    <FormMessage className="mt-1.5" />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem className="gap-0">
-                    <FormLabel className="mb-1.5 text-[0.8125rem] text-foreground data-[error=true]:text-foreground">Password</FormLabel>
-                    <div className="relative">
-                      <Lock aria-hidden className={AUTH_ICON} />
-                      <FormControl>
-                        <input type={show ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" className={cn(AUTH_INPUT, "pr-10")} {...field} />
-                      </FormControl>
-                      <button
-                        type="button"
-                        className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded text-subtle-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        onClick={() => setShow((s) => !s)}
-                        aria-label={show ? "Hide password" : "Show password"}
-                        aria-pressed={show}
-                      >
-                        {show ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
-                      </button>
-                    </div>
-                    <FormMessage className="mt-1.5" />
-                  </FormItem>
-                )}
-              />
-              <SubmitButton type="submit" size="lg" className="w-full" pending={form.formState.isSubmitting} pendingLabel="Signing in">
-                Sign in
-              </SubmitButton>
-            </form>
-          </Form>
-
-          {DEMO_LOGIN && (
-            <section className="mt-8" aria-labelledby="demo-ids">
-              <div className="flex items-center gap-3">
-                <span aria-hidden className="h-px flex-1 bg-hairline" />
-                <h2 id="demo-ids" className="label-caps text-subtle-foreground">Demo identities</h2>
-                <span aria-hidden className="h-px flex-1 bg-hairline" />
-              </div>
-              <p className="mt-1.5 text-center text-xs text-muted-foreground">Fills the email; enter the demo password.</p>
-              <div className="mt-3 grid grid-cols-2 gap-1.5">
-                {DEMO_IDENTITIES.map((d) => (
-                  <Button
-                    key={d.role}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="justify-start font-normal"
-                    onClick={() => {
-                      form.setValue("email", d.email, { shouldValidate: true });
-                      form.setFocus("password");
+            <Form {...form}>
+              <form ref={formRef} method="post" onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem className="gap-0">
+                      <FormLabel className={LABEL}>Work email</FormLabel>
+                      <div className="relative">
+                        <Mail aria-hidden className={AUTH_ICON} />
+                        <FormControl>
+                          <input type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoFocus={!remembered} spellCheck={false} placeholder="you@company.com" className={AUTH_INPUT} {...field} />
+                        </FormControl>
+                      </div>
+                      <FormMessage className="mt-1.5" />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem className="gap-0">
+                      <FormLabel className={LABEL}>Password</FormLabel>
+                      <div className="relative">
+                        <Lock aria-hidden className={AUTH_ICON} />
+                        <FormControl>
+                          <input type={show ? "text" : "password"} autoComplete="current-password" autoFocus={!!remembered} placeholder="Enter your password" className={cn(AUTH_INPUT, "pr-10")} {...field} />
+                        </FormControl>
+                        <button
+                          type="button"
+                          className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded text-subtle-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          onClick={() => setShow((s) => !s)}
+                          aria-label={show ? "Hide password" : "Show password"}
+                          aria-pressed={show}
+                        >
+                          {show ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+                        </button>
+                      </div>
+                      <FormMessage className="mt-1.5" />
+                    </FormItem>
+                  )}
+                />
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm text-foreground select-none">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
+                    checked={remember}
+                    aria-describedby="remember-hint"
+                    onChange={(e) => {
+                      setRemember(e.target.checked);
+                      if (!e.target.checked) writeRemembered(null); // forget at once, not only at the next sign-in
                     }}
-                  >
-                    {d.label}
-                  </Button>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+                  />
+                  <span>
+                    Remember my email on this device
+                    <span id="remember-hint" className="block text-xs text-muted-foreground">Only on a device you trust. Your password is never stored.</span>
+                  </span>
+                </label>
+                <SubmitButton type="submit" size="lg" className={cn("w-full", PRIMARY_TEXT_DARK, "dark:hover:bg-[color-mix(in_oklab,var(--primary)_75%,black)]")} pending={form.formState.isSubmitting} pendingLabel="Signing in">
+                  Sign in
+                </SubmitButton>
+              </form>
+            </Form>
+
+            <p className="mt-6 flex gap-2 border-t border-hairline pt-4 text-xs text-muted-foreground">
+              <ShieldCheck aria-hidden strokeWidth={1.75} className="mt-px size-4 shrink-0 text-primary" />
+              Nothing leaves the company without an approval. Every action is recorded in the audit log.
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="account-types-title" className="lg:col-start-1 lg:row-start-1">
+          <h2 id="account-types-title" className="text-lg font-semibold tracking-tight text-foreground">Choose your account type</h2>
+          <p id="account-types-note" className="mt-1 text-sm text-muted-foreground">
+            Choose a card to fill the sign-in your browser saved for it. Your access always comes from your own account,
+            not from this choice.
+            {DEMO_LOGIN && " Demo build: without a saved sign-in, the card fills its demo email."}
+          </p>
+          <fieldset className="mt-5" aria-describedby="account-types-note">
+            <legend className="sr-only">Account type</legend>
+            <AccountCard t={featured} checked={accountType === featured.role} onSelect={() => setAccountType(featured.role)} onActivate={() => void fillFor(featured.role)} />
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {others.map((t) => (
+                <AccountCard key={t.role} t={t} checked={accountType === t.role} onSelect={() => setAccountType(t.role)} onActivate={() => void fillFor(t.role)} />
+              ))}
+            </div>
+          </fieldset>
+        </section>
       </main>
     </div>
+  );
+}
+
+/** One account type as a radio card. The administrator card is the primary one: accent tile, highlighted border, "Full Access". */
+function AccountCard({ t, checked, onSelect, onActivate }: { t: AccountType; checked: boolean; onSelect: () => void; onActivate: () => void }) {
+  const id = `account-${t.role}`;
+  const Icon = t.icon;
+  const big = !!t.featured;
+  return (
+    <label
+      htmlFor={id}
+      data-checked={checked || undefined}
+      // A pointer click on the card. The click the browser then forwards to the radio (and arrow-key moves) only select.
+      onClick={(e) => {
+        if (!(e.target instanceof HTMLInputElement)) onActivate();
+      }}
+      className={cn(
+        "relative flex cursor-pointer gap-3 rounded-lg border bg-card pr-9 transition-[border-color,box-shadow,background-color] duration-150 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/35",
+        big
+          ? "gap-4 border-primary/40 bg-[color-mix(in_oklab,var(--primary)_6%,var(--card))] p-4 shadow-sm sm:p-5"
+          : "border-border p-3.5 hover:border-subtle-foreground/40",
+        checked && (big ? "border-primary ring-2 ring-primary/20" : "border-primary/70 bg-[color-mix(in_oklab,var(--primary)_4%,var(--card))]"),
+      )}
+    >
+      <input
+        id={id}
+        type="radio"
+        name="account-type"
+        value={t.role}
+        checked={checked}
+        onChange={onSelect}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") onActivate();
+        }}
+        className="sr-only"
+        aria-labelledby={big ? `${id}-name ${id}-badge` : `${id}-name`}
+        aria-describedby={`${id}-desc ${id}-perm`}
+      />
+      <span
+        aria-hidden
+        className={cn(
+          "grid shrink-0 place-items-center rounded-md transition-colors",
+          big ? "size-11 bg-primary text-primary-foreground shadow-sm" : "size-8 bg-muted text-muted-foreground",
+          checked && !big && "bg-primary/10 text-primary",
+        )}
+      >
+        <Icon className={big ? "size-5.5" : "size-4"} strokeWidth={big ? 2 : 1.75} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span id={`${id}-name`} className={cn("font-semibold text-foreground", big ? "text-base" : "text-sm")}>{t.name}</span>
+          {big && (
+            <span id={`${id}-badge`} className={cn("rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] leading-4 font-semibold text-primary-foreground", PRIMARY_TEXT_DARK)}>
+              Full Access
+            </span>
+          )}
+        </span>
+        <span id={`${id}-desc`} className={cn("mt-0.5 block text-pretty", big ? "text-sm text-foreground/85" : "text-xs text-muted-foreground")}>{t.description}</span>
+        <span id={`${id}-perm`} className={cn("block text-pretty text-xs text-muted-foreground", big ? "mt-2" : "mt-1.5")}>{t.permissions}</span>
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "absolute top-3 right-3 grid size-4.5 place-items-center rounded-full border transition-colors",
+          checked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card",
+        )}
+      >
+        {checked && <Check className="size-3" strokeWidth={3} />}
+      </span>
+    </label>
+  );
+}
+
+function ThemeSwitch() {
+  const { resolvedTheme } = useTheme();
+  const switchTheme = useAnimatedThemeSwitch();
+  const dark = resolvedTheme === "dark";
+  return (
+    <Button type="button" variant="outline" size="icon" onClick={() => switchTheme()} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}>
+      {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
+    </Button>
   );
 }

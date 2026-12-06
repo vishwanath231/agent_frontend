@@ -311,7 +311,7 @@ function QuoteBuilder({ q, refetch, fetching }: { q: Quotation; refetch: () => v
             <KeyValueList items={[["To", q.contact_email ?? <span key="m" className="text-warning">No recipient on record</span>], ["Currency", q.currency], ["Workflow", <RecordLink key="w" id={q.workflow_id} type="workflow" />], ["Sent message", <RecordLink key="s" id={q.sent_message_id} type="mail_message" />]]} />
           </Panel>
           <p className="text-support text-muted-foreground">
-            Submitting runs the commercial checks and opens AP-QUO-SEND (and AP-DISC when margin is below policy). Nothing is sent to the customer until an approver approves this exact version. <Link className="text-primary hover:underline" to="/platform/approvals">Approval queue</Link>
+            Submitting runs the commercial checks and opens AP-QUO-SEND (and AP-DISC when margin is below policy). Nothing is sent to the customer until an approver approves this exact version. <Link className="text-primary hover:underline" to="/approvals">Approval queue</Link>
           </p>
         </div>
       </div>

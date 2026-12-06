@@ -48,6 +48,7 @@ const P = {
   task: page(() => import("@/features/platform/agent-monitor/pages/task-detail-page"), "TaskDetailPage"),
   workflow: page(() => import("@/features/platform/agent-monitor/pages/workflow-detail-page"), "WorkflowDetailPage"),
   trace: page(() => import("@/features/platform/agent-monitor/pages/trace-page"), "TracePage"),
+  agentFlow: page(() => import("@/features/platform/agent-flow/pages/agent-flow-page"), "AgentFlowPage"),
   audit: page(() => import("@/features/platform/audit/pages/audit-log-page"), "AuditLogPage"),
   admin: page(() => import("@/features/platform/admin/pages/admin-page"), "AdminPage"),
   skill: page(() => import("@/features/platform/admin/pages/skill-detail-page"), "SkillDetailPage"),
@@ -120,9 +121,11 @@ export const routes: RouteObject[] = [
           r("master-data", "PROPOSED-MDM", P.masterData),
           r("master-data/:type", "PROPOSED-MDM", P.masterData),
           // Platform
-          r("platform/approvals", "UI-PL-02", P.approvals),
+          r("approvals", "UI-PL-02", P.approvals), // the approval queue: default landing page after sign-in
           r("platform/approvals/:id", "UI-PL-02", P.approval),
+          { path: "platform/approvals", element: <Redirect to={(_, sp) => withQuery("/approvals", sp)} /> }, // former queue path
           r("platform/agents", "UI-PL-04", P.agents),
+          r("platform/agent-flow", "PROPOSED-AGENT-FLOW", P.agentFlow),
           r("platform/operations", "PROPOSED-OPS-COST", P.operations),
           g("platform/agents/tasks/:id", ["agents.read"], "Task detail", P.task),
           g("platform/agents/workflows/:id", ["agents.read"], "Workflow detail", P.workflow),
@@ -151,7 +154,6 @@ export const routes: RouteObject[] = [
           { path: "procurement/executions", element: <Redirect to={(_, sp) => withQuery("/platform/agents?agent=AG-04", sp)} /> },
           // Backend link compatibility (links stored in notifications before the platform/ prefix)
           { path: "approvals/:id", element: <Legacy to={(id) => `/platform/approvals/${id}`} /> },
-          { path: "approvals", element: <Navigate to="/platform/approvals" replace /> },
           { path: "agents/tasks/:id", element: <Legacy to={(id) => `/platform/agents/tasks/${id}`} /> },
           { path: "sales/inbox/:id", element: <Legacy to={(id) => `/platform/mail/${id}`} /> },
           { path: "procurement/mail/:id", element: <Legacy to={(id) => `/platform/mail/${id}`} /> },

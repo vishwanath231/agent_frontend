@@ -25,7 +25,7 @@ restricted navigation; only the platform admin sees every module.
 
 | Section | Item | Route | Hosts |
 |---|---|---|---|
-| — | Approvals | `/platform/approvals` | UI-PL-02, UI-PL-03 |
+| — | Approvals | `/approvals` (default start page); details `/platform/approvals/:id` | UI-PL-02, UI-PL-03 |
 | Sales & CRM | Overview | `/sales` | UI-SA-01 |
 | | Enquiries | `/sales/enquiries` | UI-SA-02, UI-SA-03, UI-SA-07 |
 | | Quotations | `/sales/quotations` | UI-SA-06, UI-SA-08 |
@@ -39,6 +39,7 @@ restricted navigation; only the platform admin sees every module.
 | | Suppliers | `/procurement/suppliers` | UI-PR-04, UI-PR-05 |
 | | Reports | `/procurement/reports` | UI-PR-01 reports |
 | Admin | Agent monitor | `/platform/agents` | UI-PL-04, UI-PR-14 |
+| | Agent Flow | `/platform/agent-flow` | PROPOSED-AGENT-FLOW |
 | | Operations & cost | `/platform/operations` | PROPOSED-OPS-COST |
 | | Mailboxes (platform admin only) | `/platform/mail` | PROPOSED-MAILBOXES (also reached from UI-PR-13 and record Emails tabs) |
 | | Audit log | `/platform/audit` | UI-PL-05 |
@@ -103,10 +104,11 @@ controls and shows the page read-only (`e2e/navigation.mock.spec.ts` "platform a
 
 | ID | Screen | Stage 3 location | Main APIs | Governed actions / rules shown | Unit | E2E | axe | Shot |
 |---|---|---|---|---|---|---|---|---|
-| UI-PL-01 | Sign in & role landing | `/login` | auth/login, auth/me | Each role lands on its start page; demo identities only in dev/demo builds | | ✓ | ✓ | ✓ |
-| UI-PL-02 | Approval inbox | `/platform/approvals` (first sidebar item) | approvals, delegate | Waiting for me / pending / decided; SLA and expiry | | ✓ | ✓ | |
+| UI-PL-01 | Sign in & start page | `/login` | auth/login, auth/me | Account-type cards for the configured roles (administrator first, selected by default, "Full Access"; selection grants nothing); browser password-manager autofill; remember own email (opt-in); start page `/approvals`; demo emails only in dev/demo builds | | ✓ | ✓ | ✓ |
+| UI-PL-02 | Approval inbox | `/approvals` (first sidebar item, default start page) | approvals, delegate | Waiting for me / pending / decided; SLA and expiry | | ✓ | ✓ | |
 | UI-PL-03 | Approval detail & decision | `/platform/approvals/:id` | approval, decision | Ten-section package; hash check; decide only when `actionable`; a stale or unverifiable artifact blocks deciding; comment required to reject or request changes; the artifact hash is sent with the decision | ✓ | ✓ | ✓ | ✓ |
 | UI-PL-04 | Agent monitor | `/platform/agents` (+ task, workflow, trace). Agent filter `?agent=`; tabs include Daily summaries and AI usage | agents, tasks, workflows, events, jobs, metrics, daily-summaries | Pause/resume needs a reason; Run now only in dev/test/demo with `agents.control`; daily summary lists P1/P2 (reported unavailable), SLA breaches and high-severity events separately | ✓ | ✓ | ✓ | ✓ |
+| PROPOSED-AGENT-FLOW | Agent Flow (not in the spec) | `/platform/agent-flow` (Admin, below Agent monitor; `agents.read`): **System overview**, **Agent flow**, **Cross-agent workflows**, **Skills and tools**, **Execution flow** views; business / technical toggle. Also the **Flow** tab of an agent (Agent monitor), the **Execution flow** tab of a task, and **View flow** on task and workflow detail | `GET /flow/catalog`, `GET /flow/execution`, `GET /workflows` | Read-only diagrams (no editing). Relationships come from the backend's code-derived catalog; restricted interfaces (AG-03/05/08) drawn as interfaces, never as agents; ERP not applicable. Execution shows only what the step log, tasks, tool calls, skill executions, LLM runs and approvals recorded: missing values say "Not recorded"; unreached steps "Pending" / "Not executed". No prompts, credentials or event payloads. Diagram library lazy-loaded | ✓ | | ✓ | |
 | PROPOSED-OPS-COST | Operations & cost (not in the spec) | `/platform/operations` (Admin; `agents.read`): **Overview**, **Cost & usage**, **Gateway**, **Usage history** tabs. The former Agent monitor `?tab=usage` redirects here | `GET /usage/operations`, `GET /usage/summary`, `GET /usage/runs`, `GET /llm/gateway`, `GET /llm/stats` | Aggregates only; single executions open on the Agent monitor. Every amount, rate and count comes from the API; estimated cost, provider-reported cost (not available) and the configured budget are labelled apart; unavailable figures show "—" with the reason; gateway keys shown as configured / not configured only; history filtered and paged on the server | ✓ | ✓ | ✓ | ✓ |
 | UI-PL-05 | Audit log | `/platform/audit` | audit, audit/verify | Chain verification by the server; CSV export | | ✓ | ✓ | |
 | UI-PL-06 | Settings (admin & policies) | `/platform/admin` (+ skill detail) | system, policies, skills, users, emergency-stop | Emergency stop needs a reason; required skills locked; approval and financial policies read-only for platform admins (S-5) | | ✓ | ✓ | ✓ |

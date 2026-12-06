@@ -101,7 +101,7 @@ export function ProcurementDashboardPage() {
           <MetricCard label="Open PRs" value={v("open_prs")} to="/procurement/requisitions" />
           <MetricCard label="RFQs awaiting reply" value={v("rfq_replies_outstanding")} emphasis={n("rfq_replies_overdue") ? "warning" : "default"} context={n("rfq_replies_overdue") ? `${m?.rfq_replies_overdue} overdue` : "None overdue"} to="/procurement/rfqs" />
           <MetricCard label="Quotes to review" value={v("quotes_to_review")} emphasis={n("quotes_to_review") ? "warning" : "default"} context="Conflicts, gaps, parse failures" to="/procurement/rfqs?view=quotes_to_review" />
-          <MetricCard label="Approvals pending" value={v("approvals_pending")} context={m?.approvals_sla_overdue == null ? "RFQ send, selection, PO issue, reminders" : `${m.approvals_sla_overdue} past SLA`} to="/platform/approvals" />
+          <MetricCard label="Approvals pending" value={v("approvals_pending")} context={m?.approvals_sla_overdue == null ? "RFQ send, selection, PO issue, reminders" : `${m.approvals_sla_overdue} past SLA`} to="/approvals" />
           <MetricCard label="POs unconfirmed" value={v("pos_unconfirmed")} emphasis={n("open_delays") ? "danger" : "default"} context={m ? `${m.open_delays} open delay(s) · open PO value ${formatInr(String(m.open_po_value ?? "0"), 0)}` : undefined} to="/procurement/purchase-orders?view=open" />
         </div>
       )}

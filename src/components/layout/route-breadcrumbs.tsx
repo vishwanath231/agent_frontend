@@ -22,7 +22,8 @@ export function RouteBreadcrumbs() {
     if (screen.section !== "Work") crumbs.push({ label: screen.section });
     crumbs.push({ label: screen.label, to: screen.path });
     // A detail route that belongs to this item without sitting under its path (e.g. a comparison under RFQs)
-    if (m.prefix !== screen.path) crumbs.push({ label: screen.also?.[m.prefix] ?? m.prefix });
+    // ("" marks a path that is the same item under its former prefix, e.g. approval details: no extra crumb)
+    if (m.prefix !== screen.path && screen.also?.[m.prefix] !== "") crumbs.push({ label: screen.also?.[m.prefix] ?? m.prefix });
     const rest = pathname.slice(m.prefix.length).split("/").filter(Boolean);
     let acc = m.prefix;
     for (const seg of rest) {

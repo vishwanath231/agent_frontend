@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { Network } from "lucide-react";
+import { Network, Workflow as WorkflowIcon } from "lucide-react";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/shared/page-header";
 import { Panel, KeyValueList } from "@/components/shared/section";
@@ -26,7 +26,10 @@ export function WorkflowDetailPage() {
         title={`${w.id} · ${w.definition}`}
         screenId="UI-PL-04"
         meta={<><StatusBadge status={w.status} />{w.current_step && <span>Step {humanize(w.current_step)}</span>}{w.wait_kind && <span>Waiting on {humanize(w.wait_kind)}</span>}</>}
-        actions={<Button variant="outline" asChild><Link to={`/platform/agents/traces/${w.trace_id}`}><Network aria-hidden /> Trace</Link></Button>}
+        actions={<>
+          <Button variant="outline" asChild><Link to={`/platform/agent-flow?view=execution&workflow=${w.id}`}><WorkflowIcon aria-hidden /> View flow</Link></Button>
+          <Button variant="outline" asChild><Link to={`/platform/agents/traces/${w.trace_id}`}><Network aria-hidden /> Trace</Link></Button>
+        </>}
       />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title="Steps"><WorkflowSteps workflow={w} /></Panel>

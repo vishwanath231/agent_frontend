@@ -119,7 +119,7 @@ export function AgentMonitorPage() {
       {metrics.isLoading ? <KpiSkeleton count={6} /> : metrics.error ? <ErrorState compact error={metrics.error} onRetry={() => void metrics.refetch()} /> : m && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <MetricCard label="Queue depth" value={m.queue_depth} context={m.queue_depth ? `Oldest ${formatDuration(m.queue_oldest_age_s * 1000)}` : "Empty"} emphasis={m.queue_oldest_age_s > 300 ? "warning" : "default"} />
-          <MetricCard label="Approvals pending" value={m.approvals_pending} to="/platform/approvals?tab=pending" />
+          <MetricCard label="Approvals pending" value={m.approvals_pending} to="/approvals?tab=pending" />
           <MetricCard label="LLM calls" value={m.llm_calls} context={`Estimated ${formatInr(m.llm_cost_inr)} · Operations & cost`} to="/platform/operations?tab=cost" />
           <MetricCard label="Tool errors" value={m.tool_errors} emphasis={m.tool_errors ? "warning" : "default"} />
           <MetricCard label="Dead-letter events" value={m.events_dead_letter} emphasis={m.events_dead_letter ? "danger" : "default"} />

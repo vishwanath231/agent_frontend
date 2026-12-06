@@ -25,6 +25,7 @@ import {
   ShoppingCart,
   Target,
   Users,
+  Workflow,
 } from "lucide-react";
 
 /** A documented screen that is now a view, tab or dialog of a sidebar screen. `path` opens it directly. */
@@ -65,7 +66,11 @@ export const NAV: NavSection[] = [
   {
     id: "work",
     screens: [
-      { id: "UI-PL-02", label: "Approvals", path: "/platform/approvals", icon: ClipboardCheck, perms: ["approvals.read"], keywords: "approve decide waiting for me AP-" },
+      {
+        id: "UI-PL-02", label: "Approvals", path: "/approvals", icon: ClipboardCheck, perms: ["approvals.read"], keywords: "approve decide waiting for me AP-",
+        // The queue moved to /approvals (default landing page); approval detail pages keep /platform/approvals/:id. "" = no extra crumb.
+        also: { "/platform/approvals": "" },
+      },
     ],
   },
   {
@@ -145,6 +150,12 @@ export const NAV: NavSection[] = [
         hosts: [
           { id: "UI-PR-14", label: "Procurement assistant history", path: "/platform/agents?agent=AG-04", keywords: "execution history runs" },
         ],
+      },
+      {
+        // PROPOSED: read-only diagrams of the agents, skills, tools and workflows as implemented, and of one run's
+        // execution from its persisted records (agent-backend /api/v1/flow).
+        id: "PROPOSED-AGENT-FLOW", label: "Agent Flow", path: "/platform/agent-flow", icon: Workflow, perms: ["agents.read"],
+        keywords: "diagram flow graph map skills tools workflow cross-agent handoff execution path visualisation",
       },
       {
         // Restored as its own screen (originally b700c33): aggregate operations, model usage and cost, gateway and health.

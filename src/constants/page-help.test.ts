@@ -7,7 +7,7 @@ const allText = (e: PageHelpEntry) => [e.purpose, ...e.capabilities, ...e.workfl
 
 describe("page help coverage", () => {
   it("has an explanation for every sidebar item, including the development-only mail simulator", () => {
-    expect(ALL_SCREENS).toHaveLength(20);
+    expect(ALL_SCREENS).toHaveLength(21);
     expect(Object.keys(PAGE_HELP).sort()).toEqual(ALL_SCREENS.map((s) => s.path).sort());
   });
 

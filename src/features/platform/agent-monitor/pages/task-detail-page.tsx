@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Network } from "lucide-react";
+import { Network, Workflow as WorkflowIcon } from "lucide-react";
 import type { TaskDetail } from "@/api/types";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/shared/page-header";
@@ -21,6 +22,8 @@ import { formatDateTime, formatDateTimeShort, formatDuration } from "@/utils/dat
 import { formatNumber } from "@/utils/quantity";
 import { useTask } from "../api/agent-queries";
 import { agentName } from "@/lib/agents";
+import { Bone } from "@/components/feedback/skeletons";
+import { LazyExecutionView } from "@/features/platform/agent-flow";
 
 const ACTIVE = new Set(["created", "assigned", "in_progress", "waiting_peer", "retry_wait"]);
 
@@ -42,7 +45,10 @@ function TaskView({ t }: { t: TaskDetail }) {
         title={t.id}
         screenId="UI-PL-04"
         meta={<><StatusBadge status={t.status} /><span>{agentName(t.agent_id)}</span><code className="text-[0.75rem]">{t.capability}</code>{r?.data_mode === "simulated" && <SimulatedBadge />}</>}
-        actions={t.trace_id && <Button variant="outline" asChild><Link to={`/platform/agents/traces/${t.trace_id}`}><Network aria-hidden /> Trace</Link></Button>}
+        actions={<>
+          <Button variant="outline" asChild><Link to={t.workflow_id ? `/platform/agent-flow?view=execution&workflow=${t.workflow_id}` : `/platform/agent-flow?view=execution&task=${t.id}`}><WorkflowIcon aria-hidden /> View flow</Link></Button>
+          {t.trace_id && <Button variant="outline" asChild><Link to={`/platform/agents/traces/${t.trace_id}`}><Network aria-hidden /> Trace</Link></Button>}
+        </>}
       />
       {ACTIVE.has(t.status) && <ProcessingIndicator className="mb-4" status={t.status} step={t.workflow_step} since={t.started_at ?? t.created_at} attempts={t.attempts} maxAttempts={t.max_attempts} />}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -59,7 +65,7 @@ function TaskView({ t }: { t: TaskDetail }) {
           )}
           {t.error && <Panel title="Error"><JsonView value={t.error} className="border-danger/30" /></Panel>}
           <Tabs defaultValue="llm">
-            <TabsList><TabsTrigger value="llm">LLM runs ({t.llm_runs.length})</TabsTrigger><TabsTrigger value="tools">Tool calls ({t.tool_calls.length})</TabsTrigger><TabsTrigger value="input">Input</TabsTrigger></TabsList>
+            <TabsList><TabsTrigger value="llm">LLM runs ({t.llm_runs.length})</TabsTrigger><TabsTrigger value="tools">Tool calls ({t.tool_calls.length})</TabsTrigger><TabsTrigger value="input">Input</TabsTrigger><TabsTrigger value="flow">Execution flow</TabsTrigger></TabsList>
             <TabsContent value="llm">
               <SimpleTable head={["Purpose", "Model", "Tokens in / out", "Cost", "Latency", "Status", "At"]} align={[0, 0, 1, 1, 1, 0, 0]}
                 rows={t.llm_runs.map((l) => [l.purpose, <span>{l.provider} · <code className="text-[0.75rem]">{l.model}</code></span>, `${formatNumber(l.input_tokens)} / ${formatNumber(l.output_tokens)}`, formatInr(l.cost_inr), formatDuration(l.latency_ms), <span className="grid gap-0.5"><StatusBadge status={l.status} />{l.error && <span className="text-support text-danger">{l.error}</span>}</span>, formatDateTimeShort(l.created_at)])}
@@ -72,6 +78,12 @@ function TaskView({ t }: { t: TaskDetail }) {
                 empty="No tool calls for this task." />
             </TabsContent>
             <TabsContent value="input"><JsonView value={t.input ?? {}} maxHeight="32rem" /></TabsContent>
+            <TabsContent value="flow">
+              {/* Built from the persisted records only; the diagram library loads when this tab first opens. */}
+              <Suspense fallback={<Bone className="h-[26rem] w-full rounded-lg" />}>
+                <LazyExecutionView taskId={t.id} compact />
+              </Suspense>
+            </TabsContent>
           </Tabs>
         </div>
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">

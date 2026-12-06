@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Bot, Boxes, Factory, Handshake, Landmark, PackageSearch, ShieldCheck, type LucideIcon } from "lucide-react";
 import type { AgentStatus, Capability } from "@/api/types";
 import { Pill, humanize } from "@/components/shared/status-badge";
 import { ReasonDialog } from "@/components/forms/reason-dialog";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Bone } from "@/components/feedback/skeletons";
+import { LazyAgentFlowPanel } from "@/features/platform/agent-flow";
 import { agentName } from "@/lib/agents";
 import { cn } from "@/lib/utils";
 import { usePauseAgent } from "../api/agent-queries";
@@ -143,7 +146,18 @@ function AgentDetail({ a, canControl }: { a: AgentStatus; canControl: boolean })
         )}
       </header>
 
-      <div className="grid gap-6 px-5 pt-2 pb-5">
+      <Tabs defaultValue="overview" className="px-5 pt-2 pb-5">
+        <TabsList aria-label={`${agentName(a.agent_id)} details`}>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="flow">Flow</TabsTrigger>
+        </TabsList>
+        <TabsContent value="flow">
+          {/* Loaded on first open: the diagram library is not part of the agent monitor. */}
+          <Suspense fallback={<Bone className="h-[26rem] w-full rounded-lg" />}>
+            <LazyAgentFlowPanel agentId={a.agent_id} />
+          </Suspense>
+        </TabsContent>
+        <TabsContent value="overview" className="grid gap-6">
         {a.paused && (
           <p role="status" className="rounded-lg bg-tone-caution px-3 py-2 text-sm text-tone-caution-foreground">
             No new tasks are claimed while this agent is paused{a.pause_reason ? `: ${a.pause_reason}` : "."}
@@ -193,7 +207,8 @@ function AgentDetail({ a, canControl }: { a: AgentStatus; canControl: boolean })
             </ul>
           </div>
         )}
-      </div>
+        </TabsContent>
+      </Tabs>
 
       <ReasonDialog
         open={!!target}

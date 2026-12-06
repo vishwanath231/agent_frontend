@@ -8,9 +8,9 @@ const sidebar = (role: string, env = "production") =>
   NAV.flatMap((s) => s.screens.filter((sc) => showInNav(sc, permsOf(role), [role], env)).map((sc) => sc.label));
 
 describe("Stage 3 sidebar (role-based)", () => {
-  it("has 19 items in production (16 consolidated + Operations & cost + Mailboxes + Master data), plus the mail simulator in development", () => {
-    expect(ALL_SCREENS.filter((s) => !s.devOnly)).toHaveLength(19);
-    expect(ALL_SCREENS).toHaveLength(20);
+  it("has 20 items in production (16 consolidated + Operations & cost + Mailboxes + Master data + Agent Flow), plus the mail simulator in development", () => {
+    expect(ALL_SCREENS.filter((s) => !s.devOnly)).toHaveLength(20);
+    expect(ALL_SCREENS).toHaveLength(21);
   });
 
   const SALES = ["Overview", "Enquiries", "Quotations", "Pipeline", "Customers", "Reports"];
@@ -18,15 +18,15 @@ describe("Stage 3 sidebar (role-based)", () => {
   const MD = "Master data"; // standalone master data: every business reader sees it; writing is decided by the server
   it.each([
     ["sales_exec", ["Approvals", ...SALES, MD]],
-    ["sales_head", ["Approvals", ...SALES, MD, "Agent monitor", "Operations & cost", "Settings"]],
+    ["sales_head", ["Approvals", ...SALES, MD, "Agent monitor", "Agent Flow", "Operations & cost", "Settings"]],
     ["purchase_exec", ["Approvals", ...PROC, MD]],
-    ["purchase_manager", ["Approvals", ...PROC, MD, "Agent monitor", "Operations & cost", "Settings"]],
+    ["purchase_manager", ["Approvals", ...PROC, MD, "Agent monitor", "Agent Flow", "Operations & cost", "Settings"]],
     ["stores", [...PROC, MD]],
     ["finance", ["Approvals", ...SALES, ...PROC, MD, "Audit log", "Settings"]],
-    ["auditor", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Audit log", "Settings"]],
-    ["agent_operator", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Settings"]],
+    ["auditor", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Agent Flow", "Operations & cost", "Audit log", "Settings"]],
+    ["agent_operator", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Agent Flow", "Operations & cost", "Settings"]],
     // ADR-025: the platform admin sees and does everything in every module
-    ["platform_admin", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Settings"]],
+    ["platform_admin", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Agent Flow", "Operations & cost", "Mailboxes", "Audit log", "Settings"]],
   ])("%s sees exactly its work in production", (role, expected) => {
     expect(sidebar(role)).toEqual(expected);
   });
@@ -47,8 +47,11 @@ describe("Stage 3 sidebar (role-based)", () => {
       "approvals.decide", "policies.financial_write", "policies.margin_view", "masterdata.credit_write"]) expect(permsOf("platform_admin")).toContain(p);
   });
 
-  it("keeps Operations & cost away from roles without agents.read", () => {
-    for (const role of ["sales_exec", "purchase_exec", "stores", "finance"]) expect(sidebar(role)).not.toContain("Operations & cost");
+  it("keeps Operations & cost and Agent Flow away from roles without agents.read", () => {
+    for (const role of ["sales_exec", "purchase_exec", "stores", "finance"]) {
+      expect(sidebar(role)).not.toContain("Operations & cost");
+      expect(sidebar(role)).not.toContain("Agent Flow");
+    }
   });
 
   it("shows Mailboxes in the sidebar only to the platform admin; other roles keep their navigation", () => {

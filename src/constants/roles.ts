@@ -1,5 +1,6 @@
 // Roles and permissions mirror app/core/security.py (Ch 19.2). The UI only hides what the API would refuse anyway;
 // authorisation is always enforced by the backend.
+import { ALL_SCREENS, canAccess, matchScreen } from "./screens";
 
 export const ROLE_LABELS: Record<string, string> = {
   sales_exec: "Sales Executive",
@@ -29,16 +30,19 @@ export const DEMO_IDENTITIES: { role: string; email: string; label: string }[] =
 ];
 
 /**
- * Role landing (P-05 §2, UI-PL-01): sales roles and management -> Sales dashboard; purchase roles -> Procurement
- * dashboard; approval-focused roles (finance) -> Approval queue; admin/operator -> Agent monitor.
+ * Start page after sign-in and for "/" (owner decision 06-Dec-2026, replaces the per-role landing of P-05 §2): the
+ * Approvals queue for everyone who may read approvals; otherwise the first sidebar page the user may open (Stores and
+ * Quality: Procurement overview); Notifications as the last resort. Permissions come from the backend session.
  */
 export function landingPath(roles: string[], permissions: string[]): string {
-  const has = (r: string) => roles.includes(r);
-  if (has("platform_admin") || has("agent_operator")) return "/platform/agents";
-  if (has("sales_exec") || has("sales_head") || has("management")) return "/sales";
-  if (has("purchase_exec") || has("purchase_manager") || has("stores") || has("quality")) return "/procurement";
-  if (has("finance")) return "/platform/approvals";
-  if (has("auditor")) return "/platform/audit";
-  if (permissions.includes("approvals.read")) return "/platform/approvals";
-  return "/platform/notifications";
+  if (permissions.includes("approvals.read")) return "/approvals";
+  const first = ALL_SCREENS.find((s) => !s.devOnly && !s.navRoles && canAccess(s, permissions, roles));
+  return first?.path ?? "/platform/notifications";
+}
+
+/** A `?next=` deep link is followed only to a same-site path the user may open (unknown paths fall through to 404). */
+export function allowedNext(next: string | null, roles: string[], permissions: string[]): string | null {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.startsWith("/login")) return null;
+  const m = matchScreen(next.split(/[?#]/)[0], ALL_SCREENS);
+  return !m || canAccess(m.screen, permissions, roles) ? next : null;
 }

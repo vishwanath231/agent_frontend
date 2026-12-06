@@ -36,11 +36,13 @@ const SCREENS: [string, string, string, { dialog: string }?][] = [
   [USERS.purchaseManager, "/procurement/purchase-orders?view=delays", "UI-PR-12 delays view"],
   [USERS.purchaseManager, "/procurement/reports", "UI-PR-01 reports"],
   [USERS.salesHead, "/master-data/customers", "PROPOSED-MDM master data (customers)"],
-  [USERS.salesHead, "/platform/approvals", "UI-PL-02"],
+  [USERS.salesHead, "/approvals", "UI-PL-02"],
   [USERS.salesHead, "/platform/approvals/APR-2026-0301", "UI-PL-03"],
   [USERS.operator, "/platform/agents", "UI-PL-04"],
   [USERS.purchaseManager, "/platform/agents?agent=AG-04", "UI-PL-04 procurement assistant (UI-PR-14)"],
   [USERS.salesHead, "/platform/agents?tab=summaries&summary=ART-2026-0901", "UI-PL-04 daily activity summary (Stage 2, P-02 §10)"],
+  [USERS.operator, "/platform/agent-flow", "PROPOSED-AGENT-FLOW system overview"],
+  [USERS.operator, "/platform/agent-flow?view=execution&workflow=WF-2026-0001", "PROPOSED-AGENT-FLOW execution flow"],
   [USERS.operator, "/platform/operations", "PROPOSED-OPS-COST overview"],
   [USERS.operator, "/platform/operations?tab=cost", "PROPOSED-OPS-COST cost & usage"],
   [USERS.admin, "/platform/operations?tab=gateway", "PROPOSED-OPS-COST gateway"],
@@ -55,16 +57,22 @@ const SCREENS: [string, string, string, { dialog: string }?][] = [
   [USERS.admin, "/platform/mail-simulator", "UI-PL-08"],
 ];
 
-test("login page has no WCAG A/AA violations", async ({ page }) => {
-  await page.goto("/login");
-  await page.evaluate(() => sessionStorage.removeItem("mock.session"));
-  await page.goto("/login");
-  // past the session check ("Checking your session…" loader): the form itself is on screen
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await settled(page);
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
-});
+for (const theme of ["light", "dark"] as const) {
+  test(`login page has no WCAG A/AA violations (${theme} theme)`, async ({ page }) => {
+    await page.goto("/login");
+    await page.evaluate((t) => {
+      sessionStorage.removeItem("mock.session");
+      localStorage.setItem("app-theme", t);
+    }, theme);
+    await page.goto("/login");
+    // past the session check ("Checking your session…" loader): the form itself is on screen
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(theme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
+    await settled(page);
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+  });
+}
 
 for (const [user, path, id, ready] of SCREENS) {
   test(`${id} ${path} has no WCAG A/AA violations`, async ({ page }) => {

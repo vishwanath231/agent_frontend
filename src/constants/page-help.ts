@@ -62,7 +62,7 @@ const OVERVIEW_STEPS: ThreeToFive<PageHelpStep> = [
 ];
 
 export const PAGE_HELP = {
-  "/platform/approvals": {
+  "/approvals": {
     title: "Approvals",
     purpose:
       "Actions the assistants have prepared that need a person's decision, such as sending a quotation, an RFQ or a purchase order. Nothing is sent until it is approved.",
@@ -284,6 +284,22 @@ export const PAGE_HELP = {
       { label: "Drill in, or pause if needed", actor: "you" },
     ],
     next: { text: "For cost and usage totals, see Operations & cost.", to: "/platform/operations", linkLabel: "Open Operations & cost" },
+  },
+  "/platform/agent-flow": {
+    title: "Agent Flow",
+    purpose: "Diagrams of how the assistants, connected systems, skills, tools, approvals and workflows fit together, and how one run actually went.",
+    capabilities: [
+      "See the whole system, one assistant, or the handoffs between them.",
+      "Select any skill, tool or step for its details.",
+      "Follow one run step by step: times, status, model use and approvals.",
+      "Switch between a business view and a technical view.",
+    ],
+    workflow: [
+      { label: "Choose a view", actor: "you" },
+      { label: "Select an item for details", actor: "you" },
+      { label: "Open a run to see its path", actor: "you" },
+    ],
+    next: { text: "To act on a task or pause an assistant, open the Agent monitor.", to: "/platform/agents", linkLabel: "Open Agent monitor" },
   },
   "/platform/operations": {
     title: "Operations & cost",

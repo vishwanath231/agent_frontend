@@ -29,7 +29,21 @@ point at the old URLs.
 | `/procurement/executions` (UI-PR-14) | `/platform/agents?agent=AG-04` | all kept |
 | `/platform/agents?tab=usage` (interim Stage 3 home of PROPOSED-OPS-COST) | `/platform/operations?tab=cost`, or `?tab=history` when a history filter is present | `udays, uq, uagent, ustatus, upage, usize` → `days, q, agent, status, page, size`. `/platform/operations` is a page again (ADR-022) |
 
-These earlier redirects (from before Stage 3) are unchanged: `/approvals[/:id]`, `/agents/tasks/:id`, `/sales/inbox/:id`, `/procurement/mail/:id`, `/procurement/quotes/:id` and `/notifications`.
+These earlier redirects (from before Stage 3) are unchanged: `/approvals/:id`, `/agents/tasks/:id`, `/sales/inbox/:id`, `/procurement/mail/:id`, `/procurement/quotes/:id` and `/notifications`.
+
+## Approvals as the start page (06-Dec-2026)
+
+Owner decision: the approval queue is the default page after sign-in and for `/`. It is served at `/approvals`, the
+Approvals sidebar item points there, and the sales and procurement Overview dashboards stay separate sidebar pages.
+
+| Route | Behaviour |
+|---|---|
+| `/approvals` | The approval queue (UI-PL-02). Until now it redirected to `/platform/approvals`. |
+| `/platform/approvals` | Redirects to `/approvals`, all query parameters kept (`?tab=pending`, `?tab=delegation`). |
+| `/platform/approvals/:id` | Unchanged (UI-PL-03). It highlights the Approvals sidebar item. |
+| `/` and sign-in | `/approvals` for every role with `approvals.read`, the administrator included. Stores and Quality have no approvals access: they go to the first sidebar page they may open (Procurement overview). |
+| `/login?next=…` | Followed only to a same-site path the user may open (`allowedNext` in `src/constants/roles.ts`). Otherwise the start page. |
+
 
 ## New routes
 

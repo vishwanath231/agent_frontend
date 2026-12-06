@@ -50,6 +50,27 @@ as listed below.
   - **Sending** is shown, not controlled: it is on only when the server has `MAIL_MODE=outlook` and
     `ALLOW_EXTERNAL_SEND=true`, and only to `MAIL_ALLOWED_RECIPIENTS`.
   - **Mock mode:** Connect returns to the Mail tab as connected; nothing contacts Microsoft.
+- **Agent Flow** (`/platform/agent-flow`, `agents.read`, sidebar below Agent monitor) draws read-only diagrams of the
+  agents, restricted interfaces, skills, tools, workflows and approvals as implemented, and of one run's execution.
+  - **Views:** System overview, Agent flow (AG-02 or AG-04, or one workflow), Cross-agent workflows (Chapter 13 and each
+    workflow), Skills and tools (expandable, filtered by category), Execution flow (designed workflow, executed path, or
+    both). Business view by default; the technical view adds ids, capabilities and wait keys. The same components are the
+    agent's **Flow** tab, the task's **Execution flow** tab and the **View flow** buttons.
+  - **Data:** agent-backend `GET /api/v1/flow/catalog` (relationships derived from the code: registries plus a static
+    reading of each capability and workflow step) and `GET /api/v1/flow/execution?workflow_id= | task_id=` (persisted
+    step log, tasks, tool calls, skill executions, LLM usage, approvals, events). Both read-only, `agents.read`; approval
+    roles only with `policies.read`. Run picker reuses `GET /workflows`.
+  - **Honesty:** a step is "Completed" only when its log entry shows it finished; unreached steps are "Pending" (run
+    open) or "Not executed" (run ended); absent times, models or costs say "Not recorded". Gaps the code has are shown as
+    gaps (e.g. nothing resumes the WF-02 `po_revise` wait; some allowlisted tools have no caller). Cost per task is listed
+    as returned, never summed in the browser.
+  - **Loading:** React Flow (`@xyflow/react`) and `@dagrejs/dagre` are imported only by `flow-canvas.tsx`, which loads
+    lazily (98 KiB gzip) when a diagram first renders. The page, panel and execution view are separate lazy chunks.
+    Effect on the sign-in path: +0.47 KiB gzip (sidebar entry, lazy route, About-this-page text, six utility classes).
+    The catalog is cached for 10 minutes; an execution refreshes every 5 s only while its run is running; historical
+    runs are never polled.
+  - **Mock mode:** `src/mocks/flow.ts` holds catalog and execution responses captured from the real backend after the
+    Chapter 13 scenario test (regenerate it when the catalog shape changes).
 - **About this page** (every sidebar page) explains, in about 100 words, what the page is for, what you can do there, how
   it fits the process (automated steps, your steps and approvals tagged apart) and the next step.
   - **Content:** static text in `src/constants/page-help.ts`, written from each page's code and the backend's WF-01 /
@@ -102,3 +123,13 @@ as listed below.
 | `e2e/live.chapter13.spec.ts` (real backend) | **Not run.** It is opt-in (`E2E_LIVE=1`, `E2E_PASSWORD`) because it writes records to the target database. The backend's own `tests/test_xwf01_scenario.py` covers the full chain |
 
 Playwright's bundled Chromium was not installed on this machine; the runs used installed Chrome (`E2E_CHANNEL=chrome`).
+
+### Agent Flow (run on 2026-12-06)
+
+| Check | Result |
+|---|---|
+| `npm run check` (lint, typecheck, Vitest 18 files, build, verify:dist) | pass; 240/240 tests, incl. `agent-flow.test.tsx` (16: builders on the captured real catalog, execution status rules, fixture has no prompts / secrets / event payloads, page click + keyboard + technical view + dark theme + execution table, refused without `agents.read`, only `flow-canvas.tsx` imports the diagram library) |
+| `e2e/a11y.spec.ts --grep AGENT-FLOW` (axe, installed Chrome) | 2/2 pass (system overview, execution flow) |
+| Bundle (vite build + manifest) | sign-in path +0.45 KiB gzip against a control build of the same tree without the change (307.2 vs 306.7 KiB); no diagram-library code in the initial files; Agent Flow chunks 397.6 KiB raw / 131.7 KiB gzip, loaded on demand |
+| Screenshots | `docs/screenshots/agent-flow-*.png` (1440 light / dark, 390 mobile; mock mode) |
+

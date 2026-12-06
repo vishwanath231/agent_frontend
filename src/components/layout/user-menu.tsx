@@ -68,7 +68,7 @@ export function UserMenu() {
           </DropdownMenuItem>
           {user.permissions.includes("approvals.decide") && (
             <DropdownMenuItem asChild>
-              <Link to="/platform/approvals?tab=delegation"><UserCog aria-hidden /> Approval delegation</Link>
+              <Link to="/approvals?tab=delegation"><UserCog aria-hidden /> Approval delegation</Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onSelect={() => setPwOpen(true)}>

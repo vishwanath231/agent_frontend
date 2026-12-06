@@ -1,7 +1,6 @@
 // Backend notification links use the API's historic route names. Map them to console routes.
 const RULES: [RegExp, string][] = [
   [/^\/approvals\/(.+)$/, "/platform/approvals/$1"],
-  [/^\/approvals\/?$/, "/platform/approvals"],
   [/^\/agents\/tasks\/(.+)$/, "/platform/agents/tasks/$1"],
   [/^\/agents\/?$/, "/platform/agents"],
   [/^\/sales\/inbox\/(.+)$/, "/platform/mail/$1"],

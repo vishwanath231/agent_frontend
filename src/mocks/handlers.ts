@@ -11,6 +11,7 @@ import { llmGateway, llmStats, usageOperations, usageRuns, usageSummary } from "
 import { dailySummaries } from "./daily-summaries";
 import { policyHandlers } from "./policies";
 import { commActionable, commDecided, commHandlers, commOnInbound, commView } from "./communications";
+import { FLOW_CATALOG, FLOW_EXECUTIONS, FLOW_TASK_EXECUTIONS } from "./flow";
 
 const API = "/api/v1";
 // The mock session survives page reloads within the tab (sessionStorage); data changes do not (in-memory).
@@ -393,6 +394,21 @@ export const handlers = [
   http.get(`${API}/workflows/:id`, guard("agents.read", ({ params }) => { const w = find(db.workflows, String(params.id)); return w ? HttpResponse.json(w) : problem(404, "workflow not found", "NOT_FOUND"); })),
   http.get(`${API}/traces/:id`, guard("agents.read", ({ params }) => HttpResponse.json({ trace_id: params.id, workflows: db.workflows, tasks: db.tasks, events: db.events, approvals: db.approvals.map(db.listApproval), audit: db.audit }))),
   http.get(`${API}/events`, guard("agents.read", () => list(db.events))),
+  // Agent Flow (read-only): captured real responses; see ./flow.ts. Roles are withheld without policies.read, as on the server.
+  http.get(`${API}/flow/catalog`, guard("agents.read", () => HttpResponse.json(can("policies.read") ? FLOW_CATALOG
+    : { ...FLOW_CATALOG, approvals: FLOW_CATALOG.approvals.map((a) => ({ ...a, roles: null })) }))),
+  http.get(`${API}/flow/execution`, guard("agents.read", ({ request }) => {
+    const q = new URL(request.url).searchParams;
+    const taskId = q.get("task_id"), wfId = q.get("workflow_id");
+    if (!taskId === !wfId) return problem(422, "give exactly one of task_id or workflow_id", "INVALID");
+    if (wfId) return FLOW_EXECUTIONS[wfId] ? HttpResponse.json(FLOW_EXECUTIONS[wfId]) : problem(404, "workflow not found", "NOT_FOUND");
+    if (FLOW_TASK_EXECUTIONS[taskId!]) return HttpResponse.json(FLOW_TASK_EXECUTIONS[taskId!]);
+    const t = find(db.tasks, taskId!);
+    const ex = t?.workflow_id ? FLOW_EXECUTIONS[t.workflow_id] : undefined;
+    if (!t || !ex) return problem(404, "task not found", "NOT_FOUND");
+    const twin = ex.tasks.find((x) => x.capability === t.capability) ?? null;
+    return HttpResponse.json({ ...ex, focus: { kind: "task", id: t.id, task: twin && { ...twin, id: t.id } } });
+  })),
   http.get(`${API}/daily-summaries`, guard("agents.read", ({ request }) => {
     const agent = new URL(request.url).searchParams.get("agent_id");
     return list(dailySummaries.filter((x) => !agent || x.agent_id === agent).map((x) => ({ id: x.id, agent_id: x.agent_id, date: x.date, created_at: x.as_of })));
