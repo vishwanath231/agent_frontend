@@ -50,6 +50,11 @@ as listed below.
   - **Sending** is shown, not controlled: it is on only when the server has `MAIL_MODE=outlook` and
     `ALLOW_EXTERNAL_SEND=true`, and only to `MAIL_ALLOWED_RECIPIENTS`.
   - **Mock mode:** Connect returns to the Mail tab as connected; nothing contacts Microsoft.
+- **About this page** (every sidebar page) explains, in about 100 words, what the page is for, what you can do there, how
+  it fits the process (automated steps, your steps and approvals tagged apart) and the next step.
+  - **Content:** static text in `src/constants/page-help.ts`, written from each page's code and the backend's WF-01 /
+    WF-02 / WF-04 definitions. No API request. It adds about 5.7 kB gzip to the shared `page-header` chunk.
+  - **Out of scope:** Notifications (not in the sidebar) and detail pages have no panel.
 
 ## Mock mode
 

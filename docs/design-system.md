@@ -69,6 +69,24 @@ everything respects `prefers-reduced-motion`.
 | `PdfPreview` | Fetches the PDF same-origin and shows it from a `blob:` URL (the API forbids framing) |
 | `ReasonDialog`, `ConfirmDialog` | Consequential actions confirm explicitly; reasons are required where the API or audit needs them |
 
+## Page help ("About this page")
+
+Every sidebar page explains itself on demand. `PageHeader` looks up the current path in `src/constants/page-help.ts`
+and, on a sidebar page, puts a highlighted chip in the header's top-right corner: `Info` icon + "About this page",
+`primary-soft` fill, faint primary border, primary icon. From 640 px it comes after the page's actions, at their height.
+Below 640 px it is icon-only, with a tooltip, on the title line. Detail pages show nothing. The panel never opens on its own.
+
+| Part | Role |
+|---|---|
+| `PAGE_HELP` (`src/constants/page-help.ts`) | One typed entry per sidebar path: title (the page's own heading), purpose, 3–4 capabilities, 3–5 workflow steps, optional next step. Icon and link targets come from `NAV` |
+| `PageHelpTrigger` | The highlighted button and the `Sheet` it controls |
+| `PageHelpPanel` | Right sheet, 31rem (≈400 px), on desktop; bottom sheet (max 85 dvh) on phones. Dim backdrop without blur. Header: sidebar icon, "About this page", title |
+| `PageHelpContent` | Purpose (the dialog's description), What you can do, How it works, Next step (sunken box; its link only for users who can open the target) |
+| `PageHelpWorkflow` | Numbered vertical flow. Tags: **Automated** (info), **You** (neutral), **Approval** (caution) |
+
+Writing rules (checked in `page-help.test.ts`): plain business language, at most about 100 words, no agent, approval or
+workflow codes, only what the page does today. A new sidebar item needs an entry, or the test fails.
+
 ## Formatting (display only)
 
 - **Money:** `formatInr` ("₹3,11,520.00", Indian grouping). Unit prices keep up to 4 dp. Missing values show "—", never 0.

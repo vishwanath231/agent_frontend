@@ -30,7 +30,8 @@ changing behaviour.
 8. Show API numbers (scores, money, quantities) as returned, through the display formatters in `src/utils/`. Never re-round
    them into different values.
 9. Each detail-page column is `grid min-w-0 grid-cols-1`, so wide content scrolls inside its panel.
-10. When adding a screen, update `docs/screen-coverage.md` and add it to `e2e/a11y.spec.ts`.
+10. When adding a screen, update `docs/screen-coverage.md` and add it to `e2e/a11y.spec.ts`. A new sidebar item also needs
+    its "About this page" entry in `src/constants/page-help.ts` (plain language, describe only what the page does).
 
 ## Commands
 ```bash

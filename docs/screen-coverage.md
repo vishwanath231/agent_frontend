@@ -47,6 +47,11 @@ restricted navigation; only the platform admin sees every module.
 
 UI-PL-07 Notifications is not in the sidebar. It opens from the bell ("View all") and global search.
 
+Every sidebar item above (20, with the Mail simulator) has an **About this page** panel opened from its page header
+(content: `src/constants/page-help.ts`; design: [design-system.md](design-system.md#page-help-about-this-page)). Tested
+in `src/constants/page-help.test.ts` (coverage and writing rules), `src/components/page-help/page-help.test.tsx`
+(behaviour) and `e2e/page-help.mock.spec.ts` (every page, keyboard, state kept, phone, dark theme, axe).
+
 ### Platform admin: visibility and authority (ADR-022)
 
 The platform admin sees every module but holds no business authority. The API refuses the writes; the console hides the
