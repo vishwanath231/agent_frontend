@@ -45,6 +45,42 @@ function syncAutofill(el: HTMLFormElement | null, form: UseFormReturn<LoginValue
   }
 }
 
+// Local demo only. Never put real account passwords in frontend source.
+const ENABLE_ROLE_AUTOFILL = import.meta.env.DEV && DEMO_LOGIN;
+const ROLE_CREDENTIALS: Record<
+  string,
+  { email: string; password: string }
+> = import.meta.env.DEV && DEMO_LOGIN ? {
+  platform_admin: {
+    email: "admin@gmail.com",
+    password: "Vishwanath@2001",
+  },
+  sales_head: {
+    email: "sales.head@gmail.com",
+    password: "wV_ScKH4C2vwbDWU8auDuZDp",
+  },
+  sales_exec: {
+    email: "sales.exec@gmail.com",
+    password: "PLnfFSqFk_h5ABicAgvSabvy",
+  },
+  purchase_manager: {
+    email: "purchase.manager@gmail.com",
+    password: "sfPZmtpur77A2jAqXaQOfiE2",
+  },
+  purchase_exec: {
+    email: "purchase.exec@gmail.com",
+    password: "STkIGU9apGZmegzXh9IZJCZ9",
+  },
+  finance: {
+    email: "finance@gmail.com",
+    password: "2lPRbewKwB8KAIpTgRH-bIJU",
+  },
+  management: {
+    email: "management@gmail.com",
+    password: "AvzQaQhAiEaZd4cOrtxT-oEP",
+  },
+} : {};
+
 /**
  * UI-PL-01: sign in with the company email and password (existing /auth/login: session cookie, CSRF, rate limit and
  * lockout stay server-side), then open the page the user was sent from if they may open it, else their start page
@@ -68,7 +104,16 @@ export function LoginPage() {
   /** Why choosing a card filled nothing (per account type, so it disappears when another card is selected). */
   const [notice, setNotice] = useState<{ role: string; text: string } | null>(null);
   const fillSeq = useRef(0);
-  const form = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: remembered?.email ?? "", password: "" } });
+  const initialCredentials = ENABLE_ROLE_AUTOFILL
+    ? ROLE_CREDENTIALS[accountType]
+    : undefined;
+  const form = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: initialCredentials?.email ?? remembered?.email ?? "",
+      password: initialCredentials?.password ?? "",
+    },
+  });
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -105,7 +150,7 @@ export function LoginPage() {
 
   // Fill the email field with the demo account, unless the user typed one or this device remembers theirs.
   useEffect(() => {
-    if (!demoEmail) return;
+    if (ENABLE_ROLE_AUTOFILL || !demoEmail) return;
     const current = form.getValues("email");
     if (form.getFieldState("email").isDirty || (current && current !== demoEmail)) return;
     form.setValue("email", demoEmail, { shouldValidate: true });
@@ -113,7 +158,7 @@ export function LoginPage() {
 
   // Sign in automatically, once per page visit, unless paused by an explicit Sign out on this device.
   useEffect(() => {
-    if (status !== "anonymous" || !demoEmail || autoTried.current || demoAutoSignInPaused()) return;
+    if (ENABLE_ROLE_AUTOFILL || status !== "anonymous" || !demoEmail || autoTried.current || demoAutoSignInPaused()) return;
     autoTried.current = true;
     startDemoSignIn(demoEmail);
   }, [status, demoEmail, startDemoSignIn]);
@@ -144,31 +189,100 @@ export function LoginPage() {
   /**
    * Choosing a card (click, tap, Enter or Space; also on the card that is already selected) fills the sign-in for it:
    * the email remembered for that account type on this device (demo builds: the seeded demo email), and the email and
-   * password saved in the browser's password manager when the browser offers one. The page never holds a password.
+   * password saved in the browser's password manager when the browser offers one. Local demo mode fills both fields directly.
    */
+
   const fillFor = async (role: string) => {
     setAccountType(role);
+    console.log(`fillFor(${role})`);
     setNotice(null);
+    setError(null);
+
     const seq = ++fillSeq.current;
-    const known = remembered?.accounts[role] ?? (DEMO_LOGIN ? DEMO_IDENTITIES.find((d) => d.role === role)?.email : undefined);
-    if (known && known !== form.getValues("email")) {
-      form.setValue("email", known, { shouldValidate: true });
-      form.setValue("password", "");
-    }
-    const saved = await savedSignIn(); // may show the browser's own account chooser
-    if (seq !== fillSeq.current) return; // another card was chosen meanwhile
-    // Focus moves after the card's click has finished (the browser's own label handling would otherwise take it back).
-    const focusLater = (fn: () => void) => window.setTimeout(fn, 0);
-    if (saved) {
-      form.setValue("email", saved.id, { shouldValidate: true });
-      form.setValue("password", saved.password, { shouldValidate: true });
-      focusLater(() => formRef.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()); // one click or Enter signs in
+
+    const focusLater = (fn: () => void) =>
+      window.setTimeout(() => {
+        if (seq !== fillSeq.current) return;
+        fn();
+      }, 0);
+
+    // Direct autofill for demo accounts
+    const account = ENABLE_ROLE_AUTOFILL ? ROLE_CREDENTIALS[role] : undefined;
+
+    if (account) {
+      form.setValue("email", account.email, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+
+      form.setValue("password", account.password, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+
+      focusLater(() =>
+        formRef.current
+          ?.querySelector<HTMLButtonElement>(
+            'button[type="submit"]'
+          )
+          ?.focus()
+      );
+
       return;
     }
-    if (known) focusLater(() => form.setFocus("password")); // the browser offers its saved password for this email here
-    else {
-      const name = ACCOUNT_TYPES.find((t) => t.role === role)?.name ?? role;
-      setNotice({ role, text: `No sign-in for ${name} is saved in this browser yet. Sign in once and let the browser save the password; next time this card fills it.` });
+
+    // Existing browser-based sign-in fallback
+    const known =
+      remembered?.accounts[role] ??
+      (DEMO_LOGIN
+        ? DEMO_IDENTITIES.find((d) => d.role === role)?.email
+        : undefined);
+
+    // Clear previous account credentials
+    form.setValue("email", known ?? "", {
+      shouldValidate: true,
+    });
+
+    form.setValue("password", "");
+
+    const saved = await savedSignIn();
+
+    // Another role was selected meanwhile
+    if (seq !== fillSeq.current) return;
+
+    if (saved && known && saved.id === known) {
+      form.setValue("email", saved.id, {
+        shouldValidate: true,
+      });
+
+      form.setValue("password", saved.password, {
+        shouldValidate: true,
+      });
+
+      focusLater(() =>
+        formRef.current
+          ?.querySelector<HTMLButtonElement>(
+            'button[type="submit"]'
+          )
+          ?.focus()
+      );
+
+      return;
+    }
+
+    if (known) {
+      focusLater(() => form.setFocus("password"));
+    } else {
+      const name =
+        ACCOUNT_TYPES.find((t) => t.role === role)?.name ??
+        role;
+
+      setNotice({
+        role,
+        text: `No sign-in for ${name} is saved in this browser yet. Sign in once and let the browser save the password; next time this card fills it.`,
+      });
+
+      focusLater(() => form.setFocus("email"));
     }
   };
 
@@ -283,7 +397,7 @@ export function LoginPage() {
                   />
                   <span>
                     Remember my email on this device
-                    <span id="remember-hint" className="block text-xs text-muted-foreground">Only on a device you trust. Your password is never stored.</span>
+                    <span id="remember-hint" className="block text-xs text-muted-foreground">Only on a device you trust. This option remembers your email only.</span>
                   </span>
                 </label>
                 <SubmitButton type="submit" size="lg" disabled={demoSignIn.isPending} className={cn("w-full", PRIMARY_TEXT_DARK, "dark:hover:bg-[color-mix(in_oklab,var(--primary)_75%,black)]")} pending={form.formState.isSubmitting} pendingLabel="Signing in">
@@ -292,7 +406,7 @@ export function LoginPage() {
               </form>
             </Form>
 
-            {demoAccount && (
+            {/* {demoAccount && (
               <div className="mt-5 border-t border-hairline pt-4">
                 <p id="demo-sign-in-note" className="flex gap-2 text-xs text-muted-foreground">
                   <FlaskConical aria-hidden className="mt-px size-3.5 shrink-0 text-simulated" />
@@ -316,7 +430,7 @@ export function LoginPage() {
                   Continue as demo account
                 </SubmitButton>
               </div>
-            )}
+            )} */}
 
             <p className="mt-6 flex gap-2 border-t border-hairline pt-4 text-xs text-muted-foreground">
               <ShieldCheck aria-hidden strokeWidth={1.75} className="mt-px size-4 shrink-0 text-primary" />
@@ -328,16 +442,16 @@ export function LoginPage() {
         <section aria-labelledby="account-types-title" className="lg:col-start-1 lg:row-start-1">
           <h2 id="account-types-title" className="text-lg font-semibold tracking-tight text-foreground">Choose your account type</h2>
           <p id="account-types-note" className="mt-1 text-sm text-muted-foreground">
-            Choose a card to fill the sign-in your browser saved for it. Your access always comes from your own account,
+            {ENABLE_ROLE_AUTOFILL ? "Choose a card to fill its local demo email and password." : "Choose a card to fill the sign-in your browser saved for it."} Your access always comes from your own account,
             not from this choice.
-            {DEMO_LOGIN && " Demo build: without a saved sign-in, the card fills its demo email."}
+            {DEMO_LOGIN && !ENABLE_ROLE_AUTOFILL && " Demo build: without a saved sign-in, the card fills its demo email."}
           </p>
           <fieldset className="mt-5" aria-describedby="account-types-note">
             <legend className="sr-only">Account type</legend>
-            <AccountCard t={featured} checked={accountType === featured.role} onSelect={() => setAccountType(featured.role)} onActivate={() => void fillFor(featured.role)} />
+            <AccountCard t={featured} checked={accountType === featured.role} onSelect={() => { if (ENABLE_ROLE_AUTOFILL) void fillFor(featured.role); else setAccountType(featured.role); }} onActivate={() => void fillFor(featured.role)} />
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {others.map((t) => (
-                <AccountCard key={t.role} t={t} checked={accountType === t.role} onSelect={() => setAccountType(t.role)} onActivate={() => void fillFor(t.role)} />
+                <AccountCard key={t.role} t={t} checked={accountType === t.role} onSelect={() => { if (ENABLE_ROLE_AUTOFILL) void fillFor(t.role); else setAccountType(t.role); }} onActivate={() => void fillFor(t.role)} />
               ))}
             </div>
           </fieldset>
@@ -358,7 +472,7 @@ function AccountCard({ t, checked, onSelect, onActivate }: { t: AccountType; che
       data-checked={checked || undefined}
       // A pointer click on the card. The click the browser then forwards to the radio (and arrow-key moves) only select.
       onClick={(e) => {
-        if (!(e.target instanceof HTMLInputElement)) onActivate();
+        if (!(e.target instanceof HTMLInputElement) && (!ENABLE_ROLE_AUTOFILL || checked)) onActivate();
       }}
       className={cn(
         "relative flex cursor-pointer gap-3 rounded-lg border bg-card pr-9 transition-[border-color,box-shadow,background-color] duration-150 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/35",
@@ -376,7 +490,10 @@ function AccountCard({ t, checked, onSelect, onActivate }: { t: AccountType; che
         checked={checked}
         onChange={onSelect}
         onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") onActivate();
+          if (e.key === "Enter" || e.key === " ") {
+            if (ENABLE_ROLE_AUTOFILL) e.preventDefault();
+            onActivate();
+          }
         }}
         className="sr-only"
         aria-labelledby={big ? `${id}-name ${id}-badge` : `${id}-name`}
