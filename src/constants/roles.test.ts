@@ -38,8 +38,9 @@ describe("?next= deep links", () => {
 });
 
 describe("account types on the sign-in page", () => {
-  it("are exactly the configured roles, administrator first and selected by default", () => {
-    expect(ACCOUNT_TYPES.map((t) => t.role).sort()).toEqual([...roles].sort());
+  it("are the configured roles except Stores, Quality, Agent Operator and Auditor; administrator first and selected by default", () => {
+    const hidden = ["stores", "quality", "agent_operator", "auditor"];
+    expect(ACCOUNT_TYPES.map((t) => t.role).sort()).toEqual(roles.filter((r) => !hidden.includes(r)).sort());
     expect(ACCOUNT_TYPES[0]).toMatchObject({ role: "platform_admin", featured: true, description: "Complete application management and business approval authority." });
     expect(ACCOUNT_TYPES.filter((t) => t.featured)).toHaveLength(1);
     expect(DEFAULT_ACCOUNT_TYPE).toBe("platform_admin");

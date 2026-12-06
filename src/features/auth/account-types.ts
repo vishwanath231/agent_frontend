@@ -1,10 +1,11 @@
 import type { LucideIcon } from "lucide-react";
-import { BadgeCheck, Bot, Building2, FileSearch, Handshake, Landmark, PackageCheck, ShieldCheck, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
+import { Building2, Handshake, Landmark, PackageCheck, ShieldCheck, ShoppingCart, TrendingUp } from "lucide-react";
 
 /**
- * Account types on the sign-in page: the roles configured in agent-backend (app/core/security.py, ROLES), described
- * publicly. Role information only, never account records or credentials. Choosing one grants nothing: permissions
- * always come from the signed-in account's backend session. The summaries restate the backend permission matrix.
+ * Account types on the sign-in page: a selection of the roles configured in agent-backend (app/core/security.py, ROLES),
+ * described publicly. Stores, Quality, Agent Operator and Auditor have no card (owner decision 06-Dec-2026); those users
+ * sign in with the same form. Role information only, never account records or credentials. Choosing one grants nothing:
+ * permissions always come from the signed-in account's backend session. The summaries restate the backend permission matrix.
  */
 export interface AccountType {
   role: string;
@@ -66,34 +67,6 @@ export const ACCOUNT_TYPES: AccountType[] = [
     description: "Business oversight with approval authority.",
     permissions: "Sales and procurement (read) · approvals · financial policies · emergency stop · audit log",
     icon: Building2,
-  },
-  {
-    role: "stores",
-    name: "Stores",
-    description: "Receives goods and keeps stock current.",
-    permissions: "Procurement (read) · goods receipts · stock data",
-    icon: Warehouse,
-  },
-  {
-    role: "quality",
-    name: "Quality",
-    description: "Reviews procurement records.",
-    permissions: "Procurement (read only)",
-    icon: BadgeCheck,
-  },
-  {
-    role: "agent_operator",
-    name: "Agent Operator",
-    description: "Monitors and controls the agents.",
-    permissions: "Agent monitor and controls · emergency stop · business data and approvals (view only)",
-    icon: Bot,
-  },
-  {
-    role: "auditor",
-    name: "Auditor",
-    description: "Independent read-only review.",
-    permissions: "Read-only across modules · audit log and chain verification",
-    icon: FileSearch,
   },
 ];
 

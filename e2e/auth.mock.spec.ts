@@ -140,7 +140,7 @@ test.describe("Sign-in page", () => {
 
   test("shows the configured account types, the administrator first, selected and marked Full Access", async ({ page }) => {
     const types = page.getByRole("group", { name: "Account type" }).getByRole("radio");
-    await expect(types).toHaveCount(11);
+    await expect(types).toHaveCount(7); // no Stores, Quality, Agent Operator or Auditor card
     await expect(types.first()).toHaveAccessibleName("Administrator Full Access");
     await expect(types.first()).toBeChecked();
     await expect(page.getByText("Complete application management and business approval authority.")).toBeVisible();
@@ -238,30 +238,26 @@ test.describe("Sign-in page", () => {
     expect(storage).not.toContain("saved-in-browser-1");
   });
 
-  test("with no saved sign-in for a card, the page says how to save one", async ({ page }) => {
-    await card(page, "Auditor").click();
-    await expect(page.getByRole("status").filter({ hasText: "No sign-in for Auditor is saved in this browser yet" })).toBeVisible();
-    await card(page, "Quality").click();
-    await expect(page.getByText("No sign-in for Auditor")).toHaveCount(0);
-    await expect(page.getByRole("status").filter({ hasText: "No sign-in for Quality" })).toBeVisible();
-  });
+  // "No sign-in for <card> is saved" appears only in non-demo builds now (every remaining card has a demo email in a dev
+  // build): covered by src/features/auth/pages/login-page.cards.test.tsx.
 
   test("after a remembered sign-in, the card of that account type fills its email again; the browser is offered the sign-in", async ({ page }) => {
-    await card(page, "Auditor").click();
-    await page.getByLabel("Work email").fill(USERS.auditor);
+    // sales.exec2 is not the card's demo email (sales.exec): the remembered email must win over it
+    await card(page, "Sales Executive").click();
+    await page.getByLabel("Work email").fill(USERS.salesExec2);
     await page.getByLabel("Password", { exact: true }).fill("mock-only");
     await page.getByLabel("Remember my email on this device").check();
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/approvals$/);
-    expect(await page.evaluate(() => (window as unknown as { __offered: string[] }).__offered)).toEqual([USERS.auditor]);
+    expect(await page.evaluate(() => (window as unknown as { __offered: string[] }).__offered)).toEqual([USERS.salesExec2]);
 
     await page.evaluate(() => sessionStorage.removeItem("mock.session"));
     await page.goto("/login");
-    await expect(page.getByRole("radio", { name: "Auditor" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Sales Executive" })).toBeChecked();
     await card(page, "Administrator").click();
     await expect(page.getByLabel("Work email")).toHaveValue(USERS.admin);
-    await card(page, "Auditor").click();
-    await expect(page.getByLabel("Work email")).toHaveValue(USERS.auditor);
+    await card(page, "Sales Executive").click();
+    await expect(page.getByLabel("Work email")).toHaveValue(USERS.salesExec2);
     await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   });
 
