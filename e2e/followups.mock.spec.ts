@@ -260,3 +260,17 @@ test.describe("Follow-up negative cases", () => {
     expect(auth.approvals).toHaveLength(1);
   });
 });
+
+// ADR-025 (project-owner decision): the administrator holds every permission and may decide its own requests, also where
+// the policy refuses the requester (AP-SUP-FUP-SEND). The record names the administrator, not the band role.
+test.describe("administrator", () => {
+  test("requests a supplier reminder approval and approves its own request in the console", async ({ page }) => {
+    await login(page, USERS.admin);
+    const req = await api<{ approval_id: string }>(page, "POST", `/api/v1/procurement/supplier-followups/${SFU}/request-approval`);
+    expect(req.status).toBe(201);
+    expect((await api<Apr>(page, "GET", `/api/v1/approvals/${req.body.approval_id}`)).body.actionable).toBe(true);
+    await approveInUi(page, req.body.approval_id);
+    const auth = (await api<Auth>(page, "GET", `/api/v1/procurement/supplier-followups/${SFU}/authorisation`)).body;
+    expect(auth.approvals.at(-1)!.decisions.at(-1)).toEqual(expect.objectContaining({ by: "USR-AD-01", basis: "admin" }));
+  });
+});

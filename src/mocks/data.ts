@@ -11,7 +11,10 @@ import type {
   SupplierFollowup, SupplierQuotation, Task, Thread, Workflow,
 } from "@/api/types";
 
-// Mirror of agent-backend app/core/security.py PERMISSIONS (platform_admin reads every module: ADR-022).
+// Mirror of agent-backend app/core/security.py PERMISSIONS. platform_admin holds every permission (ADR-025): it is
+// added to each row below by code, exactly as the backend does.
+export const ADMIN_ROLE = "platform_admin";
+export const isAdmin = (roles: string[] | undefined | null) => !!roles?.includes(ADMIN_ROLE);
 export const ROLE_PERMS: Record<string, string[]> = {
   "sales.read": ["sales_exec", "sales_head", "management", "finance", "agent_operator", "auditor", "platform_admin"],
   "sales.write": ["sales_exec", "sales_head"],
@@ -46,6 +49,7 @@ export const ROLE_PERMS: Record<string, string[]> = {
   "masterdata.bom_write": ["purchase_manager"],
   "masterdata.routing_write": ["finance"],
 };
+for (const roles of Object.values(ROLE_PERMS)) if (!roles.includes(ADMIN_ROLE)) roles.push(ADMIN_ROLE);
 
 const USERS: [string, string, string, string[]][] = [
   ["USR-SE-03", "sales.exec@company.example", "Sales Executive (demo)", ["sales_exec"]],

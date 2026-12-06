@@ -10,8 +10,8 @@ async function sidebarLabels(page: Page) {
 }
 
 test.describe("role-based sidebar", () => {
-  // [role, user, shown, hidden, most links]. The platform admin sees every module (ADR-022: read access only, no business
-  // authority); other roles keep their own work. Master data (standalone, no ERP) is visible to every business reader;
+  // [role, user, shown, hidden, most links]. The platform admin sees every module and holds every permission (ADR-025);
+  // other roles keep their own work. Master data (standalone, no ERP) is visible to every business reader;
   // who may change it is decided by the server.
   const CASES: [string, string, string[], string[], number][] = [
     ["sales executive", USERS.salesExec, ["Approvals", "Enquiries", "Quotations", "Pipeline", "Customers", "Master data"], ["Requisitions", "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Mail simulator"], 18],
@@ -118,37 +118,39 @@ test.describe("notification links resolve to the record", () => {
   });
 });
 
-// ADR-022: the platform admin can open every module but holds no business authority. The pages render read-only and the
-// server refuses the writes (agent-backend tests/test_operations_and_admin.py).
-test.describe("platform admin: every module, read-only for business decisions", () => {
+// ADR-025: the platform admin can do everything in every module, approvals of any role included. The server decides
+// (agent-backend tests/test_operations_and_admin.py); the pages follow the permissions and `actionable` it returns.
+test.describe("platform admin: every module, full authority", () => {
   test.beforeEach(async ({ page }) => login(page, USERS.admin));
 
-  test("a quotation opens without edit, submit or internal cost and margin", async ({ page }) => {
+  test("a quotation opens with internal cost and margin", async ({ page }) => {
     await page.goto("/sales/quotations/QUO-2026-0142");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: /QUO-2026-0142/ }).first()).toBeVisible();
     await expect(main).not.toContainText("You do not have access");
-    await expect(main.getByRole("button", { name: /^Save|Submit|Internal: cost and margin/ })).toHaveCount(0);
+    await expect(main.getByRole("button", { name: /Internal: cost and margin/ })).toBeVisible();
   });
 
-  test("an approval shows its package but offers no decision", async ({ page }) => {
+  test("the admin approves a Sales Head approval (AP-QUO-SEND)", async ({ page }) => {
     await page.goto("/platform/approvals/APR-2026-0301");
-    const main = page.getByRole("main");
-    await expect(main.getByRole("button", { name: /Decision asked/ })).toBeVisible();
-    await expect(main.getByRole("button", { name: /^(Approve|Reject|Request changes)$/ })).toHaveCount(0);
+    const bar = page.getByRole("region", { name: "Decision", exact: true });
+    await bar.getByRole("button", { name: /Approve/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByRole("region", { name: "Decision", exact: true })).toHaveCount(0);
+    await expect(page.getByText(/approved/i).first()).toBeVisible();
   });
 
-  test("supplier selection is review-only", async ({ page }) => {
+  test("supplier selection opens for the admin", async ({ page }) => {
     await page.goto("/procurement/comparisons/CMP-2026-0061?select=1");
-    await expect(page.getByText("Selecting a supplier needs the procurement.select permission")).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Select supplier · CMP-2026-0061" })).toBeVisible();
+    await expect(page.getByText("Selecting a supplier needs the procurement.select permission")).toHaveCount(0);
   });
 
-  test("customer follow-ups cannot be drafted or sent for approval", async ({ page }) => {
+  test("customer follow-ups can be drafted and sent for approval", async ({ page }) => {
     await page.goto("/sales/quotations/QUO-2026-0131?tab=followups");
     const panel = page.getByRole("tabpanel");
     await expect(panel.getByText(/AP-FUP-SEND/)).toBeVisible();
-    await expect(page.getByRole("main").getByRole("button", { name: /Save as new version|Request approval|Send/ })).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("button", { name: /Save as new version|Request approval|Send/ }).first()).toBeVisible();
   });
 
   test("Operations & cost and Mailboxes open from the sidebar", async ({ page }) => {

@@ -46,7 +46,7 @@ const find = <T extends { id: string | number }>(xs: T[], id: string) => xs.find
 function approvalView(x: ApprovalDetail): ApprovalDetail {
   const roles = x.current_stage_roles;
   const comm = commActionable(x, session);
-  const actionable = comm ?? (x.status === "pending" && !!session && can("approvals.decide") && session.roles.some((r) => roles.includes(r)) && x.requested_for_user !== session.id);
+  const actionable = comm ?? (x.status === "pending" && !!session && can("approvals.decide") && (session.roles.some((r) => roles.includes(r)) || db.isAdmin(session.roles)) && (x.requested_for_user !== session.id || db.isAdmin(session.roles)));
   const out = { ...x, ...commView(x), actionable, sla: db.slaFor(x) };
   if (x.action === "AP-QUO-SEND" && !can("sales.cost_view")) {
     const amounts = { ...(x.package["3_amounts"] as Record<string, unknown>) };
@@ -318,10 +318,10 @@ export const handlers = [
     if (x.status !== "pending") return problem(409, "approval is no longer pending", "APPROVAL_NOT_PENDING");
     const comm = commActionable(x, session);
     const requester = x.requested_for_user === session!.id || x.requested_by === session!.id;
-    if (comm === false || (comm === null && x.requested_for_user === session!.id)) {
+    if (comm === false || (comm === null && x.requested_for_user === session!.id && !db.isAdmin(session!.roles))) {
       return requester ? problem(403, "you cannot approve your own request", "SELF_APPROVAL") : problem(403, "you are not an approver for this stage", "NOT_APPROVER");
     }
-    if (comm === null && !session!.roles.some((r) => x.current_stage_roles.includes(r))) return problem(403, "you are not an approver for this stage", "NOT_APPROVER");
+    if (comm === null && !session!.roles.some((r) => x.current_stage_roles.includes(r)) && !db.isAdmin(session!.roles)) return problem(403, "you are not an approver for this stage", "NOT_APPROVER");
     if (b.artifact_hash !== x.artifact_hash || commView(x).artifact_changed) return problem(409, "the artifact changed after the request", "ARTIFACT_CHANGED");
     if (b.decision !== "approve" && !b.reason?.trim()) return problem(422, "a reason is required", "REASON_REQUIRED");
     x.status = b.decision === "approve" ? "approved" : b.decision === "reject" ? "rejected" : "changes_requested";

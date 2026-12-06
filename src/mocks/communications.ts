@@ -77,8 +77,8 @@ export function commActionable(x: ApprovalDetail, u: SessionUser | null): boolea
   if (!rule) return null;
   if (!u || x.status !== "pending" || !u.permissions.includes("approvals.decide")) return false;
   const requester = u.id === x.requested_by || u.id === x.requested_for_user;
-  if (requester) return rule.requesterMayApprove;
-  return u.roles.some((r) => rule.roles.includes(r));
+  if (requester && !db.isAdmin(u.roles)) return rule.requesterMayApprove; // ADR-025: the administrator also on its own requests
+  return u.roles.some((r) => rule.roles.includes(r)) || db.isAdmin(u.roles); // ADR-025: the administrator decides any stage
 }
 export function commView(x: ApprovalDetail): Partial<ApprovalDetail> {
   if (!RULES[x.action]) return {};
@@ -89,7 +89,9 @@ export function commView(x: ApprovalDetail): Partial<ApprovalDetail> {
 export function commDecided(x: ApprovalDetail, u: SessionUser) {
   const art = x.artifact_type === "followup" ? findF(x.artifact_id) : findS(x.artifact_id);
   const last = x.decisions[x.decisions.length - 1];
-  if (last) Object.assign(last, { roles: u.roles, basis: u.id === x.requested_by || u.id === x.requested_for_user ? "requester" : "role" });
+  const requester = u.id === x.requested_by || u.id === x.requested_for_user;
+  const bandRole = u.roles.some((r) => (RULES[x.action]?.roles ?? []).includes(r));
+  if (last) Object.assign(last, { roles: u.roles, basis: !bandRole && db.isAdmin(u.roles) ? "admin" : requester ? "requester" : "role" });
   if (art && art.approval_id === x.id && art.content_version === x.artifact_version) {
     art.status = x.status;
     art.row_version += 1;
@@ -250,8 +252,8 @@ export function commHandlers(c: Ctx) {
       if (!a) return problem(404, "approval not found", "NOT_FOUND");
       if (a.status !== "approved" || a.execution_status !== "deferred") return problem(409, "nothing to release", "NOT_DEFERRED");
       const u = me();
-      if (u.id === a.requested_by || u.id === a.requested_for_user) return problem(403, "the requester cannot override the send window for their own request", "SELF_APPROVAL");
-      if (!a.required_roles.flat().some((r) => u.roles.includes(r))) return problem(403, "only an approver of this request can override the send window", "NOT_APPROVER");
+      if ((u.id === a.requested_by || u.id === a.requested_for_user) && !db.isAdmin(u.roles)) return problem(403, "the requester cannot override the send window for their own request", "SELF_APPROVAL");
+      if (!a.required_roles.flat().some((r) => u.roles.includes(r)) && !db.isAdmin(u.roles)) return problem(403, "only an approver of this request can override the send window", "NOT_APPROVER");
       const b = (await request.json()) as { reason?: string };
       if ((b.reason ?? "").trim().length < 5) return problem(422, "reason: at least 5 characters", "VALIDATION_FAILED");
       a.related = { ...a.related, send_window_override: u.id };

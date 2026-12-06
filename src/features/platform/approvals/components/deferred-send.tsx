@@ -11,17 +11,18 @@ import { useSendWindowOverride } from "../api/approval-queries";
 
 /**
  * P-01 §11: an approved send that fell outside the send window waits for the window opening. An approver of the
- * request may release it now with a reason; the server decides who may (requester excluded) and re-validates the
+ * request may release it now with a reason; the server decides who may (requester excluded, except the administrator:
+ * ADR-025) and re-validates the
  * approval and the content before sending.
  */
 export function DeferredSend({ a }: { a: ApprovalDetail }) {
-  const { user, can } = useAuth();
+  const { user, can, hasRole } = useAuth();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const release = useSendWindowOverride(a.id);
   if (a.status !== "approved" || a.execution_status !== "deferred") return null;
   const requester = !!user && (a.requested_by === user.id || a.requested_for_user === user.id);
-  const offer = can("approvals.decide") && !requester;
+  const offer = can("approvals.decide") && (!requester || hasRole("platform_admin")); // ADR-025: the server allows the admin
   return (
     <InlineWarning tone="warning" className="mb-4">
       <p>

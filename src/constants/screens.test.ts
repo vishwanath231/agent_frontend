@@ -25,7 +25,7 @@ describe("Stage 3 sidebar (role-based)", () => {
     ["finance", ["Approvals", ...SALES, ...PROC, MD, "Audit log", "Settings"]],
     ["auditor", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Audit log", "Settings"]],
     ["agent_operator", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Settings"]],
-    // ADR-022: the platform admin sees every module (read-only where it holds no business permission)
+    // ADR-025: the platform admin sees and does everything in every module
     ["platform_admin", ["Approvals", ...SALES, ...PROC, MD, "Agent monitor", "Operations & cost", "Mailboxes", "Audit log", "Settings"]],
   ])("%s sees exactly its work in production", (role, expected) => {
     expect(sidebar(role)).toEqual(expected);
@@ -40,12 +40,11 @@ describe("Stage 3 sidebar (role-based)", () => {
     expect(sidebar("purchase_manager", "development")).not.toContain("Mail simulator");
   });
 
-  it("gives the platform admin every module but no business transaction authority", () => {
+  it("gives the platform admin every module and every permission, approvals included (ADR-025)", () => {
     expect(sidebar("platform_admin", "development")).toEqual(expect.arrayContaining(["Approvals", "Enquiries", "RFQs", "Operations & cost", "Mailboxes", "Mail simulator"]));
-    const perms = permsOf("platform_admin");
-    for (const p of ["sales.read", "sales.all_rows", "procurement.read", "approvals.read", "agents.read", "audit.read", "policies.read"]) expect(perms).toContain(p);
+    expect([...permsOf("platform_admin")].sort()).toEqual(Object.keys(ROLE_PERMS).sort());
     for (const p of ["sales.write", "sales.cost_view", "customer.ar_view", "finance.override", "procurement.write", "procurement.select", "procurement.grn",
-      "approvals.decide", "policies.financial_write", "policies.margin_view"]) expect(perms).not.toContain(p);
+      "approvals.decide", "policies.financial_write", "policies.margin_view", "masterdata.credit_write"]) expect(permsOf("platform_admin")).toContain(p);
   });
 
   it("keeps Operations & cost away from roles without agents.read", () => {
