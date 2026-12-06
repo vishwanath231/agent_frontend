@@ -45,12 +45,15 @@ function syncAutofill(el: HTMLFormElement | null, form: UseFormReturn<LoginValue
   }
 }
 
-// Local demo only. Never put real account passwords in frontend source.
-const ENABLE_ROLE_AUTOFILL = import.meta.env.DEV && DEMO_LOGIN;
+// Owner decision 06-Dec-2026: each card fills its account's email AND password, also in production. These values are
+// PUBLIC: anyone who opens the login page can read them in the page source and sign in with them. Off with the mock API
+// (fixture users) and in unit tests. To end the exposure: set ENABLE_ROLE_AUTOFILL to false, release, and change every
+// password below.
+const ENABLE_ROLE_AUTOFILL = !MOCK_MODE && import.meta.env.MODE !== "test";
 const ROLE_CREDENTIALS: Record<
   string,
   { email: string; password: string }
-> = import.meta.env.DEV && DEMO_LOGIN ? {
+> = ENABLE_ROLE_AUTOFILL ? {
   platform_admin: {
     email: "admin@gmail.com",
     password: "Vishwanath@2001",
@@ -442,7 +445,7 @@ export function LoginPage() {
         <section aria-labelledby="account-types-title" className="lg:col-start-1 lg:row-start-1">
           <h2 id="account-types-title" className="text-lg font-semibold tracking-tight text-foreground">Choose your account type</h2>
           <p id="account-types-note" className="mt-1 text-sm text-muted-foreground">
-            {ENABLE_ROLE_AUTOFILL ? "Choose a card to fill its local demo email and password." : "Choose a card to fill the sign-in your browser saved for it."} Your access always comes from your own account,
+            {ENABLE_ROLE_AUTOFILL ? "Choose a card to fill its email and password." :"Choose a card to fill the sign-in your browser saved for it."} Your access always comes from your own account,
             not from this choice.
             {DEMO_LOGIN && !ENABLE_ROLE_AUTOFILL && " Demo build: without a saved sign-in, the card fills its demo email."}
           </p>
