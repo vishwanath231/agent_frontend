@@ -125,7 +125,13 @@ function Enquiry360({ e, refetching, onRefresh }: { e: EnquiryDetail; refetching
       )}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
-        <Panel title="Original message" description="Untrusted customer content, shown as text">
+        {/* Sized to its content and kept in view while the taller right column scrolls, instead of stretching into an empty block. */}
+        <Panel
+          title="Original message"
+          description="Untrusted customer content, shown as text"
+          className="xl:sticky xl:top-[calc(var(--shell-top,3.5rem)+1rem)] xl:flex xl:max-h-[calc(100dvh-var(--shell-top,3.5rem)-2rem)] xl:flex-col xl:self-start"
+          bodyClassName="scrollbar-thin xl:min-h-0 xl:overflow-y-auto"
+        >
           <SourcePane message={e.source_message} highlights={highlights} />
         </Panel>
 
