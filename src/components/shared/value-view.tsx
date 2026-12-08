@@ -53,14 +53,29 @@ export function ValueView({ value, name = "", depth = 0 }: { value: unknown; nam
   }
   const entries = Object.entries(value as Record<string, unknown>);
   if (!entries.length) return <span className="text-muted-foreground">None</span>;
-  return (
-    <dl className="grid gap-x-4 gap-y-1.5 text-[0.8125rem] sm:grid-cols-[minmax(7.5rem,max-content)_minmax(0,1fr)]">
-      {entries.map(([k, v]) => (
-        <div key={k} className="contents">
-          <dt className="text-muted-foreground">{humanize(k)}</dt>
-          <dd className="min-w-0">{depth > 4 ? <code className="text-[0.75rem]">{JSON.stringify(v)}</code> : <ValueView value={v} name={k} depth={depth + 1} />}</dd>
-        </div>
-      ))}
+  // Label beside value only when the container (not the viewport) is wide enough; the label column is capped so long
+  // labels wrap instead of squeezing the value. Nested objects and tables take the full width below their label.
+  const list = (
+    <dl className="grid gap-x-4 gap-y-1.5 text-[0.8125rem] @xs:grid-cols-[fit-content(40%)_minmax(0,1fr)]">
+      {entries.map(([k, v]) => {
+        const block = isBlock(v);
+        return (
+          <div key={k} className="contents">
+            <dt className={block ? "font-medium text-subtle-foreground @xs:col-span-2" : "text-muted-foreground"}>{humanize(k)}</dt>
+            <dd className={block ? "mb-1 min-w-0 border-l-2 border-hairline pl-3 @xs:col-span-2" : "min-w-0"}>
+              {depth > 4 ? <code className="break-all text-[0.75rem]">{JSON.stringify(v)}</code> : <ValueView value={v} name={k} depth={depth + 1} />}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
+  return depth === 0 ? <div className="@container min-w-0">{list}</div> : list;
+}
+
+/** Objects and arrays of objects render as blocks (lists, tables); everything else is a one-line scalar. */
+function isBlock(v: unknown): boolean {
+  if (v === null || typeof v !== "object") return false;
+  if (Array.isArray(v)) return v.some((x) => x !== null && typeof x === "object");
+  return Object.keys(v).length > 0;
 }
